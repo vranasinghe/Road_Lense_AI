@@ -1,5 +1,5 @@
-from roadlens.vision.tracker import SessionTracker
-from roadlens.vision.types import Detection, VehicleClass
+from app.tracking.tracker import SessionTracker
+from app.vision.types import Detection, VehicleClass
 
 SIZE = (720, 1280)
 

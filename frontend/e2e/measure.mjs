@@ -1,7 +1,7 @@
 /**
  * Measure the whole path in a real browser: camera frame to drawn result.
  * Needs both servers running. Usage: node e2e/measure.mjs <output.json> [screenshot folder]
- * The camera is SYNTHETIC (see backend/scripts/make_e2e_camera.py). Speed only, not accuracy.
+ * The camera is SYNTHETIC (see scripts/make_e2e_camera.py). Speed only, not accuracy.
  */
 import { writeFileSync } from "node:fs";
 import path from "node:path";

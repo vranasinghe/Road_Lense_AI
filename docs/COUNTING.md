@@ -1,6 +1,6 @@
 # How counting works
 
-Code: `backend/src/roadlens/counting/` and `analytics/`. The decision is recorded in
+Code: `backend/app/analytics/`, mainly its `counting/` folder. The decision is recorded in
 [0007](adr/0007-count-once-per-line.md).
 
 > **Accuracy on real traffic is unvalidated.** No labelled footage exists yet. The figures below come
@@ -91,7 +91,7 @@ of crossing events is stored anywhere.
 
 ## Simulated faults
 
-**SYNTHETIC.** `scripts/simulate_counting.py` sends scripted boxes for 400 vehicles in four lanes through
+**SYNTHETIC.** `ml/evaluation/simulate_counting.py` sends scripted boxes for 400 vehicles in four lanes through
 the real tracker and counter. Boxes shake by 1% of their size unless stated. "Clean" is 15 FPS.
 
 | Case | Precision | Recall | False counts | Missed | IDs per vehicle |
@@ -155,7 +155,7 @@ costs little in simulation. It should be set from real footage, not from this ta
    in section 6 of the [SRS](SRS.md).
 2. **Label** each crossing with time, line, direction and type. The time is when the vehicle's ground
    point passes the line.
-3. **Match** with `roadlens/evaluation/matching.py`: same line, same direction, times at most 1 s apart,
+3. **Match** with `ml/evaluation/matching.py`: same line, same direction, times at most 1 s apart,
    and each event used once. Events are paired in time order, which gives the most matches possible.
 4. **Report** per site and overall:
 

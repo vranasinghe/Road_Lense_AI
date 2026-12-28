@@ -16,8 +16,8 @@ Terminal 1, the server:
 ```powershell
 cd backend
 uv sync
-uv run python scripts/fetch_weights.py
-uv run python -m roadlens
+uv run python ../scripts/fetch_weights.py
+uv run python -m app
 ```
 
 Terminal 2, the interface:
@@ -29,6 +29,19 @@ npm run dev
 ```
 
 Then open <http://localhost:3100> and press **Start camera**.
+
+## Repository layout
+
+| Folder | Contents |
+|---|---|
+| `backend/app/` | Server: `api`, `core` (settings, logging), `services` (live sessions), `vision`, `tracking`, `analytics` (counting and totals) |
+| `frontend/` | Next.js interface |
+| `ml/evaluation/` | Counting simulation, and scoring against labelled events |
+| `scripts/` | Model download, benchmarks and the synthetic test camera |
+| `docs/` | Requirements, design, decisions, reports and evidence |
+
+Folders for the database, datasets, training and deployment are added when they have content; see
+[decision 0008](docs/adr/0008-repository-layout.md).
 
 ## Documents
 

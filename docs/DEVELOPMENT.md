@@ -4,17 +4,17 @@ Run these from `backend/`:
 
 | Task | Command |
 |---|---|
-| Run the server | `uv run python -m roadlens` |
+| Run the server | `uv run python -m app` |
 | Install | `uv sync` |
-| Get weights (5.5 MB, checksum verified) | `uv run python scripts/fetch_weights.py` |
+| Get weights (5.5 MB, checksum verified) | `uv run python ../scripts/fetch_weights.py` |
 | Test | `uv run pytest` |
-| Lint and format | `uv run ruff check .` and `uv run ruff format .` |
+| Lint and format | `uv run ruff check --config pyproject.toml . ../scripts ../ml` and `uv run ruff format --config pyproject.toml . ../scripts ../ml` |
 | Types | `uv run mypy` |
-| Benchmark | `uv run python scripts/benchmark.py --output ../docs/evidence/my-run.json` |
-| Live benchmark | `uv run python scripts/benchmark_live.py --output ../docs/evidence/my-live-run.json` |
-| Counting under simulated faults | `uv run python scripts/simulate_counting.py --output ../docs/evidence/my-simulation.json` |
+| Benchmark | `uv run python ../scripts/benchmark.py --output ../docs/evidence/my-run.json` |
+| Live benchmark | `uv run python ../scripts/benchmark_live.py --output ../docs/evidence/my-live-run.json` |
+| Counting under simulated faults | `uv run python ../ml/evaluation/simulate_counting.py --output ../docs/evidence/my-simulation.json` |
 
-Start the server with `python -m roadlens`, not the `uvicorn` command: it sets message limits and keeps
+Start the server with `python -m app`, not the `uvicorn` command: it sets message limits and keeps
 client addresses out of the logs.
 
 Run these from `frontend/`:
@@ -29,7 +29,8 @@ Run these from `frontend/`:
 Browsers only allow cameras on HTTPS or localhost. A phone on your network therefore can't use the
 development address; it needs an HTTPS address for both frontend and backend.
 
-Settings are `ROADLENS_*` environment variables; see `backend/.env.example`.
+Settings for both halves are environment variables. To change them, copy `.env.example` to `.env` in the
+repository's top folder.
 
 ## GPU
 
@@ -40,7 +41,7 @@ driver supports. These versions were tested with an RTX 4060 Laptop GPU and driv
 uv venv --python 3.12 .venv-gpu
 uv pip install --python .venv-gpu torch==2.14.1+cu126 torchvision --index-url https://download.pytorch.org/whl/cu126
 uv pip install --python .venv-gpu -e .
-.venv-gpu/Scripts/python -m roadlens
+.venv-gpu/Scripts/python -m app
 ```
 
 `ROADLENS_DEVICE=auto` uses the GPU when it works and otherwise falls back to the CPU. The project should

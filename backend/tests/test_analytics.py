@@ -4,10 +4,10 @@ import random
 
 import pytest
 
-from roadlens.analytics import traffic
-from roadlens.analytics.traffic import TrafficAnalytics
-from roadlens.counting.counter import Crossing, Direction
-from roadlens.vision.types import VehicleClass
+from app.analytics import traffic
+from app.analytics.counting.counter import Crossing, Direction
+from app.analytics.traffic import TrafficAnalytics
+from app.vision.types import VehicleClass
 
 CAR, BUS = VehicleClass.CAR, VehicleClass.BUS
 FORWARD, REVERSE = Direction.FORWARD, Direction.REVERSE

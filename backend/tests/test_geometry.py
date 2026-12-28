@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from roadlens.counting.geometry import Line, Point, meets_segment, signed_distance
+from app.analytics.counting.geometry import Line, Point, meets_segment, signed_distance
 
 ACROSS = Line(Point(0.25, 0.5), Point(0.75, 0.5))  # drawn left to right
 WIDE = 16 / 9

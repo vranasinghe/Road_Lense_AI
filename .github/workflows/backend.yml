@@ -18,10 +18,10 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
-      - run: uv run --locked ruff check .
-      - run: uv run --locked ruff format --check .
+      - run: uv run --locked ruff check --config pyproject.toml . ../scripts ../ml
+      - run: uv run --locked ruff format --check --config pyproject.toml . ../scripts ../ml
       - run: uv run --locked mypy
-      - run: uv run --locked python scripts/fetch_weights.py
+      - run: uv run --locked python ../scripts/fetch_weights.py
       - run: uv run --locked pytest
       # GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath crash): no fix released, and we never use ImageMath.
       - run: uv run --locked pip-audit --skip-editable --ignore-vuln GHSA-rr9w-vmjp-9cg9

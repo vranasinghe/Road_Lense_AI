@@ -1,7 +1,7 @@
 import pytest
 
-from roadlens.sessions import registry as module
-from roadlens.sessions.registry import (
+from app.services import registry as module
+from app.services.registry import (
     ServerFullError,
     SessionFinishedError,
     SessionNotFoundError,

@@ -5,9 +5,9 @@ import json
 import pytest
 from conftest import auth, packet
 
-from roadlens.config import Settings
-from roadlens.sessions.registry import SessionStatus
-from roadlens.vision.types import Detection, VehicleClass
+from app.core.config import Settings
+from app.services.registry import SessionStatus
+from app.vision.types import Detection, VehicleClass
 
 ACROSS = {
     "name": "Main road",

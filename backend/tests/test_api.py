@@ -2,8 +2,8 @@ from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 
-from roadlens.api import create_app
-from roadlens.config import Settings
+from app.api import create_app
+from app.core.config import Settings
 
 
 def test_ready_when_model_loads():

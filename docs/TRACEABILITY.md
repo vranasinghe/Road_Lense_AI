@@ -12,15 +12,15 @@ All browser evidence uses real inference with a **synthetic camera** in desktop 
 | FR-CAM-03 | Met | `lib/problems.ts`, `lib/camera.ts` | `problems.spec` (blocked); `lib.test` (missing, in use, insecure) | |
 | FR-CAM-04 | Partial | `use-live-session.ts` | `live.spec`: track ended after Stop; session closed within 1 s of leaving the page | Closing the tab is not tested separately |
 | FR-DET-01 | Met | `api/stream.py`, `vision/detector.py` | `test_real_model_through_the_live_stream` | |
-| FR-DET-02 | Met | `vision/types.py`, `counting/counter.py` | `test_model_inference.py`; `test_type_is_the_confidence_weighted_majority` | |
+| FR-DET-02 | Met | `vision/types.py`, `analytics/counting/counter.py` | `test_model_inference.py`; `test_type_is_the_confidence_weighted_majority` | |
 | FR-DET-03 | Met | `live-monitor.tsx`, `lib/protocol.ts` | `live.spec`, `lib.test`. The setting is never sent to the server, which counts | |
-| FR-TRK-01 | Met | `vision/tracker.py` | `test_tracker.py` | |
-| FR-TRK-02 | Met | `sessions/registry.py`, `processor.py` | `test_two_sessions_have_separate_ids`, `test_sessions_have_separate_lines_and_totals`, `live.spec` two visitors | |
-| FR-TRK-03 | Partial | `vision/tracker.py` | `test_new_tracker_starts_again_at_one`; nothing is stored | Recheck with the database and CSV (Phase 03) |
+| FR-TRK-01 | Met | `tracking/tracker.py` | `test_tracker.py` | |
+| FR-TRK-02 | Met | `services/registry.py`, `processor.py` | `test_two_sessions_have_separate_ids`, `test_sessions_have_separate_lines_and_totals`, `live.spec` two visitors | |
+| FR-TRK-03 | Partial | `tracking/tracker.py` | `test_new_tracker_starts_again_at_one`; nothing is stored | Recheck with the database and CSV (Phase 03) |
 | FR-CNT-01 | Met in desktop Chrome | `line-overlay.tsx`, `line-controls.tsx` | `counting.spec`: mouse, touch emulation, keyboard; `counting.test` | A real touch screen |
-| FR-CNT-02 | Met | `counting/`, `api/stream.py` | `test_counting.py`, `test_live_counting.py`, `counting.spec` | |
-| FR-CNT-03 | Met | `counting/counter.py` | `test_one_track_counts_once_per_line_even_if_it_returns`, `test_jitter_on_the_line_counts_once` | A vehicle that gets a new ID can count again or be missed; see [COUNTING.md](COUNTING.md) |
-| FR-CNT-04 | Met | `counting/geometry.py` | `test_path_meets_only_the_drawn_segment`, `test_passing_beyond_the_end_is_not_a_crossing` | |
+| FR-CNT-02 | Met | `analytics/counting/`, `api/stream.py` | `test_counting.py`, `test_live_counting.py`, `counting.spec` | |
+| FR-CNT-03 | Met | `analytics/counting/counter.py` | `test_one_track_counts_once_per_line_even_if_it_returns`, `test_jitter_on_the_line_counts_once` | A vehicle that gets a new ID can count again or be missed; see [COUNTING.md](COUNTING.md) |
+| FR-CNT-04 | Met | `analytics/counting/geometry.py` | `test_path_meets_only_the_drawn_segment`, `test_passing_beyond_the_end_is_not_a_crossing` | |
 | FR-ROI-01 | Deferred | | | Not in the Phase 02 instructions |
 | FR-MET-01 | Met | `live-monitor.tsx`, `traffic-counts.tsx` | `live.spec`, `counting.spec`; the screen updates twice a second and on every crossing | |
 | FR-MET-02 | Met | `analytics/traffic.py`, `live-monitor.tsx` | `test_flow_needs_a_minute_and_states_its_window` | |
@@ -34,13 +34,13 @@ All browser evidence uses real inference with a **synthetic camera** in desktop 
 | NFR-PER-02 | Met | | 103 ms at the 95th percentile, CPU, 640 | |
 | NFR-PER-03 | Met | `api/stream.py`, `lib/live-client.ts` | Median round trip 48.3 ms in the first minute and 48.0 in the tenth; `test_stream.py` | |
 | NFR-REL-01 | Met | `registry.py` | 20 dropped connections: no trackers left, memory grew 1.6% | |
-| NFR-SEC-01 | Met for live frames | `sessions/frames.py` | `test_frames.py`, `test_stream.py`, `test_server.py` | Video upload limits (Phase 04) |
+| NFR-SEC-01 | Met for live frames | `services/frames.py` | `test_frames.py`, `test_stream.py`, `test_server.py` | Video upload limits (Phase 04) |
 | NFR-SEC-02 | Partial | `.github/workflows/` | Audits pass locally | CI has never run |
 | NFR-PRI-01 | Met for live frames | | `test_frames_and_tokens_are_never_logged_or_written`, `test_server.py` | Uploads (Phase 04) |
 | NFR-ACC-01 | Partial | `live-monitor.tsx` | axe finds nothing in light and dark | Manual keyboard and screen-reader pass |
 | NFR-RSP-01 | Met for this screen | `live-monitor.tsx` | `alignment.spec` from 360 px, no sideways scrolling | |
 | NFR-CMP-01 | Partial | | Runs on CPU | Linux and CI |
-| NFR-MNT-01 | Met | `counting/`, `analytics/` | Strict mypy, TypeScript, lint; `test_layers.py` | |
+| NFR-MNT-01 | Met | `analytics/counting/`, `analytics/` | Strict mypy, TypeScript, lint; `test_layers.py` | |
 | NFR-OBS-01 | Partial | `api/stream.py` | JSON events with session ID, frames and drops | A metrics endpoint |
 
 **Not started:** FR-VID-01 to 03, FR-HIS-01 and 02, FR-EXP-01,

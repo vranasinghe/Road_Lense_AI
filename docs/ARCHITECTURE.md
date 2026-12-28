@@ -4,8 +4,8 @@ A modular monolith: one FastAPI process, one PostgreSQL database, one Next.js fr
 a separate component inside the process, behind a small interface, so it can move out later.
 Reasons are in the [decision records](adr/).
 
-**Built:** the live path from camera to counts: `frontend/`, `api/`, `sessions/`, `vision/`, `counting/`
-and `analytics/`, and the event matcher in `evaluation/`.
+**Built:** the live path from camera to counts: `frontend/`, `api/`, `services/`, `vision/`, `tracking/`
+and `analytics/`, and the event matcher in `ml/evaluation/`.
 **Planned:** the region filter, persistence, uploaded video and the rest of the evaluation tools.
 
 ## Components
@@ -48,18 +48,19 @@ flowchart TB
   RES --> API
 ```
 
-| Layer | Module (`backend/src/roadlens/`) | May import | Responsibility |
+| Layer | Module (`backend/app/`) | May import | Responsibility |
 |---|---|---|---|
 | Presentation | `frontend/` (separate app) | API contract only | Camera, drawing, charts |
 | Application | `api/` | All below | HTTP, WebSocket, message shapes, errors |
-| Sessions | `sessions/` | Vision, counting, analytics | Frame validation, processing, workspaces and lifecycle; no web imports |
-| Vision | `vision/` | Its own types | Frame to tracked vehicles |
-| Counting | `counting/` | Vision types | Geometry, region filter, crossings, class vote |
+| Services | `services/` | Vision, tracking, counting, analytics | Frame validation, processing, workspaces and lifecycle; no web imports |
+| Vision | `vision/` | Its own types | Frame to detected vehicles |
+| Tracking | `tracking/` | Vision | Detections to tracked vehicles |
+| Counting | `analytics/counting/` | Vision types | Geometry, region filter, crossings, class vote |
 | Analytics | `analytics/` | Vision and counting types | Minute totals, flow, occupancy |
-| Persistence | `persistence/` | Counting and analytics types | SQLAlchemy models, queries, retention |
-| Evaluation | `evaluation/` | Vision, counting, analytics | Section 6 of the [SRS](SRS.md) |
+| Persistence (Phase 03) | `models/`, `repositories/` | Counting and analytics types | SQLAlchemy models, queries, retention |
+| Evaluation | `ml/evaluation/` (top folder) | Vision, tracking, counting, analytics | Section 6 of the [SRS](SRS.md) |
 
-`counting/` and `analytics/` are plain Python with no web, database or model imports. That makes them
+`analytics/`, including counting, is plain Python with no web, database or model imports. That makes it
 testable with scripted paths, and guarantees that live, uploaded and evaluation runs share one
 implementation.
 

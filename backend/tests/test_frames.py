@@ -3,14 +3,14 @@ import struct
 import pytest
 from conftest import JPEG, make_jpeg, packet
 
-from roadlens.sessions.frames import (
+from app.services.frames import (
     MAX_JPEG_BYTES,
     FrameError,
     ProtocolError,
     decode_jpeg,
     parse_packet,
 )
-from roadlens.sessions.processor import normalise_box
+from app.services.processor import normalise_box
 
 
 def test_valid_frame_decodes_to_bgr():

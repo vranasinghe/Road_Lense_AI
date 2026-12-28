@@ -2,8 +2,8 @@ import hashlib
 
 import pytest
 
-from roadlens.vision.detector import VehicleDetector
-from roadlens.vision.weights import WeightsIntegrityError, WeightsMissingError, verify_weights
+from app.vision.detector import VehicleDetector
+from app.vision.weights import WeightsIntegrityError, WeightsMissingError, verify_weights
 
 
 def test_accepts_matching_checksum(tmp_path):

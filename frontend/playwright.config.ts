@@ -17,7 +17,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "uv run --locked python -m roadlens",
+      command: "uv run --locked python -m app",
       cwd: "../backend",
       url: "http://127.0.0.1:8000/health/ready",
       env: { ROADLENS_WORKSPACES_PER_MINUTE: "1000" },

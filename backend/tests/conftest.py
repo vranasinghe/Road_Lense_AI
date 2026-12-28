@@ -11,10 +11,10 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from roadlens.api import create_app
-from roadlens.config import Settings
-from roadlens.sessions.frames import HEADER
-from roadlens.vision.types import Detection, VehicleClass
+from app.api import create_app
+from app.core.config import Settings
+from app.services.frames import HEADER
+from app.vision.types import Detection, VehicleClass
 
 
 class FakeDetector:

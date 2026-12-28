@@ -2,9 +2,9 @@
 
 import pytest
 
-from roadlens.counting.counter import Direction
-from roadlens.evaluation.matching import Event, score
-from roadlens.vision.types import VehicleClass
+from app.analytics.counting.counter import Direction
+from app.vision.types import VehicleClass
+from matching import Event, score
 
 F, R = Direction.FORWARD, Direction.REVERSE
 CAR, BUS = VehicleClass.CAR, VehicleClass.BUS

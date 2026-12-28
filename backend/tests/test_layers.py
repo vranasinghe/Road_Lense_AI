@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pytest
 
-import roadlens
+import app
 
-ROOT = Path(roadlens.__file__).parent
+ROOT = Path(app.__file__).parent
 STANDARD = {"collections", "dataclasses", "enum", "math"}
 ALLOWED = {
-    "counting": {"roadlens.vision.types", "roadlens.counting"},
-    "analytics": {"roadlens.vision.types", "roadlens.counting", "roadlens.analytics"},
+    "analytics/counting": {"app.vision.types", "app.analytics.counting"},
+    "analytics": {"app.vision.types", "app.analytics"},
 }
 
 

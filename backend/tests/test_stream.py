@@ -6,11 +6,11 @@ import pytest
 from conftest import JPEG, auth, packet
 from starlette.websockets import WebSocketDisconnect
 
-from roadlens.api.stream import LiveConnection
-from roadlens.sessions.frames import HEADER, MAX_JPEG_BYTES
-from roadlens.sessions.processor import FrameProcessor
-from roadlens.sessions.registry import Session, SessionStatus
-from roadlens.vision.tracker import SessionTracker
+from app.api.stream import LiveConnection
+from app.services.frames import HEADER, MAX_JPEG_BYTES
+from app.services.processor import FrameProcessor
+from app.services.registry import Session, SessionStatus
+from app.tracking.tracker import SessionTracker
 
 
 def close_code(socket):

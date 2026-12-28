@@ -2,8 +2,8 @@ import pytest
 from conftest import auth
 from fastapi.testclient import TestClient
 
-from roadlens.api import create_app
-from roadlens.config import Settings
+from app.api import create_app
+from app.core.config import Settings
 
 
 def test_model_reports_no_evaluation(api):

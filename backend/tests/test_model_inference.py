@@ -6,10 +6,10 @@ import pytest
 from conftest import Api, packet
 from fastapi.testclient import TestClient
 
-from roadlens.api import create_app
-from roadlens.config import Settings
-from roadlens.vision.detector import VehicleDetector
-from roadlens.vision.types import VehicleClass
+from app.api import create_app
+from app.core.config import Settings
+from app.vision.detector import VehicleDetector
+from app.vision.types import VehicleClass
 
 settings = Settings()
 pytestmark = [
@@ -77,7 +77,7 @@ def test_real_model_through_the_live_stream(detector):
 
 
 def test_gpu_failure_falls_back_to_cpu(monkeypatch):
-    from roadlens.vision import detector as module
+    from app.vision import detector as module
 
     monkeypatch.setattr(
         module, "resolve_device", lambda requested: "cpu" if requested == "cpu" else "cuda:0"
@@ -98,9 +98,9 @@ def test_real_model_counts_a_moving_picture_of_a_bus(detector, size):
     """Real YOLO26n -> ByteTrack -> counter on SYNTHETIC frames. This is not real-world accuracy."""
     from benchmark import crossing_jpegs
 
-    from roadlens.counting.counter import Direction, LineCounter, observe
-    from roadlens.counting.geometry import Line, Point
-    from roadlens.vision.tracker import SessionTracker
+    from app.analytics.counting.counter import Direction, LineCounter, observe
+    from app.analytics.counting.geometry import Line, Point
+    from app.tracking.tracker import SessionTracker
 
     counter = LineCounter([Line(Point(0.5, 0.1), Point(0.5, 0.95))], 0.01)
     tracker = SessionTracker()

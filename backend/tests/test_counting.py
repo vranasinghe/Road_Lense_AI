@@ -4,7 +4,7 @@ import random
 
 import pytest
 
-from roadlens.counting.counter import (
+from app.analytics.counting.counter import (
     MAX_TRACKS,
     TRACK_MEMORY_MS,
     Crossing,
@@ -13,8 +13,8 @@ from roadlens.counting.counter import (
     Observation,
     observe,
 )
-from roadlens.counting.geometry import Line, Point
-from roadlens.vision.types import Detection, TrackedVehicle, VehicleClass
+from app.analytics.counting.geometry import Line, Point
+from app.vision.types import Detection, TrackedVehicle, VehicleClass
 
 CAR, TRUCK, BUS = VehicleClass.CAR, VehicleClass.TRUCK, VehicleClass.BUS
 FORWARD, REVERSE = Direction.FORWARD, Direction.REVERSE

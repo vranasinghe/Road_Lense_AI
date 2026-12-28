@@ -1,6 +1,11 @@
+import { existsSync, readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
 import type { NextConfig } from "next";
 
-const api = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+// Settings are in the repository's .env. Take only this one, so no server secret can reach the build.
+const shared = existsSync("../.env") ? parseEnv(readFileSync("../.env", "utf8")) : {};
+const api =
+  process.env.NEXT_PUBLIC_API_URL ?? shared.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 const dev = process.env.NODE_ENV === "development";
 
 const contentSecurityPolicy = [
@@ -18,6 +23,7 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_API_URL: api },
   poweredByHeader: false,
   allowedDevOrigins: ["127.0.0.1"],
   turbopack: {

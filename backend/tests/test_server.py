@@ -13,7 +13,7 @@ from conftest import packet
 from websockets.exceptions import ConnectionClosed
 from websockets.sync.client import connect
 
-from roadlens.config import Settings
+from app.core.config import Settings
 
 pytestmark = [
     pytest.mark.model,
@@ -28,7 +28,7 @@ def test_real_server_streams_limits_and_keeps_addresses_out_of_logs():
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
     process = subprocess.Popen(  # noqa: S603
-        [sys.executable, "-m", "roadlens"],
+        [sys.executable, "-m", "app"],
         env={**os.environ, "ROADLENS_PORT": str(port), "ROADLENS_DEVICE": "cpu"},
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,

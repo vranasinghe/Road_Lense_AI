@@ -37,7 +37,7 @@ blur faces and plates in anything published, and record its source in
 
 ## Gaps to close before public release
 
-- Client addresses are no longer logged when the server runs with `python -m roadlens`, which a test
+- Client addresses are no longer logged when the server runs with `python -m app`, which a test
   checks. Starting it through the `uvicorn` command instead would log them again.
 - Write a visitor-facing privacy notice naming the chosen hosts and their log retention.
 - Test every deletion rule above, including after a crash.
