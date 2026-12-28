@@ -1,0 +1,41 @@
+# Privacy
+
+Design commitments. Phase 01 built the live camera path; uploads, storage and deletion are not built. This is not legal advice. Road
+footage can contain faces and number plates, so rules on filming depend on the country.
+
+## What happens to data
+
+| Data | Purpose | Kept where | Deleted |
+|---|---|---|---|
+| Camera frames | Detection | Server memory | When the result is sent |
+| Uploaded video | Analysis | Temporary private file | Within 1 minute of finishing; 1 hour at most |
+| Boxes and temporary IDs | Drawing and counting | Memory | When the session ends |
+| Minute totals and settings | History and export | PostgreSQL | On request, or after 30 days |
+| Workspace token | Access | Browser; only its hash on the server | With the workspace |
+| IP address | Rate limiting | Memory; the host may keep its own logs | Not written to application logs |
+
+## Commitments
+
+1. The camera starts only after a user action, and a visible indicator shows while frames are sent
+   (**built and tested**).
+2. The interface says that frames are sent to a server for analysis. It does not claim processing
+   stays on the device.
+3. Microphone access is never requested (**built and tested**).
+4. No face, number plate or identity recognition. Track IDs are temporary and never stored.
+5. Location is never requested. Session names are free text, so the form asks users not to enter
+   personal details.
+6. Footage is not used for training. Collecting evaluation data is a separate, deliberate process.
+7. Ultralytics telemetry is off (**built and tested**).
+
+## Evaluation footage
+
+Use footage we recorded lawfully or whose licence allows this use. Keep it out of Git, limit access,
+blur faces and plates in anything published, and record its source in
+[LICENSING.md](LICENSING.md).
+
+## Gaps to close before public release
+
+- Client addresses are no longer logged when the server runs with `python -m roadlens`, which a test
+  checks. Starting it through the `uvicorn` command instead would log them again.
+- Write a visitor-facing privacy notice naming the chosen hosts and their log retention.
+- Test every deletion rule above, including after a crash.

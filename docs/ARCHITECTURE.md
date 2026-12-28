@@ -1,0 +1,182 @@
+# Architecture
+
+A modular monolith: one FastAPI process, one PostgreSQL database, one Next.js frontend. Inference is
+a separate component inside the process, behind a small interface, so it can move out later.
+Reasons are in the [decision records](adr/).
+
+**Built:** the live path from camera to tracked boxes: `frontend/`, `api/`, `sessions/` and `vision/`.
+**Planned:** counting, analytics, persistence, uploaded video and evaluation tools.
+
+## Components
+
+```mermaid
+flowchart TB
+  subgraph Browser["Frontend: Next.js"]
+    CAM[Camera and frame capture]
+    OVR[Overlay and live metrics]
+    DASH[History, export, model page]
+  end
+  subgraph Server["Backend: one FastAPI process"]
+    API[HTTP API and WebSocket]
+    LIVE[Live session manager]
+    JOB[Video worker, one at a time]
+    subgraph Vision["Computer vision pipeline"]
+      DET[VehicleDetector, shared]
+    end
+    subgraph Engine["Per session"]
+      TRK[SessionTracker]
+      CNT[Region filter and line counter]
+      ANA[Traffic analytics]
+    end
+    STORE[Persistence layer]
+  end
+  DB[(PostgreSQL)]
+  EVAL[Evaluation tools, offline] --> RES[Committed results file]
+  CAM -->|JPEG frames| API
+  API -->|results| OVR
+  DASH <--> API
+  API --> LIVE
+  API --> JOB
+  LIVE --> DET
+  JOB --> DET
+  DET --> TRK --> CNT --> ANA
+  ANA -->|totals per minute| STORE --> DB
+  API <--> STORE
+  EVAL -.->|reuses| Vision
+  EVAL -.->|reuses| Engine
+  RES --> API
+```
+
+| Layer | Module (`backend/src/roadlens/`) | May import | Responsibility |
+|---|---|---|---|
+| Presentation | `frontend/` (separate app) | API contract only | Camera, drawing, charts |
+| Application | `api/` | All below | HTTP, WebSocket, message shapes, errors |
+| Sessions | `sessions/` | Vision | Frame validation, processing, workspaces and lifecycle; no web imports |
+| Vision | `vision/` | Its own types | Frame to tracked vehicles |
+| Counting | `counting/` | Vision types | Geometry, region filter, crossings, class vote |
+| Analytics | `analytics/` | Vision and counting types | Minute totals, flow, occupancy |
+| Persistence | `persistence/` | Counting and analytics types | SQLAlchemy models, queries, retention |
+| Evaluation | `backend/evaluation/` | Vision, counting, analytics | Section 6 of the [SRS](SRS.md) |
+
+`counting/` and `analytics/` are plain Python with no web, database or model imports. That makes them
+testable with scripted paths, and guarantees that live, uploaded and evaluation runs share one
+implementation.
+
+## Live frame lifecycle
+
+```mermaid
+sequenceDiagram
+  participant C as Camera
+  participant B as Browser
+  participant S as Session (server)
+  participant D as Detector (shared)
+  participant P as PostgreSQL
+  B->>S: Connect, then start message with token
+  S-->>B: ready
+  loop One frame in flight
+    C->>B: Newest frame replaces any waiting frame
+    B->>S: Sequence, capture time, JPEG
+    S->>S: Check size and dimensions, then decode
+    S->>D: detect(frame)
+    D-->>S: Vehicles at 0.1 confidence or higher
+    S->>S: Track, filter by region, count, update totals
+    S-->>B: Result with the same sequence
+    B->>B: Draw boxes, then send the newest frame
+    Note over S: Frame memory is released
+  end
+  S->>P: Save minute totals every 10 s and at the end
+  B->>S: stop
+  S->>P: Final save, status completed
+  S-->>B: ended
+```
+
+- **Backpressure:** the next frame is sent only after a result returns. Slow inference lowers the
+  frame rate rather than adding delay. Skipped camera frames are counted and shown.
+- **Time:** tracking and metrics use capture time, not arrival time. A gap over 2 s is unobserved.
+- **Order:** detection, tracking, region filter, counting. The region is applied after tracking so
+  IDs survive when a vehicle briefly leaves it.
+- **Tracker memory:** ByteTrack measures its memory in frames, so it is adjusted to about 1 second at the
+  session's measured rate, between 3 and 60 frames. After a gap over 2 s, old tracks are dropped and
+  their IDs are not reused. Until Phase 03, sessions and workspaces are kept in memory, not PostgreSQL.
+- **Threads:** decoding uses the shared thread pool. One inference thread serves sessions in arrival
+  order, and each session has at most one frame there.
+
+## Session isolation
+
+| Shared by all sessions | Owned by one session |
+|---|---|
+| Detector (stateless between frames, protected by a lock) | Tracker, counter, class votes, totals, sequence, socket |
+
+```mermaid
+stateDiagram-v2
+  [*] --> created
+  created --> queued: video uploaded
+  created --> running: live start
+  queued --> running: worker free
+  queued --> cancelled: user cancels
+  queued --> interrupted: server restarts
+  running --> completed: stop or end of file
+  running --> interrupted: 30 s disconnected or server restarts
+  running --> cancelled: user cancels video
+  running --> failed: unrecoverable error
+  completed --> [*]
+  interrupted --> [*]
+  cancelled --> [*]
+  failed --> [*]
+```
+
+A session runs once, and its lines and region are fixed when it starts, so every total refers to one
+known setup. State lives in process memory, so the server must run as **one worker process**. All
+sessions share its throughput. Measured on the reference machine at 640: two sessions get 12.5 FPS each on
+CPU and about 26 on GPU; four on CPU get 6.4. The default limit is therefore two, and must be set again
+from a measurement on the real host. See the [Phase 01 report](phases/PHASE-01-REPORT.md).
+
+## Live and uploaded video
+
+| | Live camera | Uploaded video |
+|---|---|---|
+| Goal | Low delay | Complete, repeatable results |
+| Transport | WebSocket | HTTP upload, then status polling |
+| When inference is slow | Skips frames | Takes longer, skips nothing planned |
+| Frames used | Whatever rate is achieved | Fixed sampling, 10 per second of video by default |
+| Clock | Capture time in the browser | Timestamps in the file |
+| Repeatable | No | Yes, on the same machine and software |
+| Runs | Up to the session limit | One at a time, short queue |
+| Raw data | Memory only | Temporary file, deleted after use |
+
+Because sampling differs, live and uploaded results for the same scene can differ. They are labelled
+by source and never merged into one accuracy figure. The worker takes the detector lock per frame, so
+it can delay a live frame by about one inference.
+
+## Data ownership
+
+| Data | Owner | Lifetime |
+|---|---|---|
+| Camera frames | Browser, then one session | Until the result is sent |
+| Uploaded file | Video worker | Until finished, 1 hour at most |
+| Boxes, track IDs | One session | Memory only |
+| Minute totals, settings | Workspace, in PostgreSQL | 30 days or until deleted |
+| Evaluation results | Repository | Versioned with the code |
+
+Only the persistence layer writes to the database. See [DATA_MODEL.md](DATA_MODEL.md),
+[API_CONTRACT.md](API_CONTRACT.md) and [PRIVACY.md](PRIVACY.md).
+
+## Deployment
+
+```mermaid
+flowchart LR
+  U[Phone or laptop] -->|HTTPS| F[Frontend host]
+  U -->|HTTPS and WSS| B[Backend container, one process, 2 GB or more]
+  B --> P[(Managed PostgreSQL)]
+  G[Pinned model release] -->|checksum verified at build| B
+```
+
+The host is not chosen. Requirements are in SRS section 7.
+
+## Known limitations
+
+- Boxes trail moving vehicles by the measured delay, because the preview is live and results are not.
+- One process is a single point of failure, and a restart ends live sessions.
+- Accuracy on real traffic is unmeasured, and ByteTrack settings are untuned.
+- COCO classes have no three-wheeler, van or pickup class.
+- A steady camera is assumed but not checked. Movement will corrupt counts.

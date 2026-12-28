@@ -1,0 +1,35 @@
+# Threat model
+
+Scope: the planned public demo. Only the controls marked **built** exist today.
+
+**Assets:** visitors' footage, count data, workspace tokens, server capacity, the integrity of
+published results.
+**Trust boundaries:** browser to server; server to database; server to downloaded packages and
+weights. All browser input is untrusted, including frames, times and names.
+
+| ID | Threat | Severity | Control | Check |
+|---|---|---|---|---|
+| T-01 | Flood of sessions, uploads or workspaces exhausts the CPU | High | Live session limit, newest-frame-only waiting, message rate limit and per-address workspace limit (**built and tested**); 10-minute live limit planned for the demo | Load test past each limit |
+| T-02 | Small image that expands to a huge one | High | Byte limit, then read dimensions before decoding | **Built and tested** |
+| T-03 | Malicious video exploits the native decoder | High | Limits on size, length and dimensions; non-root container with no secrets on disk; decoder updates; time limit | Malformed-file tests |
+| T-04 | Altered model file runs code when loaded | High | Pinned SHA-256 checked before loading | **Built and tested** |
+| T-05 | Reading another visitor's session | High | Workspace check in every query; 404 response; random UUIDs | **Built and tested** |
+| T-06 | Another website opens a WebSocket from a visitor's browser | Medium | `Origin` list, and a token in the first message | **Built and tested** |
+| T-07 | Token theft | Medium | Never in URLs or logs, hashed in the database, content security policy that limits connections to the API | **Built**; the policy still allows inline scripts, which Next.js needs without per-request nonces |
+| T-08 | Script in a session or line name | Medium | React escaping; no raw HTML | Names are not shown yet |
+| T-09 | Spreadsheet formula in an exported name | Medium | Neutralise leading `=`, `+`, `-`, `@`, tab and return | Export test |
+| T-10 | Upload path or filename tricks | Medium | Ignore the client's filename; server-made name in a private folder | Upload test |
+| T-11 | Footage left on disk after a crash | Medium | Delete at startup and every 10 minutes | Kill-process test |
+| T-12 | Vulnerable or malicious dependency | Medium | Lockfile, CI audit, no runtime installs | Lockfile **built**; CI not yet run |
+| T-13 | Errors reveal internal details | Low | Generic messages; cause only in logs | **Built and tested** |
+| T-14 | Fake counts from a modified client | Low | Accepted: it affects only that visitor's workspace. Public claims come only from evaluation files | None |
+| T-15 | Demo data mistaken for real traffic | Medium | `synthetic` source set by the server and shown everywhere | Label test |
+
+## Accepted risks
+
+- The per-address limit sees the proxy's address if the server is behind one. Configure trusted proxy
+  headers before public release.
+- Anonymous access means determined abuse can still make the demo unavailable.
+- Pillow 13.0.0 advisory GHSA-rr9w-vmjp-9cg9 has no fix. RoadLens does not use the affected
+  `ImageMath` feature. Review when a fix is released.
+- CI's audit skips `torch` and `torchvision` because of their `+cpu` version suffix.

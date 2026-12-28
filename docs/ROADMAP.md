@@ -1,0 +1,39 @@
+# Roadmap
+
+A proposed order. Later phase instructions from the owner take priority, including over numbering.
+Each phase ends with working software, tests and a report in `docs/phases/`.
+
+| Phase | Result | Main requirements | Done when |
+|---|---|---|---|
+| **00** | Requirements, design, verified inference foundation | | [Report](phases/PHASE-00-REPORT.md) |
+| **01** | Live camera with tracked boxes in the browser | FR-CAM, FR-DET, FR-TRK; NFR-PER-01 to 03 | [Report](phases/PHASE-01-REPORT.md). Verified with a synthetic camera; a physical camera is still to be tried |
+| **02** | Lines, region, directional counts and live metrics | FR-CNT, FR-ROI, FR-MET | Scripted paths give exact counts |
+| **03** | PostgreSQL, sessions, history and CSV | FR-SES, FR-HIS, FR-EXP, FR-LBL; NFR-REL, NFR-PER-05 | Screen, database and CSV totals agree |
+| **04** | Uploaded video | FR-VID | Three identical runs; files are always deleted |
+| **05** | Evaluation on labelled footage | FR-EVL | Results published, whether or not targets are met |
+| **06** | Security, accessibility, containers and public demo | FR-DEM, NFR-SEC, NFR-PRI, NFR-ACC | A new visitor completes the demo over HTTPS |
+| **07** | Congestion, if validated | FR-CON | SRS section 6 thresholds pass |
+| Later | Speed, forecasting, local vehicle classes, GPU | | Required data exists |
+
+Checked in every phase from 01: NFR-CMP, NFR-MNT, NFR-OBS and NFR-RSP.
+
+**Start early:** collecting and labelling permitted footage takes the longest and can begin during
+Phase 01. Measuring a candidate host is also worth doing before Phase 06, since it could change
+[decision 0004](adr/0004-websocket-frames.md).
+
+## Blockers
+
+| Blocker | Blocks | Who |
+|---|---|---|
+| No labelled footage | Phase 05 and all accuracy claims | Owner |
+| Docker engine not running | Phase 06 | Owner |
+| No host chosen | Phase 06 | Owner, after measurement |
+
+## Candidate versions
+
+Latest stable releases seen on 2026-12-28. **Compatibility has not been tested**; each is locked when
+its phase installs it.
+
+The Phase 01 frontend versions are now locked in `frontend/package-lock.json`. Still to be added:
+ECharts 6.1.0, SQLAlchemy 2.1.10, Alembic 1.20.1,
+psycopg 3.3.11, scikit-learn 1.10.0, MLflow 3.19.0.

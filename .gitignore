@@ -1,0 +1,34 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Model weights, datasets and footage are never committed
+*.pt
+*.pth
+*.onnx
+*.engine
+*.mp4
+*.mov
+*.avi
+*.mkv
+/data/
+backend/models/
+mlruns/
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+.next/
+coverage/
+playwright-report/
+test-results/
+
+.DS_Store
+Thumbs.db
