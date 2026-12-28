@@ -1,0 +1,64 @@
+[project]
+name = "roadlens"
+version = "0.0.1"
+description = "RoadLens AI backend: vehicle detection, tracking and traffic analytics"
+license = "AGPL-3.0-only"
+requires-python = "==3.12.*"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pydantic>=2.9",
+  "pydantic-settings>=2.5",
+  "structlog>=24.4",
+  "numpy>=1.26",
+  "opencv-python>=4.10",
+  "pillow>=11",
+  "torch>=2.4",
+  "torchvision>=0.19",
+  "ultralytics>=8.4",
+  "lap>=0.5.12",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "httpx>=0.27", "ruff>=0.8", "mypy>=1.13", "pip-audit>=2.7"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/roadlens"]
+
+# CPU wheels are the locked default on every platform. GPU setup: docs/DEVELOPMENT.md.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv]
+link-mode = "copy" # OneDrive folders reject hardlinks
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["model: runs real inference; needs downloaded weights"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC"]
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+
+[tool.mypy]
+strict = true
+packages = ["roadlens"]
+[[tool.mypy.overrides]]
+module = ["ultralytics.*"]
+ignore_missing_imports = true
+follow_imports = "skip"

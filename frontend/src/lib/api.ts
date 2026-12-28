@@ -1,0 +1,62 @@
+import { ProblemError } from "./problems";
+import type { VehicleClass } from "./protocol";
+
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(
+  /\/$/,
+  "",
+);
+const TOKEN_KEY = "roadlens.workspace";
+
+export interface ModelInfo {
+  name: string;
+  device: string;
+  classes: VehicleClass[];
+  evaluation: null;
+}
+
+async function request(path: string, init: RequestInit = {}): Promise<Response> {
+  try {
+    return await fetch(`${API_URL}${path}`, init);
+  } catch {
+    throw new ProblemError("offline");
+  }
+}
+
+function check(response: Response): Response {
+  if (response.ok) return response;
+  if (response.status === 429) throw new ProblemError("busy");
+  if (response.status === 503) throw new ProblemError("model");
+  throw new ProblemError("protocol");
+}
+
+export async function fetchModel(): Promise<ModelInfo> {
+  return check(await request("/api/v1/model")).json();
+}
+
+async function newToken(): Promise<string> {
+  const { token } = await check(await request("/api/v1/workspaces", { method: "POST" })).json();
+  localStorage.setItem(TOKEN_KEY, token);
+  return token;
+}
+
+/** Create a session, replacing the stored workspace if the server no longer knows it. */
+export async function createSession(imageSize: number): Promise<{ id: string; token: string }> {
+  const create = (token: string) =>
+    request("/api/v1/sessions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ image_size: imageSize }),
+    });
+  let token = localStorage.getItem(TOKEN_KEY) ?? (await newToken());
+  let response = await create(token);
+  if (response.status === 401) {
+    token = await newToken();
+    response = await create(token);
+  }
+  const { id } = await check(response).json();
+  return { id, token };
+}
+
+export function streamUrl(sessionId: string): string {
+  return `${API_URL.replace(/^http/, "ws")}/api/v1/sessions/${sessionId}/stream`;
+}

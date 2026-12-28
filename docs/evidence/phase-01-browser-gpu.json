@@ -1,0 +1,58 @@
+{
+  "measured_at": "2026-12-28T12:00:47.002Z",
+  "input": "SYNTHETIC 1280x720 30 FPS fake camera; localhost; speed only, not accuracy",
+  "device": "cuda:0",
+  "results": [
+    {
+      "image_size": 320,
+      "seconds": 12,
+      "results": 289,
+      "fps": 24.1,
+      "displayed_fps_median": 23.8,
+      "camera_to_drawn_ms": {
+        "p50": 55.8,
+        "p95": 78.9,
+        "max": 87.9
+      },
+      "inference_ms": {
+        "p50": 17.59,
+        "p95": 20.86
+      },
+      "mean_frame_kb": 137.9
+    },
+    {
+      "image_size": 480,
+      "seconds": 12,
+      "results": 281,
+      "fps": 23.4,
+      "displayed_fps_median": 23.2,
+      "camera_to_drawn_ms": {
+        "p50": 57.6,
+        "p95": 79.6,
+        "max": 94.9
+      },
+      "inference_ms": {
+        "p50": 18.83,
+        "p95": 20.83
+      },
+      "mean_frame_kb": 137.8
+    },
+    {
+      "image_size": 640,
+      "seconds": 12,
+      "results": 280,
+      "fps": 23.3,
+      "displayed_fps_median": 23.1,
+      "camera_to_drawn_ms": {
+        "p50": 55.7,
+        "p95": 79.5,
+        "max": 87.6
+      },
+      "inference_ms": {
+        "p50": 19.47,
+        "p95": 19.89
+      },
+      "mean_frame_kb": 137.8
+    }
+  ]
+}

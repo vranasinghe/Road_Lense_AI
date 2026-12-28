@@ -1,0 +1,9 @@
+.next
+node_modules
+package-lock.json
+src/components/ui
+AGENTS.md
+CLAUDE.md
+next-env.d.ts
+playwright-report
+test-results

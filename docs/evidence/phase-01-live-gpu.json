@@ -1,0 +1,172 @@
+{
+  "measured_at": "2026-12-28T11:54:58+00:00",
+  "input": "SYNTHETIC pan, 1280x720 JPEG at 30 FPS; localhost; speed only, not accuracy",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "logical_cpus": 32,
+    "torch": "2.14.1+cu126",
+    "ultralytics": "8.4.264",
+    "opencv-python": "5.1.0.95",
+    "numpy": "2.5.5"
+  },
+  "device": "cuda:0",
+  "model_load_and_warmup_ms": 7166,
+  "process_start_to_ready_ms": 10646,
+  "server_peak_rss_mb": 1187,
+  "results": [
+    {
+      "image_size": 320,
+      "sessions": 1,
+      "seconds": 8,
+      "frames": 239,
+      "fps_per_session": [
+        29.9
+      ],
+      "fps_total": 29.9,
+      "inference_ms": {
+        "p50": 17.0,
+        "p95": 18.0
+      },
+      "server_processing_ms": {
+        "p50": 24.2,
+        "p95": 26.0
+      },
+      "round_trip_ms": {
+        "p50": 25.4,
+        "p95": 28.4
+      },
+      "server_cpu_percent_of_machine": 2.4,
+      "server_rss_mb_max": 1169,
+      "unique_ids_per_session": [
+        1
+      ],
+      "gpu_percent_mean": 8.0,
+      "gpu_memory_mb_max_whole_gpu": 243
+    },
+    {
+      "image_size": 480,
+      "sessions": 1,
+      "seconds": 8,
+      "frames": 240,
+      "fps_per_session": [
+        30.0
+      ],
+      "fps_total": 30.0,
+      "inference_ms": {
+        "p50": 17.2,
+        "p95": 18.4
+      },
+      "server_processing_ms": {
+        "p50": 24.5,
+        "p95": 26.2
+      },
+      "round_trip_ms": {
+        "p50": 25.7,
+        "p95": 27.5
+      },
+      "server_cpu_percent_of_machine": 2.4,
+      "server_rss_mb_max": 1169,
+      "unique_ids_per_session": [
+        1
+      ],
+      "gpu_percent_mean": 34.9,
+      "gpu_memory_mb_max_whole_gpu": 243
+    },
+    {
+      "image_size": 640,
+      "sessions": 1,
+      "seconds": 8,
+      "frames": 240,
+      "fps_per_session": [
+        30.0
+      ],
+      "fps_total": 30.0,
+      "inference_ms": {
+        "p50": 17.1,
+        "p95": 18.5
+      },
+      "server_processing_ms": {
+        "p50": 24.4,
+        "p95": 26.6
+      },
+      "round_trip_ms": {
+        "p50": 25.5,
+        "p95": 28.4
+      },
+      "server_cpu_percent_of_machine": 2.3,
+      "server_rss_mb_max": 1170,
+      "unique_ids_per_session": [
+        1
+      ],
+      "gpu_percent_mean": 38.3,
+      "gpu_memory_mb_max_whole_gpu": 243
+    },
+    {
+      "image_size": 640,
+      "sessions": 2,
+      "seconds": 8,
+      "frames": 416,
+      "fps_per_session": [
+        25.8,
+        26.2
+      ],
+      "fps_total": 52.0,
+      "inference_ms": {
+        "p50": 18.0,
+        "p95": 20.3
+      },
+      "server_processing_ms": {
+        "p50": 36.3,
+        "p95": 40.6
+      },
+      "round_trip_ms": {
+        "p50": 37.6,
+        "p95": 42.4
+      },
+      "server_cpu_percent_of_machine": 4.2,
+      "server_rss_mb_max": 1175,
+      "unique_ids_per_session": [
+        1,
+        1
+      ],
+      "gpu_percent_mean": 38.7,
+      "gpu_memory_mb_max_whole_gpu": 243
+    },
+    {
+      "image_size": 640,
+      "sessions": 4,
+      "seconds": 8,
+      "frames": 402,
+      "fps_per_session": [
+        12.6,
+        12.5,
+        12.5,
+        12.6
+      ],
+      "fps_total": 50.2,
+      "inference_ms": {
+        "p50": 18.3,
+        "p95": 23.0
+      },
+      "server_processing_ms": {
+        "p50": 76.2,
+        "p95": 91.9
+      },
+      "round_trip_ms": {
+        "p50": 77.6,
+        "p95": 93.8
+      },
+      "server_cpu_percent_of_machine": 4.3,
+      "server_rss_mb_max": 1183,
+      "unique_ids_per_session": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "gpu_percent_mean": 38.0,
+      "gpu_memory_mb_max_whole_gpu": 243
+    }
+  ]
+}

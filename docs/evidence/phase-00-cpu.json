@@ -1,0 +1,158 @@
+{
+  "measured_at": "2026-12-28T10:09:38+00:00",
+  "input": "SYNTHETIC pan over one real photo; speed only, not accuracy",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "logical_cpus": 32,
+    "torch_threads": 8,
+    "python": "3.12.13",
+    "torch": "2.16.0+cpu",
+    "ultralytics": "8.4.264",
+    "opencv-python": "5.1.0.95",
+    "numpy": "2.5.5"
+  },
+  "results": [
+    {
+      "image_size": 320,
+      "device": "cpu",
+      "frames": 300,
+      "decode": {
+        "p50_ms": 6.4,
+        "p95_ms": 7.26,
+        "max_ms": 8.4
+      },
+      "detect": {
+        "p50_ms": 20.33,
+        "p95_ms": 23.27,
+        "max_ms": 41.31
+      },
+      "track": {
+        "p50_ms": 0.7,
+        "p95_ms": 0.82,
+        "max_ms": 2.88
+      },
+      "total": {
+        "p50_ms": 27.54,
+        "p95_ms": 31.31,
+        "max_ms": 50.45
+      },
+      "total_p50_ms_by_round": [
+        26.1,
+        28.7,
+        28.8,
+        29.2,
+        16.8
+      ],
+      "mean_fps": 38.3,
+      "frames_with_vehicle_by_round": [
+        60,
+        60,
+        60,
+        60,
+        60
+      ],
+      "unique_track_ids_by_round": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "image_size": 480,
+      "device": "cpu",
+      "frames": 300,
+      "decode": {
+        "p50_ms": 6.18,
+        "p95_ms": 7.1,
+        "max_ms": 7.88
+      },
+      "detect": {
+        "p50_ms": 26.54,
+        "p95_ms": 31.16,
+        "max_ms": 35.43
+      },
+      "track": {
+        "p50_ms": 0.68,
+        "p95_ms": 0.82,
+        "max_ms": 0.91
+      },
+      "total": {
+        "p50_ms": 33.67,
+        "p95_ms": 38.81,
+        "max_ms": 42.52
+      },
+      "total_p50_ms_by_round": [
+        34.5,
+        36.7,
+        35.5,
+        23.4,
+        22.0
+      ],
+      "mean_fps": 32.7,
+      "frames_with_vehicle_by_round": [
+        60,
+        60,
+        60,
+        60,
+        60
+      ],
+      "unique_track_ids_by_round": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "image_size": 640,
+      "device": "cpu",
+      "frames": 300,
+      "decode": {
+        "p50_ms": 6.25,
+        "p95_ms": 7.24,
+        "max_ms": 7.8
+      },
+      "detect": {
+        "p50_ms": 36.57,
+        "p95_ms": 43.55,
+        "max_ms": 68.43
+      },
+      "track": {
+        "p50_ms": 0.69,
+        "p95_ms": 0.82,
+        "max_ms": 1.05
+      },
+      "total": {
+        "p50_ms": 43.76,
+        "p95_ms": 51.18,
+        "max_ms": 75.05
+      },
+      "total_p50_ms_by_round": [
+        44.8,
+        47.5,
+        47.9,
+        27.8,
+        29.0
+      ],
+      "mean_fps": 25.1,
+      "frames_with_vehicle_by_round": [
+        60,
+        60,
+        60,
+        60,
+        60
+      ],
+      "unique_track_ids_by_round": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/** Runs the real backend with the real model. Only the camera is synthetic. */
+export default defineConfig({
+  testDir: "e2e",
+  globalSetup: "./e2e/global-setup.ts",
+  workers: 1, // the server allows two live sessions
+  timeout: 45_000,
+  expect: { timeout: 15_000 },
+  reporter: [["list"]],
+  use: {
+    ...devices["Desktop Chrome"],
+    // Locally, use the installed Chrome. CI downloads Playwright's Chromium.
+    channel: process.env.CI ? undefined : "chrome",
+    baseURL: "http://localhost:3100",
+    trace: "off", // traces would record video frames
+  },
+  webServer: [
+    {
+      command: "uv run --locked python -m roadlens",
+      cwd: "../backend",
+      url: "http://127.0.0.1:8000/health/ready",
+      env: { ROADLENS_WORKSPACES_PER_MINUTE: "1000" },
+      timeout: 60_000,
+      reuseExistingServer: false,
+    },
+    {
+      // "npm run e2e" builds first.
+      command: "node node_modules/next/dist/bin/next start -p 3100 -H 127.0.0.1",
+      url: "http://localhost:3100",
+      timeout: 30_000,
+      reuseExistingServer: false,
+    },
+  ],
+});

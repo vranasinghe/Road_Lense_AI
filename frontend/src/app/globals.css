@@ -1,0 +1,156 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./shadcn.css";
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --color-panel: var(--panel);
+  --color-stage: var(--stage);
+  --color-stage-foreground: var(--stage-foreground);
+  --color-stage-muted: var(--stage-muted);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-warn-text: var(--warn-text);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: light dark;
+  --stage: oklch(0.16 0.012 255);
+  --stage-foreground: oklch(0.97 0 0);
+  --stage-muted: oklch(0.82 0.01 255);
+  /* Box colours are light enough for the dark label text, on any footage. */
+  --class-car: oklch(0.82 0.13 220);
+  --class-truck: oklch(0.83 0.15 75);
+  --class-bus: oklch(0.8 0.16 145);
+  --class-motorcycle: oklch(0.78 0.14 330);
+  --class-bicycle: oklch(0.93 0.13 105);
+  --panel: oklch(0.98 0.004 255);
+  --ok: oklch(0.6 0.15 150);
+  --warn: oklch(0.7 0.16 65);
+  --warn-text: oklch(0.47 0.11 60);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.22 0.02 255);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.45 0.15 255);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.95 0.006 255);
+  --muted-foreground: oklch(0.48 0.02 255);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.5 0.19 27);
+  --border: oklch(0.89 0.008 255);
+  --input: oklch(0.78 0.012 255);
+  --ring: oklch(0.55 0.15 255);
+  --radius: 0.625rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --panel: oklch(0.225 0.014 255);
+    --ok: oklch(0.72 0.16 150);
+    --warn: oklch(0.78 0.15 70);
+    --warn-text: oklch(0.83 0.12 75);
+    --background: oklch(0.19 0.012 255);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.76 0.11 250);
+    --primary-foreground: oklch(0.18 0.03 255);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.74 0.015 255);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 28%);
+    --ring: oklch(0.7 0.13 250);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+@layer base {
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+@layer components {
+  [data-class="car"] {
+    --class-color: var(--class-car);
+  }
+  [data-class="truck"] {
+    --class-color: var(--class-truck);
+  }
+  [data-class="bus"] {
+    --class-color: var(--class-bus);
+  }
+  [data-class="motorcycle"] {
+    --class-color: var(--class-motorcycle);
+  }
+  [data-class="bicycle"] {
+    --class-color: var(--class-bicycle);
+  }
+  .class-swatch {
+    background: var(--class-color);
+    outline: 1px solid oklch(0.2 0 0 / 45%);
+  }
+  /* The dark edges keep the box visible on bright footage. */
+  .vehicle-box {
+    box-shadow:
+      inset 0 0 0 2px var(--class-color),
+      inset 0 0 0 3px oklch(0.15 0 0 / 70%),
+      0 0 0 1px oklch(0.15 0 0 / 70%);
+  }
+  .vehicle-tag {
+    background: var(--class-color);
+    color: oklch(0.18 0.02 255);
+  }
+}

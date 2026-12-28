@@ -1,0 +1,76 @@
+{
+  "measured_at": "2026-12-28T12:11:56+00:00",
+  "input": "SYNTHETIC pan, 1280x720 JPEG at 30 FPS; localhost; speed only, not accuracy",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "logical_cpus": 32,
+    "torch": "2.16.0+cpu",
+    "ultralytics": "8.4.264",
+    "opencv-python": "5.1.0.95",
+    "numpy": "2.5.5"
+  },
+  "device": "cpu",
+  "model_load_and_warmup_ms": 5213,
+  "process_start_to_ready_ms": 7939,
+  "server_peak_rss_mb": 395,
+  "results": [
+    {
+      "image_size": 640,
+      "sessions": 1,
+      "seconds": 600.0,
+      "frames": 12288,
+      "fps_per_session": [
+        20.5
+      ],
+      "fps_total": 20.5,
+      "inference_ms": {
+        "p50": 38.3,
+        "p95": 47.2
+      },
+      "server_processing_ms": {
+        "p50": 46.4,
+        "p95": 55.8
+      },
+      "round_trip_ms": {
+        "p50": 47.7,
+        "p95": 58.3
+      },
+      "server_cpu_percent_of_machine": 24.6,
+      "server_rss_mb_max": 395,
+      "unique_ids_per_session": [
+        1
+      ],
+      "soak": {
+        "round_trip_p50_first_minute": 48.3,
+        "round_trip_p50_last_minute": 48.0,
+        "round_trip_p95_first_minute": 57.1,
+        "round_trip_p95_last_minute": 56.3,
+        "fps_by_minute": [
+          20.3,
+          21.1,
+          21.2,
+          21.0,
+          20.9,
+          20.7,
+          20.8,
+          20.7,
+          17.5,
+          20.5
+        ],
+        "rss_mb_by_minute": [
+          385,
+          387,
+          392,
+          392,
+          392,
+          392,
+          392,
+          392,
+          392,
+          392
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+name: backend
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+      - run: uv run --locked mypy
+      - run: uv run --locked python scripts/fetch_weights.py
+      - run: uv run --locked pytest
+      # GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath crash): no fix released, and we never use ImageMath.
+      - run: uv run --locked pip-audit --skip-editable --ignore-vuln GHSA-rr9w-vmjp-9cg9
