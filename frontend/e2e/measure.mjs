@@ -9,6 +9,7 @@ import { chromium } from "@playwright/test";
 
 const [output, shots] = process.argv.slice(2);
 const SECONDS = 12;
+const counting = !process.env.NO_LINE; // set NO_LINE=1 to measure without a counting line
 const browser = await chromium.launch({
   channel: "chrome",
   args: [
@@ -57,6 +58,12 @@ for (const [size, viewport, colorScheme] of [
   await page.getByLabel("Analysis detail").selectOption(String(size));
   await page.getByRole("button", { name: "Start camera" }).click();
   await page.getByTestId("vehicle-box").first().waitFor();
+  if (counting) {
+    await page.getByRole("button", { name: "Draw counting line" }).click();
+    await page.getByRole("button", { name: "Place a level line for me" }).click();
+    await page.getByRole("button", { name: "Save line" }).click();
+    await page.getByTestId("volume").waitFor();
+  }
   await page.waitForTimeout(3000);
   sent.clear();
   await page.evaluate(() => (window.delays.length = 0));
@@ -94,7 +101,7 @@ writeFileSync(
   JSON.stringify(
     {
       measured_at: new Date().toISOString(),
-      input: "SYNTHETIC 1280x720 30 FPS fake camera; localhost; speed only, not accuracy",
+      input: `SYNTHETIC 1280x720 30 FPS fake camera, ${counting ? 1 : 0} counting lines; localhost; speed only, not accuracy`,
       device: model.device,
       results,
     },

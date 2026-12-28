@@ -41,7 +41,7 @@ def test_token_is_required(api, headers):
 
 
 @pytest.mark.parametrize(
-    "body", [{"image_size": 641}, {"name": "x" * 81}, {"source": "synthetic"}, {"lines": []}]
+    "body", [{"image_size": 641}, {"name": "x" * 81}, {"source": "synthetic"}, {"region": []}]
 )
 def test_invalid_session_is_rejected(api, body):
     response = api.client.post("/api/v1/sessions", json=body, headers=auth(api.workspace()))

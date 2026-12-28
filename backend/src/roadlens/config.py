@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     device: Literal["auto", "cpu", "cuda"] = "auto"
     image_size: int = Field(default=640, ge=160, le=1280, multiple_of=32)
 
+    # How far past a counting line a vehicle must be, in picture heights, to have crossed it.
+    # Prevents false counts from box jitter. Not yet tuned on traffic footage.
+    counting_dead_band: float = Field(default=0.01, ge=0, le=0.1)
+
     # Browser origins allowed to call the API and open the live stream.
     allowed_origins: list[str] = ["http://localhost:3100", "http://127.0.0.1:3100"]
     max_live_sessions: int = Field(default=2, ge=1, le=64)

@@ -80,7 +80,9 @@ def create_app(
 
     app = FastAPI(title="RoadLens AI", version=__version__, lifespan=lifespan)
     app.state.settings = config
-    app.state.registry = SessionRegistry(config.max_live_sessions, config.reconnect_grace_s)
+    app.state.registry = SessionRegistry(
+        config.max_live_sessions, config.reconnect_grace_s, config.counting_dead_band
+    )
     app.state.workspace_limiter = http.WorkspaceLimiter(config.workspaces_per_minute)
     app.add_middleware(
         CORSMiddleware,

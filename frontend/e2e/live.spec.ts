@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { fakeCamera, startLive } from "./camera";
+import { fakeCamera, startLive, stopLive } from "./camera";
 
 test.use(fakeCamera("pan"));
 
@@ -65,6 +65,7 @@ test("reconnects after losing the connection and keeps the vehicle's ID", async 
   await expect(page.getByTestId("status")).toHaveText("Live");
   await expect(page.getByTestId("vehicle-box").first()).toBeVisible();
   expect(idOf(await tag(page))).toBe(before);
+  await stopLive(page);
 });
 
 test("recovers when the camera drops out", async ({ page }) => {
@@ -124,6 +125,7 @@ test("warns when processing is slow", async ({ page }) => {
   const fps = async () => parseFloat(await page.getByTestId("fps").innerText());
   await expect.poll(fps).toBeLessThan(5);
   await expect(page.getByTestId("slow-warning")).toBeVisible();
+  await stopLive(page);
 });
 
 test("the confidence slider only filters what is shown", async ({ page }) => {

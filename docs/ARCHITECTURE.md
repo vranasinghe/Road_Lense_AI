@@ -4,8 +4,9 @@ A modular monolith: one FastAPI process, one PostgreSQL database, one Next.js fr
 a separate component inside the process, behind a small interface, so it can move out later.
 Reasons are in the [decision records](adr/).
 
-**Built:** the live path from camera to tracked boxes: `frontend/`, `api/`, `sessions/` and `vision/`.
-**Planned:** counting, analytics, persistence, uploaded video and evaluation tools.
+**Built:** the live path from camera to counts: `frontend/`, `api/`, `sessions/`, `vision/`, `counting/`
+and `analytics/`, and the event matcher in `evaluation/`.
+**Planned:** the region filter, persistence, uploaded video and the rest of the evaluation tools.
 
 ## Components
 
@@ -51,12 +52,12 @@ flowchart TB
 |---|---|---|---|
 | Presentation | `frontend/` (separate app) | API contract only | Camera, drawing, charts |
 | Application | `api/` | All below | HTTP, WebSocket, message shapes, errors |
-| Sessions | `sessions/` | Vision | Frame validation, processing, workspaces and lifecycle; no web imports |
+| Sessions | `sessions/` | Vision, counting, analytics | Frame validation, processing, workspaces and lifecycle; no web imports |
 | Vision | `vision/` | Its own types | Frame to tracked vehicles |
 | Counting | `counting/` | Vision types | Geometry, region filter, crossings, class vote |
 | Analytics | `analytics/` | Vision and counting types | Minute totals, flow, occupancy |
 | Persistence | `persistence/` | Counting and analytics types | SQLAlchemy models, queries, retention |
-| Evaluation | `backend/evaluation/` | Vision, counting, analytics | Section 6 of the [SRS](SRS.md) |
+| Evaluation | `evaluation/` | Vision, counting, analytics | Section 6 of the [SRS](SRS.md) |
 
 `counting/` and `analytics/` are plain Python with no web, database or model imports. That makes them
 testable with scripted paths, and guarantees that live, uploaded and evaluation runs share one
@@ -95,6 +96,8 @@ sequenceDiagram
 - **Time:** tracking and metrics use capture time, not arrival time. A gap over 2 s is unobserved.
 - **Order:** detection, tracking, region filter, counting. The region is applied after tracking so
   IDs survive when a vehicle briefly leaves it.
+- **Counting** runs on the event loop after inference, so it never races a change of lines, and needs no
+  locks. See [COUNTING.md](COUNTING.md).
 - **Tracker memory:** ByteTrack measures its memory in frames, so it is adjusted to about 1 second at the
   session's measured rate, between 3 and 60 frames. After a gap over 2 s, old tracks are dropped and
   their IDs are not reused. Until Phase 03, sessions and workspaces are kept in memory, not PostgreSQL.
@@ -125,8 +128,8 @@ stateDiagram-v2
   failed --> [*]
 ```
 
-A session runs once, and its lines and region are fixed when it starts, so every total refers to one
-known setup. State lives in process memory, so the server must run as **one worker process**. All
+A session runs once. Changing its lines, or a reset, starts a new counting period from zero, so every
+total refers to one known setup. The tracker keeps running. State lives in process memory, so the server must run as **one worker process**. All
 sessions share its throughput. Measured on the reference machine at 640: two sessions get 12.5 FPS each on
 CPU and about 26 on GPU; four on CPU get 6.4. The default limit is therefore two, and must be set again
 from a measurement on the real host. See the [Phase 01 report](phases/PHASE-01-REPORT.md).
@@ -180,3 +183,5 @@ The host is not chosen. Requirements are in SRS section 7.
 - Accuracy on real traffic is unmeasured, and ByteTrack settings are untuned.
 - COCO classes have no three-wheeler, van or pickup class.
 - A steady camera is assumed but not checked. Movement will corrupt counts.
+- Counts need enough frames: in simulation, fast vehicles are missed below about 12 FPS. See
+  [COUNTING.md](COUNTING.md).

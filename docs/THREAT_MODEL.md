@@ -16,13 +16,14 @@ weights. All browser input is untrusted, including frames, times and names.
 | T-05 | Reading another visitor's session | High | Workspace check in every query; 404 response; random UUIDs | **Built and tested** |
 | T-06 | Another website opens a WebSocket from a visitor's browser | Medium | `Origin` list, and a token in the first message | **Built and tested** |
 | T-07 | Token theft | Medium | Never in URLs or logs, hashed in the database, content security policy that limits connections to the API | **Built**; the policy still allows inline scripts, which Next.js needs without per-request nonces |
-| T-08 | Script in a session or line name | Medium | React escaping; no raw HTML | Names are not shown yet |
+| T-08 | Script in a session or line name | Medium | React escaping; no raw HTML | **Built**: length limits and React escaping; names are never logged, which a test checks |
 | T-09 | Spreadsheet formula in an exported name | Medium | Neutralise leading `=`, `+`, `-`, `@`, tab and return | Export test |
 | T-10 | Upload path or filename tricks | Medium | Ignore the client's filename; server-made name in a private folder | Upload test |
 | T-11 | Footage left on disk after a crash | Medium | Delete at startup and every 10 minutes | Kill-process test |
 | T-12 | Vulnerable or malicious dependency | Medium | Lockfile, CI audit, no runtime installs | Lockfile **built**; CI not yet run |
 | T-13 | Errors reveal internal details | Low | Generic messages; cause only in logs | **Built and tested** |
 | T-14 | Fake counts from a modified client | Low | Accepted: it affects only that visitor's workspace. Public claims come only from evaluation files | None |
+| T-16 | Crafted counting input: bad coordinates, too many lines, endless tracks or time | Medium | Strict validation, 4 lines at most, 4 KB messages inside the message rate limit, bounded tracks and minutes, capped capture time | **Built and tested** |
 | T-15 | Demo data mistaken for real traffic | Medium | `synthetic` source set by the server and shown everywhere | Label test |
 
 ## Accepted risks

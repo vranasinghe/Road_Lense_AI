@@ -8,9 +8,16 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ValidationError
 
 from roadlens.api.schemas import (
+    CLIENT_MESSAGE,
+    ConfigErrorMessage,
+    ConfigureMessage,
+    CountingMessage,
+    CountingState,
+    CountingUpdate,
     EndedMessage,
     FrameErrorMessage,
     ReadyMessage,
+    ResetMessage,
     ResultMessage,
     StartMessage,
     StopMessage,
@@ -119,12 +126,31 @@ class LiveConnection:
                 raise ProtocolError(4400, "too many messages")
             text = message.get("text")
             if text is not None:
-                self._session.dropped_frames += parse_stop(text).dropped_frames
-                return
+                if await self._handle(text):
+                    return
+                continue
             try:
                 await self._accept(parse_packet(message.get("bytes") or b""))
             except FrameError as error:
                 await self._reject(error.sequence, error.code)
+
+    async def _handle(self, text: str) -> bool:
+        """Handle a control message. Returns True for "stop"."""
+        session = self._session
+        try:
+            message = parse_control(text)
+        except InvalidLinesError as error:
+            await self.send(ConfigErrorMessage(session_id=session.id, detail=str(error)))
+            return False
+        if isinstance(message, StopMessage):
+            session.dropped_frames += message.dropped_frames
+            return True
+        if isinstance(message, ConfigureMessage):
+            session.start_counting([line.to_line() for line in message.lines])
+        else:
+            session.start_counting()
+        await self.send(CountingMessage(session_id=session.id, counting=CountingState.of(session)))
+        return False
 
     async def _accept(self, packet: FramePacket) -> None:
         session = self._session
@@ -168,7 +194,7 @@ class LiveConnection:
         if session.tracker is None:  # the session ended while this frame was waiting
             return
         result = await self._processor.process(packet, session.tracker, session.image_size)
-        session.processed_frames += 1
+        crossings = session.record(packet.captured_ms, result)
         vehicles = []
         for vehicle in result.vehicles:
             box = normalise_box(vehicle.detection.box, result.width, result.height)
@@ -189,6 +215,8 @@ class LiveConnection:
                 inference_ms=round(result.inference_ms, 2),
                 processing_ms=round((time.perf_counter() - received) * 1e3, 2),
                 vehicles=vehicles,
+                duration_ms=round(session.duration_ms),
+                counting=CountingUpdate.of(session, crossings),
             )
         )
 
@@ -198,12 +226,21 @@ class LiveConnection:
         )
 
 
-def parse_stop(text: str) -> StopMessage:
+class InvalidLinesError(Exception):
+    """A readable "configure" message with unusable lines. The connection stays open."""
+
+
+def parse_control(text: str) -> StopMessage | ConfigureMessage | ResetMessage:
     if len(text) > MAX_TEXT:
         raise ProtocolError(4413, "message too large")
     try:
-        return StopMessage.model_validate_json(text)
+        return CLIENT_MESSAGE.validate_json(text)
     except ValidationError as error:
+        problems = error.errors(include_url=False, include_context=False, include_input=False)
+        location = problems[0]["loc"]
+        if location[:2] == ("configure", "lines"):
+            field = ".".join(str(part) for part in location[1:])
+            raise InvalidLinesError(f"{field}: {problems[0]['msg']}") from error
         raise ProtocolError(4400, "unknown message") from error
 
 
@@ -256,11 +293,19 @@ async def stream(socket: WebSocket, session_id: str) -> None:
                 min_captured_ms=max(session.last_captured_ms, 0),
                 max_width=MAX_SIDE,
                 max_bytes=MAX_JPEG_BYTES,
+                counting=CountingState.of(session),
             )
         )
         if await connection.run():
             registry.finish(session, SessionStatus.COMPLETED)
-            await connection.send(EndedMessage(session_id=session.id, status=session.status))
+            await connection.send(
+                EndedMessage(
+                    session_id=session.id,
+                    status=session.status,
+                    duration_ms=round(session.duration_ms),
+                    counting=CountingState.of(session),
+                )
+            )
         else:
             close_code, reason = 4409, "replaced or ended"
     except ProtocolError as error:
@@ -299,6 +344,7 @@ async def stream(socket: WebSocket, session_id: str) -> None:
                 close_code=close_code,
                 processed_frames=session.processed_frames,
                 dropped_frames=session.dropped_frames,
+                crossings=session.analytics.total,
             )
         try:
             async with asyncio.timeout(SEND_TIMEOUT_S):

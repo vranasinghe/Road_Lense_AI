@@ -7,11 +7,15 @@ import hashlib
 import secrets
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
 
+from roadlens.analytics.traffic import TrafficAnalytics
+from roadlens.counting.counter import Crossing, LineCounter, observe
+from roadlens.counting.geometry import Line
+from roadlens.sessions.processor import ProcessedFrame
 from roadlens.vision.tracker import SessionTracker
 
 MAX_WORKSPACES = 1000
@@ -50,6 +54,8 @@ class Session:
     workspace_id: str
     name: str
     image_size: int
+    lines: tuple[Line, ...] = ()
+    dead_band: float = 0.01
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     status: SessionStatus = SessionStatus.CREATED
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
@@ -57,13 +63,41 @@ class Session:
     ended_at: datetime | None = None
     processed_frames: int = 0
     dropped_frames: int = 0
+    duration_ms: float = 0.0  # capture time from the first processed frame to the latest
+
+    # Every total refers to one set of lines. Changing the lines or resetting starts again.
+    revision: int = 0
+    analytics: TrafficAnalytics = field(default_factory=TrafficAnalytics)
 
     # Live state, never exposed or stored.
     tracker: SessionTracker | None = None
+    counter: LineCounter | None = None
+    first_captured_ms: float | None = None
     last_sequence: int = -1
     last_captured_ms: float = -1.0
     disconnect: Callable[[], None] | None = None  # closes the current connection
     disconnected_at: float | None = None
+
+    def start_counting(self, lines: Sequence[Line] | None = None) -> None:
+        """Begin a new counting period from zero. Without lines, keep the current ones."""
+        if lines is not None:
+            self.lines = tuple(lines)
+        self.revision += 1
+        self.counter = LineCounter(self.lines, self.dead_band)
+        self.analytics = TrafficAnalytics()
+
+    def record(self, captured_ms: float, frame: ProcessedFrame) -> list[Crossing]:
+        """Count one processed frame. Runs on the event loop, like changes of lines."""
+        self.processed_frames += 1
+        if self.first_captured_ms is None:
+            self.first_captured_ms = captured_ms
+        self.duration_ms = max(self.duration_ms, captured_ms - self.first_captured_ms)
+        if self.counter is None:
+            return []
+        seen = observe(frame.vehicles, frame.width, frame.height)
+        crossings = self.counter.update(captured_ms, seen, frame.width / frame.height)
+        self.analytics.update(captured_ms, len(frame.vehicles), crossings)
+        return crossings
 
 
 @dataclass(eq=False)
@@ -81,10 +115,12 @@ class SessionRegistry:
         self,
         max_live: int,
         grace_s: float,
+        dead_band: float = 0.01,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._max_live = max_live
         self._grace_s = grace_s
+        self._dead_band = dead_band
         self._clock = clock
         self._workspaces: dict[bytes, Workspace] = {}  # keyed by token hash, oldest first
 
@@ -118,7 +154,9 @@ class SessionRegistry:
 
     # Sessions
 
-    def create_session(self, workspace: Workspace, name: str, image_size: int) -> Session:
+    def create_session(
+        self, workspace: Workspace, name: str, image_size: int, lines: Sequence[Line] = ()
+    ) -> Session:
         if len(workspace.sessions) >= MAX_SESSIONS_PER_WORKSPACE:
             oldest = next(
                 (s for s in workspace.sessions.values() if s.status is not SessionStatus.RUNNING),
@@ -127,7 +165,7 @@ class SessionRegistry:
             if oldest is None:
                 raise ServerFullError
             del workspace.sessions[oldest.id]
-        session = Session(workspace.id, name, image_size)
+        session = Session(workspace.id, name, image_size, tuple(lines), self._dead_band)
         workspace.sessions[session.id] = session
         return session
 
@@ -165,6 +203,7 @@ class SessionRegistry:
             session.status = SessionStatus.RUNNING
             session.started_at = datetime.now(UTC)
             session.tracker = SessionTracker()
+            session.start_counting()
         elif session.disconnect is not None:
             session.disconnect()
         session.disconnect = disconnect
@@ -184,6 +223,7 @@ class SessionRegistry:
         session.status = status
         session.ended_at = datetime.now(UTC)
         session.tracker = None
+        session.counter = None  # holds temporary vehicle IDs; the totals are kept
         session.disconnected_at = None
         disconnect, session.disconnect = session.disconnect, None
         if disconnect is not None:

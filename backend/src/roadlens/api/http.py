@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from roadlens.api.schemas import (
+    MetricsOut,
     ModelInfo,
     SessionCreate,
     SessionList,
@@ -99,7 +100,9 @@ async def delete_workspace(registry: Registry, token: Token) -> None:
 async def create_session(
     body: SessionCreate, registry: Registry, workspace: CurrentWorkspace
 ) -> SessionOut:
-    session = registry.create_session(workspace, body.name, body.image_size)
+    session = registry.create_session(
+        workspace, body.name, body.image_size, [line.to_line() for line in body.lines]
+    )
     return SessionOut.model_validate(session)
 
 
@@ -115,6 +118,13 @@ async def get_session(
     session_id: str, registry: Registry, workspace: CurrentWorkspace
 ) -> SessionOut:
     return SessionOut.model_validate(registry.get(workspace, session_id))
+
+
+@router.get("/sessions/{session_id}/metrics")
+async def get_metrics(
+    session_id: str, registry: Registry, workspace: CurrentWorkspace
+) -> MetricsOut:
+    return MetricsOut.of(registry.get(workspace, session_id))
 
 
 @router.delete("/sessions/{session_id}", status_code=204)

@@ -13,6 +13,57 @@ export interface Vehicle {
   box: Box;
 }
 
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** "Forward" means from the left of a->b to its right, as seen on screen. */
+export interface CountingLine {
+  name: string;
+  a: Point;
+  b: Point;
+  forward_name: string;
+  reverse_name: string;
+}
+
+export type Direction = "forward" | "reverse";
+
+export interface CrossingCount {
+  line: number;
+  direction: Direction;
+  vehicle_class: VehicleClass;
+  count: number;
+}
+
+export interface Minute {
+  minute: number;
+  observed_ms: number;
+  forward: number;
+  reverse: number;
+}
+
+/** Totals since the lines were last changed or the counts were last reset. */
+export interface Counting {
+  revision: number;
+  total: number;
+  totals: CrossingCount[];
+  uncertain_types: number;
+  observed_ms: number;
+  flow: { value: number | null; per_minute: number | null; window_ms: number };
+  earlier_crossings: number;
+  minutes: Minute[];
+}
+
+export interface CountingState extends Counting {
+  lines: CountingLine[];
+}
+
+/** Sent with each result. It has only the latest two minutes. */
+export interface CountingUpdate extends Counting {
+  events: Omit<CrossingCount, "count">[];
+}
+
 export interface ReadyMessage {
   type: "ready";
   session_id: string;
@@ -21,6 +72,7 @@ export interface ReadyMessage {
   min_captured_ms: number;
   max_width: number;
   max_bytes: number;
+  counting: CountingState;
 }
 
 export interface ResultMessage {
@@ -31,13 +83,23 @@ export interface ResultMessage {
   inference_ms: number;
   processing_ms: number;
   vehicles: Vehicle[];
+  duration_ms: number;
+  counting: CountingUpdate;
 }
 
 export type ServerMessage =
   | ReadyMessage
   | ResultMessage
   | { type: "frame_error"; session_id: string; sequence: number; code: string }
-  | { type: "ended"; session_id: string; status: string };
+  | { type: "counting"; session_id: string; counting: CountingState }
+  | { type: "config_error"; session_id: string; code: string; detail: string }
+  | {
+      type: "ended";
+      session_id: string;
+      status: string;
+      duration_ms: number;
+      counting: CountingState;
+    };
 
 const HEADER_BYTES = 12;
 

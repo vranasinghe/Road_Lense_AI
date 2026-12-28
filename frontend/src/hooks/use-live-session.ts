@@ -6,7 +6,8 @@ import { closeCamera, listCameras, openCamera } from "@/lib/camera";
 import { VideoFrameSource } from "@/lib/frame-source";
 import { LiveClient } from "@/lib/live-client";
 import { problem, ProblemError, type Problem, type ProblemCode } from "@/lib/problems";
-import type { Vehicle } from "@/lib/protocol";
+import { mergeCounting } from "@/lib/counting";
+import type { CountingLine, CountingState, CountingUpdate, Vehicle } from "@/lib/protocol";
 import { RollingStats } from "@/lib/stats";
 
 export type LiveStatus =
@@ -16,6 +17,11 @@ export interface LiveSettings {
   camera: string;
   height: number;
   imageSize: number;
+}
+
+export interface Traffic {
+  counting: CountingState;
+  durationMs: number;
 }
 
 export interface Readings {
@@ -38,6 +44,16 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
   const [cameras, setCameras] = useState<{ id: string; label: string }[]>([]);
   const [activeCamera, setActiveCamera] = useState<string | null>(null);
   const [videoSize, setVideoSize] = useState<{ width: number; height: number } | null>(null);
+
+  /** Totals of the latest session. They stay on screen after it ends. */
+  const [traffic, setTraffic] = useState<Traffic | null>(null);
+  /** The lines last confirmed by the server, kept for the next start. */
+  const [lines, setLines] = useState<CountingLine[]>([]);
+  const [latest, setLatest] = useState<CountingUpdate["events"][number] | null>(null);
+  const [changing, setChanging] = useState(false);
+  const [changeRefused, setChangeRefused] = useState(false);
+  const newest = useRef<Traffic | null>(null);
+  const shownSession = useRef<string | null>(null);
 
   /** Changes on every start and stop, so late async work from an old run is ignored. */
   const run = useRef(0);
@@ -65,14 +81,21 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
       setVehicles([]);
       setReadings(null);
       setVideoSize(null);
+      setChanging(false);
+      setChangeRefused(false);
       setError(code && problem(code));
     },
     [release, stats],
   );
 
   const start = useCallback(
-    async (settings: LiveSettings) => {
+    async (settings: LiveSettings, lines: CountingLine[]) => {
       stop();
+      setLines(lines);
+      shownSession.current = null;
+      newest.current = null;
+      setTraffic(null);
+      setLatest(null);
       const id = run.current;
       const current = () => run.current === id;
       setStatus("starting");
@@ -114,8 +137,9 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
       try {
         if (!(await attachCamera())) return;
         setCameras(await listCameras());
-        const session = await createSession(settings.imageSize);
+        const session = await createSession(settings.imageSize, lines);
         if (!current()) return;
+        shownSession.current = session.id;
         source.current = new VideoFrameSource(videoRef.current!);
         client.current = new LiveClient({
           url: streamUrl(session.id),
@@ -130,8 +154,34 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
               stats.reset();
             }
           },
+          // Not limited to the current run: the final totals arrive just after Stop.
+          onCounting: (counting, finalDurationMs) => {
+            if (shownSession.current !== session.id) return;
+            if (counting.revision !== newest.current?.counting.revision) setLatest(null);
+            const durationMs = finalDurationMs ?? newest.current?.durationMs ?? 0;
+            newest.current = { counting, durationMs };
+            setTraffic(newest.current);
+            setLines(counting.lines);
+            setChanging(false);
+          },
+          onConfigError: () => {
+            if (!current()) return;
+            setChanging(false);
+            setChangeRefused(true);
+          },
           onResult: (result, latencyMs) => {
             if (!current()) return;
+            if (newest.current) {
+              newest.current = {
+                counting: mergeCounting(newest.current.counting, result.counting),
+                durationMs: result.duration_ms,
+              };
+            }
+            const events = result.counting.events;
+            if (events.length) {
+              setTraffic(newest.current);
+              setLatest(events[events.length - 1]);
+            }
             setVehicles(result.vehicles);
             stats.add(performance.now(), result.inference_ms, latencyMs);
           },
@@ -153,6 +203,7 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
     const timer = setInterval(() => {
       const measured = stats.read(performance.now());
       setReadings(measured && { ...measured, skipped: source.current?.skipped ?? 0 });
+      setTraffic(newest.current);
     }, 500);
     return () => clearInterval(timer);
   }, [status, stats]);
@@ -175,7 +226,21 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
     if (video?.videoWidth) setVideoSize({ width: video.videoWidth, height: video.videoHeight });
   }, [videoRef]);
 
+  const change = (send: (client: LiveClient) => void) => {
+    if (!client.current) return;
+    setChanging(true);
+    setChangeRefused(false);
+    send(client.current);
+  };
+
   return {
+    traffic,
+    lines,
+    latest,
+    changing,
+    changeRefused,
+    configure: (lines: CountingLine[]) => change((c) => c.configure(lines)),
+    resetCounts: () => change((c) => c.resetCounts()),
     status,
     error,
     vehicles,
@@ -186,5 +251,13 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
     measureVideo,
     start,
     stop: () => stop(),
+    /** Another camera sees another road, so old lines and totals no longer apply. */
+    forgetCounts: () => {
+      shownSession.current = null;
+      newest.current = null;
+      setTraffic(null);
+      setLatest(null);
+      setLines([]);
+    },
   };
 }

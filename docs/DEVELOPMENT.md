@@ -12,6 +12,7 @@ Run these from `backend/`:
 | Types | `uv run mypy` |
 | Benchmark | `uv run python scripts/benchmark.py --output ../docs/evidence/my-run.json` |
 | Live benchmark | `uv run python scripts/benchmark_live.py --output ../docs/evidence/my-live-run.json` |
+| Counting under simulated faults | `uv run python scripts/simulate_counting.py --output ../docs/evidence/my-simulation.json` |
 
 Start the server with `python -m roadlens`, not the `uvicorn` command: it sets message limits and keeps
 client addresses out of the logs.

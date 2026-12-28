@@ -2,6 +2,7 @@
 
 still.mjpeg  one repeated frame, with the bus position computed directly by the model
 pan.mjpeg    the same scene with camera motion
+cross.mjpeg  the bus drives across the picture in each direction, once per 12 s loop
 """
 
 import json
@@ -10,7 +11,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from benchmark import panned_jpegs
+from benchmark import crossing_jpegs, panned_jpegs
 
 from roadlens.config import get_settings
 from roadlens.vision.detector import VehicleDetector
@@ -22,6 +23,8 @@ def main() -> None:
     frames = panned_jpegs(150)
     (output / "pan.mjpeg").write_bytes(b"".join(frames))
     (output / "still.mjpeg").write_bytes(frames[0] * 30)
+
+    (output / "cross.mjpeg").write_bytes(b"".join(crossing_jpegs()))
 
     settings = get_settings()
     detector = VehicleDetector(settings.weights_path, settings.weights_sha256, "cpu", 640)

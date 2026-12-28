@@ -44,6 +44,7 @@ torchvision = { index = "pytorch-cpu" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["scripts"]
 addopts = "-ra --strict-markers"
 markers = ["model: runs real inference; needs downloaded weights"]
 

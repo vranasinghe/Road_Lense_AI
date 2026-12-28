@@ -3,7 +3,6 @@
 Wire format: uint32 sequence, float64 capture time in ms (both big-endian), then a JPEG.
 """
 
-import math
 import struct
 from dataclasses import dataclass
 from io import BytesIO
@@ -18,6 +17,7 @@ HEADER = struct.Struct(">Id")
 MAX_JPEG_BYTES = 512 * 1024
 MAX_SIDE = 1280
 MIN_SIDE = 64
+MAX_CAPTURED_MS = 1e12  # about 30 years; keeps time arithmetic exact
 
 
 class FrameError(Exception):
@@ -51,7 +51,7 @@ def parse_packet(message: bytes) -> FramePacket:
     if len(message) < HEADER.size:
         raise ProtocolError(4400, "frame header missing")
     sequence, captured_ms = HEADER.unpack_from(message)
-    if not math.isfinite(captured_ms) or captured_ms < 0:
+    if not 0 <= captured_ms <= MAX_CAPTURED_MS:  # also rejects NaN
         raise FrameError(sequence, "bad_time")
     return FramePacket(sequence, captured_ms, message[HEADER.size :])
 

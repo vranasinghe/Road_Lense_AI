@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 
 import roadlens.vision.detector  # noqa: F401  (sets ultralytics environment before import)
-from roadlens.vision.types import COCO_VEHICLES, Detection, TrackedVehicle
+from roadlens.vision.types import COCO_VEHICLES, MAX_GAP_MS, Detection, TrackedVehicle
 
 _CLASS_INDEX = {vehicle: index for index, vehicle in COCO_VEHICLES.items()}
 
@@ -28,8 +28,6 @@ _BYTETRACK_DEFAULTS = {
 # ByteTrack counts its memory in frames, but live frame rates vary, so it is set from real time.
 LOST_TRACK_MS = 1000.0
 MIN_LOST_FRAMES, MAX_LOST_FRAMES = 3, 60
-# After a longer gap, vehicles have moved too far to match, so old tracks are dropped.
-MAX_GAP_MS = 2000.0
 
 
 class SessionTracker:
@@ -77,7 +75,7 @@ class SessionTracker:
         if last is None:
             return
         gap = captured_ms - last
-        if gap > MAX_GAP_MS:
+        if gap > MAX_GAP_MS:  # vehicles have moved too far to match
             # Drop tracks but keep the ID sequence, so an ID is never given to a second vehicle.
             self._tracker.tracked_stracks = []
             self._tracker.lost_stracks = []

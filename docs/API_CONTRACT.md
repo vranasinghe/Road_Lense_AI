@@ -1,6 +1,6 @@
 # API contract
 
-Status: Phase 01 built the rows marked **built** and the live WebSocket. The rest is planned. For built
+Status: the rows marked **built** and the live WebSocket exist. The rest is planned. For built
 HTTP endpoints, the generated OpenAPI file (`/openapi.json`) is the source of truth.
 
 ## Conventions
@@ -19,17 +19,18 @@ HTTP endpoints, the generated OpenAPI file (`/openapi.json`) is the source of tr
 | `GET /api/v1/model` | Model, hash, device, classes, evaluation or `null` (public, **built**) | 200 | 503 |
 | `POST /api/v1/workspaces` | Create an anonymous workspace; token shown once (public, **built**) | 201 | 429 |
 | `DELETE /api/v1/workspaces/current` | Delete everything in it (**built**) | 204 | |
-| `POST /api/v1/sessions` | Create a session (**built**, without lines or region) | 201 | 401, 422 |
+| `POST /api/v1/sessions` | Create a session (**built**, without region) | 201 | 401, 422 |
 | `GET /api/v1/sessions` | List, newest first, 100 at most (**built**; no paging, as 100 are kept) | 200 | |
 | `GET /api/v1/sessions/{id}` | Details and status (**built**) | 200 | 404 |
 | `DELETE /api/v1/sessions/{id}` | Delete it (**built**) | 204 | 404, 409 if running |
 | `POST /api/v1/sessions/{id}/video` | Upload and queue a video | 202 | 409, 413, 415, 422, 429 |
 | `POST /api/v1/sessions/{id}/cancel` | Cancel a queued or running video | 202 | 409 |
-| `GET /api/v1/sessions/{id}/metrics` | Minute totals | 200 | 404 |
+| `GET /api/v1/sessions/{id}/metrics` | Totals and minutes (**built**) | 200 | 404 |
 | `GET /api/v1/sessions/{id}/export.csv` | CSV download | 200 | 404 |
 
-**Create a session.** Phase 01 accepts `name`, `source` (`camera`) and `image_size` (320, 480 or 640,
-default 640). Unknown fields are rejected, so `lines` and `region` below give 422 until Phase 02.
+**Create a session.** Accepts `name`, `source` (`camera`), `image_size` (320, 480 or 640, default 640)
+and `lines` (0 to 4, default none). Without lines nothing is counted. Unknown fields are rejected, so
+`region` below gives 422 until it is built.
 
 ```json
 {
@@ -47,23 +48,33 @@ default 640). Unknown fields are rejected, so `lines` and `region` below give 42
 
 `region` may be `null`. Clients may send `camera` or `upload`; only the server creates `synthetic`.
 **Forward** means crossing from the left of the line to its right, when looking from `a` to `b` on
-screen. In the example, forward is toward the bottom of the picture.
+screen. In the example, forward is toward the bottom of the picture. The default names are Direction A
+(forward) and Direction B (reverse). A line is refused if a coordinate is outside 0 to 1, it is shorter
+than 0.05, or both directions have the same name. The rules are in [COUNTING.md](COUNTING.md).
 
 **Metrics**
 
 ```json
 {
-  "source": "camera",
+  "source": "camera", "revision": 1, "lines": [],
+  "duration_ms": 61200, "observed_ms": 61200,
+  "total": 9,
+  "totals": [{"line": 0, "direction": "forward", "vehicle_class": "car", "count": 9}],
+  "uncertain_types": 0, "earlier_crossings": 0,
   "minutes": [{
     "minute": 0, "observed_ms": 60000, "processed_frames": 610,
     "average_visible": 3.2, "max_visible": 7,
-    "crossings": [{"line_id": "…", "direction": "forward", "vehicle_class": "car", "count": 9}]
+    "crossings": [{"line": 0, "direction": "forward", "vehicle_class": "car", "count": 9}]
   }],
-  "flow": {"value": null, "reason": "less_than_60_s_observed"},
+  "flow": {"value": 529.4, "per_minute": 8.82, "window_ms": 61200, "reason": null},
   "congestion": {"value": null, "reason": "not_validated"},
   "speed_kmh": {"value": null, "reason": "not_calibrated"}
 }
 ```
+
+`line` is the position in `lines`, from 0. `flow.value` is crossings per hour of observed time over the
+latest five minutes. It is `null` with reason `less_than_60_s_observed` or `no_counting_line`. In-memory
+sessions are lost when the server restarts.
 
 A metric that is unavailable is `null` with a reason, never zero. Unobserved minutes are absent.
 
@@ -79,29 +90,51 @@ first message must arrive within 5 s. Clients that send no `Origin` still need a
 | From | Message | Content |
 |---|---|---|
 | Browser | `start` (JSON) | `{"type":"start","version":1,"token":"…"}` |
-| Server | `ready` (JSON) | `{"type":"ready","session_id":"…","resumed":false,"next_sequence":0,"min_captured_ms":0,"max_width":1280,"max_bytes":524288}` |
+| Server | `ready` (JSON) | `{"type":"ready","session_id":"…","resumed":false,"next_sequence":0,"min_captured_ms":0,"max_width":1280,"max_bytes":524288,"counting":{…}}` |
 | Browser | frame (binary) | 4-byte unsigned sequence, 8-byte float capture time in ms since start (both big-endian), then JPEG |
 | Server | `result` (JSON) | Below; exactly one `result` or `frame_error` per frame |
 | Server | `frame_error` (JSON) | `{"type":"frame_error","session_id":"…","sequence":42,"code":"bad_image"}` |
+| Browser | `configure` (JSON) | `{"type":"configure","lines":[…]}` replaces all lines and starts counting from zero |
+| Browser | `reset` (JSON) | `{"type":"reset"}` keeps the lines and starts counting from zero |
+| Server | `counting` (JSON) | `{"type":"counting","session_id":"…","counting":{…}}` confirms either change |
+| Server | `config_error` (JSON) | `{"type":"config_error","session_id":"…","code":"invalid_lines","detail":"lines.0.a.x: …"}`. The previous lines keep counting |
 | Browser | `stop` (JSON) | `{"type":"stop","dropped_frames":120}` |
-| Server | `ended` (JSON) | `{"type":"ended","session_id":"…","status":"completed"}` |
+| Server | `ended` (JSON) | `{"type":"ended","session_id":"…","status":"completed","duration_ms":61200,"counting":{…}}` |
 
 ```json
 {
   "type": "result", "session_id": "…", "sequence": 42, "captured_ms": 4210.5,
   "inference_ms": 38.1, "processing_ms": 46.9,
-  "vehicles": [{"id": 7, "class": "car", "confidence": 0.83, "box": [0.41, 0.52, 0.55, 0.66]}]
+  "vehicles": [{"id": 7, "class": "car", "confidence": 0.83, "box": [0.41, 0.52, 0.55, 0.66]}],
+  "duration_ms": 61200,
+  "counting": {
+    "revision": 1, "total": 9,
+    "totals": [{"line": 0, "direction": "forward", "vehicle_class": "car", "count": 9}],
+    "uncertain_types": 0, "observed_ms": 61200, "earlier_crossings": 0,
+    "flow": {"value": 529.4, "per_minute": 8.82, "window_ms": 61200, "reason": null},
+    "minutes": [{"minute": 1, "observed_ms": 1200, "forward": 0, "reverse": 0}],
+    "events": [{"line": 0, "direction": "forward", "vehicle_class": "car", "class_share": 0.97}]
+  }
 }
 ```
 
 `processing_ms` runs from receiving the frame to sending the result, including any wait for other
-sessions. Phase 02 adds `totals` and `observed_ms`.
+sessions.
+
+**Counting state.** The full form, in `ready`, `counting` and `ended`, has every minute and the `lines`.
+In a `result` it has only the latest two minutes, plus `events`: the crossings confirmed by that frame.
+Events have no vehicle ID. Totals are absolute, so a client that misses or repeats a message is still
+right. `revision` increases on every change or reset; ignore a result with an older one. After a
+reconnect, a higher `revision` than expected means that an unconfirmed change was applied.
+
+**Compatibility.** Phase 02 only added message types and fields. A Phase 01 client that ignores unknown
+fields still works.
 
 | `frame_error` code | Meaning |
 |---|---|
 | `bad_image` | Not a complete, decodable JPEG |
 | `bad_dimensions` | A side is under 64 or over 1280 px |
-| `bad_time` | Capture time is negative or not a number |
+| `bad_time` | Capture time is negative, not a number, or over 10¹² ms |
 | `out_of_order` | Sequence or capture time did not increase |
 | `superseded` | A newer frame arrived while this one was waiting |
 | `inference_failed` | The model failed on this frame; five in a row close the connection |
@@ -146,7 +179,8 @@ The API layer converts pixels to 0 to 1. Any replacement model must keep this in
 |---|---|
 | Live frame | 512 KB, 1280 px longest side, JPEG only; dimensions checked before decoding |
 | Uploaded video | 100 MB, 5 minutes, 1920 px longest side |
-| Lines / region points | 1 to 4 / 3 to 12 |
+| Lines / region points | 0 to 4 / 3 to 12 |
+| Kept per session | 24 hours of minutes; older ones are folded into `earlier_crossings`. 2,000 tracks, each forgotten 10 s after it was last seen |
 | Names | 80 characters |
 | Live sessions | 2, to be reset from a measurement on the host |
 | Queued videos | 3 |

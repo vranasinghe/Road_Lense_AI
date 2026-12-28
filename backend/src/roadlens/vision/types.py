@@ -3,6 +3,9 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
+# Longer than this between frames, and what happened in between was not observed.
+MAX_GAP_MS = 2000.0
+
 
 class VehicleClass(StrEnum):
     BICYCLE = "bicycle"

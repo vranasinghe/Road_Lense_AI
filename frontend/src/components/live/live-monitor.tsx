@@ -8,15 +8,25 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Slider } from "@/components/ui/slider";
-import { useLiveSession, type LiveSettings, type LiveStatus } from "@/hooks/use-live-session";
+import {
+  useLiveSession,
+  type LiveSettings,
+  type LiveStatus,
+  type Traffic,
+} from "@/hooks/use-live-session";
 import { fetchModel } from "@/lib/api";
+import { byDirection, directionNames, formatDuration } from "@/lib/counting";
 import {
   clampConfidence,
   MAX_CONFIDENCE,
   MIN_CONFIDENCE,
   VEHICLE_CLASSES,
+  type CountingLine,
   type Vehicle,
 } from "@/lib/protocol";
+import { Key, LineControls, type Editing } from "./line-controls";
+import { LineEditor, LineOverlay } from "./line-overlay";
+import { PLURAL, TrafficCounts } from "./traffic-counts";
 import { VehicleOverlay } from "./vehicle-overlay";
 
 const STATUS_TEXT: Record<LiveStatus, string> = {
@@ -26,14 +36,6 @@ const STATUS_TEXT: Record<LiveStatus, string> = {
   live: "Live",
   reconnecting: "Connection lost, reconnecting",
   camera_lost: "Camera disconnected, waiting for it",
-};
-
-const PLURAL: Record<(typeof VEHICLE_CLASSES)[number], string> = {
-  car: "Cars",
-  truck: "Trucks",
-  bus: "Buses",
-  motorcycle: "Motorcycles",
-  bicycle: "Bicycles",
 };
 
 export function LiveMonitor() {
@@ -47,15 +49,24 @@ export function LiveMonitor() {
   const [confidence, setConfidence] = useState(0.25);
   const model = useQuery({ queryKey: ["model"], queryFn: fetchModel, refetchInterval: 15_000 });
 
+  const [editing, setEditing] = useState<Editing | null>(null);
+
   const running = live.status !== "idle";
+  const counting = live.traffic?.counting ?? null;
+  const lines = live.lines;
   const visible = live.vehicles.filter((vehicle) => vehicle.confidence >= confidence);
   const ratio = live.videoSize ? live.videoSize.width / live.videoSize.height : 16 / 9;
 
+  const start = (next: LiveSettings, lines: CountingLine[]) => {
+    setEditing(null);
+    void live.start(next, lines);
+  };
   const change = (patch: Partial<LiveSettings>) => {
     const next = { ...settings, ...patch };
     setSettings(next);
-    // A new view needs new tracks, so changing camera starts a new session.
-    if (running) void live.start(next);
+    // A new view needs new tracks and new lines, so changing camera starts a new session.
+    if (running) start(next, []);
+    else if (patch.camera) live.forgetCounts();
   };
 
   return (
@@ -89,6 +100,17 @@ export function LiveMonitor() {
                 onResize={live.measureVideo}
               />
               <VehicleOverlay vehicles={visible} />
+              {live.status === "live" && (
+                <LineOverlay lines={lines} ratio={ratio} hidden={editing?.index} />
+              )}
+              {live.status === "live" && editing && (
+                <LineEditor
+                  draft={editing.draft}
+                  existing={lines}
+                  ratio={ratio}
+                  onChange={(draft) => setEditing({ index: editing.index, draft })}
+                />
+              )}
               {live.status !== "live" && (
                 <div className="absolute inset-0 grid place-items-center bg-stage/70 p-6 text-center text-stage-foreground">
                   {running ? (
@@ -122,10 +144,7 @@ export function LiveMonitor() {
                 <SquareIcon aria-hidden="true" /> Stop
               </Button>
             ) : (
-              <Button
-                className="h-11 w-full px-5 sm:w-auto"
-                onClick={() => void live.start(settings)}
-              >
+              <Button className="h-11 w-full px-5 sm:w-auto" onClick={() => start(settings, lines)}>
                 <CameraIcon aria-hidden="true" /> Start camera
               </Button>
             )}
@@ -164,8 +183,24 @@ export function LiveMonitor() {
           {running && (
             <p className="mt-2 text-sm text-muted-foreground">
               Stop to change the resolution or detail.
+              {live.cameras.length > 1 && " Changing the camera removes the counting lines."}
             </p>
           )}
+
+          <LineControls
+            lines={lines}
+            editing={editing}
+            onEdit={setEditing}
+            onSave={(next) => {
+              live.configure(next);
+              setEditing(null);
+            }}
+            onReset={live.resetCounts}
+            live={live.status === "live"}
+            changing={live.changing}
+            refused={live.changeRefused}
+            total={counting?.total ?? 0}
+          />
         </section>
 
         <aside aria-label="Live readings" className="rounded-lg border bg-panel p-5">
@@ -185,6 +220,7 @@ export function LiveMonitor() {
             </span>
           </p>
 
+          <Crossings traffic={live.traffic} latest={live.latest} />
           <InView vehicles={visible} live={live.status === "live"} />
 
           <dl className="mt-5 grid gap-2 border-t pt-4 text-sm">
@@ -203,9 +239,12 @@ export function LiveMonitor() {
             />
             <Reading label="Camera frames skipped" value={live.readings?.skipped} id="skipped" />
           </dl>
-          {live.readings && live.readings.fps < 5 && (
+          {live.readings && live.readings.fps < (lines.length ? 10 : 5) && (
             <p className="mt-3 text-sm text-warn-text" data-testid="slow-warning">
-              Under 5 FPS, vehicle IDs may change often. Try a lower analysis detail.
+              {lines.length
+                ? "Under 10 FPS, counts may be unreliable because fast vehicles can be missed."
+                : "Under 5 FPS, vehicle IDs may change often."}{" "}
+              Try a lower analysis detail.
             </p>
           )}
 
@@ -226,8 +265,73 @@ export function LiveMonitor() {
             />
           </div>
         </aside>
+
+        <TrafficCounts
+          counting={counting}
+          phase={
+            live.status === "live" ? "live" : running ? "waiting" : live.traffic ? "ended" : "idle"
+          }
+        />
       </main>
     </div>
+  );
+}
+
+function Crossings({
+  traffic,
+  latest,
+}: {
+  traffic: Traffic | null;
+  latest: ReturnType<typeof useLiveSession>["latest"];
+}) {
+  const counting = traffic?.counting.lines.length ? traffic.counting : null;
+  const names = directionNames(counting?.lines ?? []);
+  const sides = counting && byDirection(counting);
+  const perMinute = counting?.flow.per_minute ?? null;
+  const row = (label: React.ReactNode, id: string, value: React.ReactNode) => (
+    <div className="flex items-baseline justify-between gap-4">
+      <dt className="min-w-0 text-muted-foreground">{label}</dt>
+      <dd className="shrink-0 font-medium tabular-nums" data-testid={id}>
+        {value}
+      </dd>
+    </div>
+  );
+  return (
+    <section className="mt-5" aria-label="Line crossings">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="font-medium">Crossed the line</h2>
+        <span className="text-3xl font-semibold tabular-nums" data-testid="total">
+          {counting ? counting.total : "–"}
+        </span>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {counting
+          ? "Added up since counting began. Each tracked vehicle counts once per line."
+          : "Not counting. Draw a line on the video first."}
+      </p>
+      <dl className="mt-3 grid gap-1.5 text-sm">
+        {row(<Key color="bg-dir-a">{names.forward}</Key>, "forward", sides?.forward ?? "–")}
+        {row(<Key color="bg-dir-b">{names.reverse}</Key>, "reverse", sides?.reverse ?? "–")}
+        {row(
+          perMinute === null ? "Flow" : `Flow, last ${formatDuration(counting!.flow.window_ms)}`,
+          "flow",
+          !counting
+            ? "–"
+            : perMinute === null
+              ? "After 60 s"
+              : `${perMinute.toFixed(1)}/min, ${Math.round(perMinute * 60)}/h`,
+        )}
+        {row(
+          "Latest",
+          "latest",
+          latest && counting
+            ? `${latest.vehicle_class}, ${latest.direction === "forward" ? "A" : "B"}`
+            : "–",
+        )}
+        {row("Session time", "session-time", traffic ? formatDuration(traffic.durationMs) : "–")}
+        {row("Time counted", "observed", counting ? formatDuration(counting.observed_ms) : "–")}
+      </dl>
+    </section>
   );
 }
 
@@ -273,7 +377,7 @@ function Field({ id, label, children }: { id: string; label: string; children: R
 
 function InView({ vehicles, live }: { vehicles: Vehicle[]; live: boolean }) {
   return (
-    <section className="mt-5" aria-label="Vehicles in view now">
+    <section className="mt-5 border-t pt-4" aria-label="Vehicles in view now">
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="font-medium">In view now</h2>
         <span className="text-3xl font-semibold tabular-nums" data-testid="in-view">

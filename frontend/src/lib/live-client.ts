@@ -1,6 +1,13 @@
 import type { FrameSource } from "./frame-source";
 import type { ProblemCode } from "./problems";
-import { encodeFrame, parseMessage, type ReadyMessage, type ResultMessage } from "./protocol";
+import {
+  encodeFrame,
+  parseMessage,
+  type CountingLine,
+  type CountingState,
+  type ReadyMessage,
+  type ResultMessage,
+} from "./protocol";
 
 export type ConnectionStatus = "connecting" | "live" | "reconnecting" | "ended";
 
@@ -10,10 +17,16 @@ export interface LiveClientOptions {
   source: FrameSource;
   onStatus(status: ConnectionStatus): void;
   onResult(result: ResultMessage, latencyMs: number): void;
+  /** Full totals: on connecting, after a change, and (with the duration) when the session ends. */
+  onCounting(counting: CountingState, finalDurationMs?: number): void;
+  /** The server refused a change of lines. The previous lines are still counting. */
+  onConfigError(): void;
   onEnd(problem: ProblemCode | null): void;
   /** Total time to keep trying after losing the connection. Matches the server. */
   reconnectForMs?: number;
 }
+
+type Change = { type: "configure"; lines: CountingLine[] } | { type: "reset" };
 
 const RESULT_TIMEOUT_MS = 10_000;
 const STOP_TIMEOUT_MS = 2_000;
@@ -39,6 +52,9 @@ export class LiveClient {
   private sequence = 0;
   private readonly startedAt = performance.now();
   private pumping = false;
+  /** A change that the server has not confirmed yet. It is sent again after a reconnect. */
+  private change: Change | null = null;
+  private revision = 0;
   private stopping = false;
   private finished = false;
   private lostAt: number | null = null;
@@ -67,6 +83,32 @@ export class LiveClient {
     }
   }
 
+  /** Replace all lines, which starts counting from zero. */
+  configure(lines: CountingLine[]) {
+    this.request({ type: "configure", lines });
+  }
+
+  resetCounts() {
+    this.request({ type: "reset" });
+  }
+
+  private request(change: Change) {
+    if (this.change || this.finished || this.stopping) return;
+    this.change = change;
+    this.sendChange();
+  }
+
+  private sendChange() {
+    if (this.change && this.limits && this.socket?.readyState === WebSocket.OPEN) {
+      this.socket.send(JSON.stringify(this.change));
+    }
+  }
+
+  private counted(counting: CountingState) {
+    this.revision = counting.revision;
+    this.options.onCounting(counting);
+  }
+
   private connect() {
     const socket = new WebSocket(this.options.url);
     this.socket = socket;
@@ -90,10 +132,21 @@ export class LiveClient {
       this.sequence = Math.max(this.sequence, message.next_sequence);
       this.lostAt = null;
       this.attempts = 0;
+      // A higher revision means the change arrived and only its confirmation was lost.
+      if (message.counting.revision > this.revision) this.change = null;
+      this.counted(message.counting);
+      this.sendChange();
       this.options.onStatus("live");
       void this.pump();
     } else if (message.type === "ended") {
+      this.options.onCounting(message.counting, message.duration_ms);
       this.finish(null);
+    } else if (message.type === "counting") {
+      this.change = null;
+      this.counted(message.counting);
+    } else if (message.type === "config_error") {
+      this.change = null;
+      this.options.onConfigError();
     } else if (this.inFlight?.sequence === message.sequence) {
       const { capturedAt } = this.inFlight;
       this.inFlight = null;

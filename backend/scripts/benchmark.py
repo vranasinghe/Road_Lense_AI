@@ -37,6 +37,33 @@ def panned_jpegs(count: int) -> list[bytes]:
     return frames
 
 
+def crossing_jpegs(moving: int = 120, empty: int = 60) -> list[bytes]:
+    """The bus drives left to right across an empty road, then right to left. SYNTHETIC.
+
+    A pause without the bus follows each pass, so the tracker forgets it and gives it a new ID.
+    """
+    from ultralytics.utils import ASSETS
+
+    photo = cv2.imread(str(ASSETS / "bus.jpg"))
+    assert photo is not None  # noqa: S101
+    bus = cv2.resize(photo[225:760, 0:810], (485, 320))
+    road = np.full((720, 1280, 3), (112, 112, 112), np.uint8)
+    road[:300] = (205, 190, 170)
+    y, width = 230, bus.shape[1]
+    frames = []
+    for leftward in (False, True):
+        for i in range(moving):
+            x = round(-width + (1280 + width) * i / (moving - 1))
+            x = 1280 - width - x if leftward else x
+            left, right = max(x, 0), min(x + width, 1280)
+            frame = road.copy()
+            if right > left:
+                frame[y : y + bus.shape[0], left:right] = bus[:, left - x : right - x]
+            frames.append(frame)
+        frames += [road] * empty
+    return [cv2.imencode(".jpg", frame)[1].tobytes() for frame in frames]
+
+
 def summary(values: list[float]) -> dict[str, float]:
     return {
         "p50_ms": round(float(np.percentile(values, 50)), 2),

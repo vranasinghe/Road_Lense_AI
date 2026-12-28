@@ -9,6 +9,8 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --color-panel: var(--panel);
+  --color-dir-a: var(--dir-a);
+  --color-dir-b: var(--dir-b);
   --color-stage: var(--stage);
   --color-stage-foreground: var(--stage-foreground);
   --color-stage-muted: var(--stage-muted);
@@ -52,6 +54,9 @@
   --class-motorcycle: oklch(0.78 0.14 330);
   --class-bicycle: oklch(0.93 0.13 105);
   --panel: oklch(0.98 0.004 255);
+  /* Direction colours. Checked for colour-blind separation and contrast on both themes. */
+  --dir-a: #2a78d6;
+  --dir-b: #eb6834;
   --ok: oklch(0.6 0.15 150);
   --warn: oklch(0.7 0.16 65);
   --warn-text: oklch(0.47 0.11 60);
@@ -79,6 +84,8 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --panel: oklch(0.225 0.014 255);
+    --dir-a: #3987e5;
+    --dir-b: #d95926;
     --ok: oklch(0.72 0.16 150);
     --warn: oklch(0.78 0.15 70);
     --warn-text: oklch(0.83 0.12 75);
@@ -152,5 +159,46 @@
   .vehicle-tag {
     background: var(--class-color);
     color: oklch(0.18 0.02 255);
+  }
+}
+
+@layer components {
+  /* On the video, whatever the theme. The dark casing keeps lines visible on bright footage. */
+  .line-casing,
+  .line-ink {
+    --line-a: #5aa2f7;
+    --line-b: #f58a5b;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .line-casing {
+    stroke: oklch(0.15 0 0 / 75%);
+    stroke-width: 6px;
+  }
+  .line-ink {
+    stroke: oklch(1 0 0);
+    stroke-width: 3px;
+  }
+  .line-label {
+    --line-a: #5aa2f7;
+    --line-b: #f58a5b;
+    background: oklch(0.16 0.012 255 / 88%);
+    color: oklch(0.97 0 0);
+  }
+  .line-handle::before {
+    content: "";
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 50%;
+    background: oklch(1 0 0);
+    border: 3px solid oklch(0.16 0.012 255);
+  }
+  .line-handle:hover::before,
+  .line-handle:focus-visible::before {
+    width: 1.5rem;
+    height: 1.5rem;
+    outline: 3px solid oklch(0.75 0.13 250);
   }
 }

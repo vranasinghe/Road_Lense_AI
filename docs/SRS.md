@@ -64,19 +64,19 @@ unless the last column says otherwise.
 
 | ID | Pri | Requirement | Acceptance criterion | Status |
 |---|---|---|---|---|
-| FR-CNT-01 | M | Draw 1 to 4 counting lines before starting | Works with mouse, touch and keyboard; lines are stored as normalised coordinates | |
-| FR-CNT-02 | M | Count crossings by direction | Scripted paths in both directions give exact counts, with user-visible direction names | |
-| FR-CNT-03 | M | Prevent double counting | A track is counted at most once per line, including when it jitters on or reverses over the line | |
-| FR-CNT-04 | M | Ignore paths that miss the line | A path crossing the line's extension but not the drawn segment gives no count | |
-| FR-ROI-01 | M | Optionally limit analysis to a polygon of 3 to 12 points | Vehicles whose ground point is outside are not counted or measured; a self-crossing polygon is rejected | |
+| FR-CNT-01 | M | Draw 1 to 4 counting lines on the live video. Nothing is counted until a line is saved | Works with mouse, touch and keyboard; lines are stored as normalised coordinates | See [matrix](TRACEABILITY.md) |
+| FR-CNT-02 | M | Count crossings by direction | Scripted paths in both directions give exact counts, with user-visible direction names | See [matrix](TRACEABILITY.md) |
+| FR-CNT-03 | M | Prevent double counting | A track is counted at most once per line, including when it jitters on or reverses over the line | See [matrix](TRACEABILITY.md) |
+| FR-CNT-04 | M | Ignore paths that miss the line | A path crossing the line's extension but not the drawn segment gives no count | See [matrix](TRACEABILITY.md) |
+| FR-ROI-01 | M | Optionally limit analysis to a polygon of 3 to 12 points | Vehicles whose ground point is outside are not counted or measured; a self-crossing polygon is rejected | Not started; not in the Phase 02 instructions |
 
 ### Metrics, history and export
 
 | ID | Pri | Requirement | Acceptance criterion | Status |
 |---|---|---|---|---|
 | FR-MET-01 | M | Show live metrics | Visible vehicles, counts by class and direction, and processed FPS update at least once a second | See [matrix](TRACEABILITY.md) |
-| FR-MET-02 | M | Show flow honestly | Vehicles per hour appears only after 60 s of observation and states the window used | |
-| FR-MET-03 | M | Show data quality | Dropped frames, processed FPS and observed time are visible. Below 5 FPS a "counts may be unreliable" warning shows | See [matrix](TRACEABILITY.md) |
+| FR-MET-02 | M | Show flow honestly | Vehicles per hour appears only after 60 s of observation and states the window used | See [matrix](TRACEABILITY.md) |
+| FR-MET-03 | M | Show data quality | Dropped frames, processed FPS and observed time are visible. Below 10 FPS a "counts may be unreliable" warning shows (raised from 5 after the Phase 02 simulation) | See [matrix](TRACEABILITY.md) |
 | FR-HIS-01 | M | Show historical charts | Totals per session, class, direction and minute equal the stored rows exactly | |
 | FR-HIS-02 | M | Separate zero from missing | A minute with no observation is a gap in the chart, not zero | |
 | FR-EXP-01 | M | Export a session as CSV | Export totals equal the on-screen totals; opens as UTF-8; text starting with `=`, `+`, `-` or `@` is neutralised | |

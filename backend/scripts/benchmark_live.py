@@ -2,7 +2,8 @@
 
 Each simulated visitor behaves like the browser: one frame in flight, then the newest frame.
 Input is SYNTHETIC motion over one real photo. This measures speed, never accuracy.
-Clients run on the same machine, so their own CPU use slightly lowers the results.
+Every session counts across four lines, the most allowed. The soak uses a scene with a known number
+of crossings. Clients run on the same machine, so their own CPU use slightly lowers the results.
 """
 
 import argparse
@@ -23,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 import psutil
-from benchmark import panned_jpegs
+from benchmark import crossing_jpegs, panned_jpegs
 from websockets.asyncio.client import connect
 
 from roadlens.sessions.frames import HEADER
@@ -31,6 +32,10 @@ from roadlens.sessions.frames import HEADER
 PORT = 8019
 BASE = f"127.0.0.1:{PORT}"
 CAMERA_FPS = 30
+LINES = [
+    {"name": f"Line {i}", "a": {"x": x, "y": 0.05}, "b": {"x": x, "y": 0.95}}
+    for i, x in enumerate((0.5, 0.3, 0.6, 0.7), start=1)
+]
 
 
 def post(path: str, token: str = "", body: dict | None = None) -> dict:
@@ -46,7 +51,7 @@ def post(path: str, token: str = "", body: dict | None = None) -> dict:
 
 async def visitor(jpegs: list[bytes], size: int, seconds: float, warmup: float) -> dict:
     token = post("/api/v1/workspaces")["token"]
-    session = post("/api/v1/sessions", token, {"image_size": size})["id"]
+    session = post("/api/v1/sessions", token, {"image_size": size, "lines": LINES})["id"]
     round_trip, inference, processing, finished = [], [], [], []
     ids: set[int] = set()
     async with connect(f"ws://{BASE}/api/v1/sessions/{session}/stream", compression=None) as ws:
@@ -74,8 +79,9 @@ async def visitor(jpegs: list[bytes], size: int, seconds: float, warmup: float) 
                 processing.append(result["processing_ms"])
                 finished.append(done - begin)
         await ws.send(json.dumps({"type": "stop"}))
-        await ws.recv()
+        counting = json.loads(await ws.recv())["counting"]
     return {
+        "counting": counting,
         "round_trip": round_trip,
         "inference": inference,
         "processing": processing,
@@ -90,7 +96,7 @@ async def cycle_memory(process: psutil.Process, jpegs: list[bytes], cycles: int)
     token = post("/api/v1/workspaces")["token"]
     rss = []
     for _ in range(cycles + 1):
-        session = post("/api/v1/sessions", token, {"image_size": 640})["id"]
+        session = post("/api/v1/sessions", token, {"image_size": 640, "lines": LINES})["id"]
         ws = await connect(f"ws://{BASE}/api/v1/sessions/{session}/stream", compression=None)
         await ws.send(json.dumps({"type": "start", "version": 1, "token": token}))
         await ws.recv()
@@ -191,6 +197,19 @@ def measure(
         row["gpu_percent_mean"] = round(float(np.mean(monitor.gpu_use)), 1)
         row["gpu_memory_mb_max_whole_gpu"] = round(max(monitor.gpu_memory))
     if seconds >= 300:
+        # The bus is past the middle of the picture from frame 60, and then every 180 frames.
+        last_frame = int((warmup + seconds) * CAMERA_FPS) - 1
+        counting = runs[0]["counting"]
+        first_line = [r for r in counting["totals"] if r["line"] == 0]
+        row["counting"] = {
+            "expected_on_line_1": (last_frame - 60) // 180 + 1,
+            "counted_on_line_1": sum(r["count"] for r in first_line),
+            "line_1": first_line,
+            "total_all_lines": counting["total"],
+            "sum_of_minutes": sum(m["forward"] + m["reverse"] for m in counting["minutes"]),
+            "observed_ms": counting["observed_ms"],
+            "uncertain_types": counting["uncertain_types"],
+        }
         trips, times = np.array(merged("round_trip")), np.array(merged("finished"))
         first, last = times < warmup + 60, times >= warmup + seconds - 60
         row["soak"] = {
@@ -248,7 +267,7 @@ def main() -> None:
         if args.cycles:
             results = [asyncio.run(cycle_memory(process, jpegs, args.cycles))]
         elif args.soak:
-            results = [measure(process, gpu, jpegs, 640, 1, args.soak)]
+            results = [measure(process, gpu, crossing_jpegs(), 640, 1, args.soak)]
         else:
             results = [measure(process, gpu, jpegs, size, n, args.seconds) for size, n in plan]
         memory = process.memory_info()
@@ -262,7 +281,8 @@ def main() -> None:
         server.wait()
     report = {
         "measured_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "input": "SYNTHETIC pan, 1280x720 JPEG at 30 FPS; localhost; speed only, not accuracy",
+        "input": f"SYNTHETIC {'crossing' if args.soak else 'pan'}, 1280x720 JPEG at 30 FPS, "
+        "4 lines; localhost; not real-world accuracy",
         "environment": {
             "os": platform.platform(),
             "cpu": platform.processor(),

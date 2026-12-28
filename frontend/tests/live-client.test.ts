@@ -30,9 +30,16 @@ class FakeSocket {
     this.readyState = 3;
     this.onclose?.({ code });
   }
-  ready(next_sequence = 0) {
+  ready(next_sequence = 0, revision = 1) {
     this.open();
-    this.say({ type: "ready", next_sequence, max_width: 1280, max_bytes: 1000 });
+    const counting = { revision };
+    this.say({ type: "ready", next_sequence, max_width: 1280, max_bytes: 1000, counting });
+  }
+  get changes() {
+    return this.sent
+      .filter((data) => typeof data === "string")
+      .map((data) => JSON.parse(data as string))
+      .filter(({ type }) => type === "configure" || type === "reset");
   }
   get frames() {
     return this.sent
@@ -59,7 +66,13 @@ const settle = () => vi.advanceTimersByTimeAsync(0);
 const last = () => FakeSocket.all.at(-1)!;
 
 let source: FakeSource;
-let events: { statuses: string[]; results: number[]; ends: (string | null)[] };
+let events: {
+  statuses: string[];
+  results: number[];
+  ends: (string | null)[];
+  revisions: number[];
+  refused: number;
+};
 let client: LiveClient;
 
 beforeEach(() => {
@@ -67,13 +80,15 @@ beforeEach(() => {
   vi.stubGlobal("WebSocket", FakeSocket);
   FakeSocket.all = [];
   source = new FakeSource();
-  events = { statuses: [], results: [], ends: [] };
+  events = { statuses: [], results: [], ends: [], revisions: [], refused: 0 };
   client = new LiveClient({
     url: "ws://test",
     token: "secret",
     source,
     onStatus: (status) => events.statuses.push(status),
     onResult: (message) => events.results.push(message.sequence),
+    onCounting: (counting) => events.revisions.push(counting.revision),
+    onConfigError: () => (events.refused += 1),
     onEnd: (problem) => events.ends.push(problem),
   });
   client.start();
@@ -113,6 +128,57 @@ describe("backpressure", () => {
     await settle();
     expect(last().frames).toEqual([0, 1]);
     expect(events.results).toEqual([]);
+  });
+});
+
+describe("counting changes", () => {
+  it("sends one change at a time and reports the confirmation", () => {
+    last().ready();
+    client.resetCounts();
+    client.configure([]); // ignored: the first change is not confirmed yet
+    expect(last().changes).toEqual([{ type: "reset" }]);
+    last().say({ type: "counting", counting: { revision: 2 } });
+    client.configure([]);
+    expect(last().changes).toHaveLength(2);
+    expect(events.revisions).toEqual([1, 2]);
+  });
+
+  it("sends a lost change again after reconnecting", async () => {
+    last().ready();
+    client.configure([]);
+    last().drop();
+    await vi.advanceTimersByTimeAsync(250);
+    last().ready(1, 1); // the server never saw it
+    expect(last().changes).toEqual([{ type: "configure", lines: [] }]);
+  });
+
+  it("does not repeat a change whose confirmation was lost", async () => {
+    last().ready();
+    client.resetCounts();
+    last().drop();
+    await vi.advanceTimersByTimeAsync(250);
+    last().ready(1, 2); // already applied
+    expect(last().changes).toEqual([]);
+    expect(events.revisions.at(-1)).toBe(2);
+  });
+
+  it("keeps running after a refused change", () => {
+    last().ready();
+    client.configure([]);
+    last().say({ type: "config_error", code: "invalid_lines", detail: "" });
+    expect(events.refused).toBe(1);
+    client.resetCounts();
+    expect(last().changes).toHaveLength(2);
+    expect(events.ends).toEqual([]);
+  });
+
+  it("reports the final totals before ending", async () => {
+    last().ready();
+    await settle();
+    client.stop();
+    last().say({ type: "ended", duration_ms: 5, counting: { revision: 9 } });
+    expect(events.revisions.at(-1)).toBe(9);
+    expect(events.ends).toEqual([null]);
   });
 });
 
@@ -169,7 +235,7 @@ describe("stopping", () => {
     await settle();
     client.stop();
     expect(JSON.parse(last().sent.at(-1) as string)).toEqual({ type: "stop", dropped_frames: 7 });
-    last().say({ type: "ended", status: "completed" });
+    last().say({ type: "ended", counting: { revision: 1 } });
     last().drop(1000);
     await vi.advanceTimersByTimeAsync(5000);
     expect([events.ends, source.closed]).toEqual([[null], true]);

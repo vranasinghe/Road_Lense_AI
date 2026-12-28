@@ -7,7 +7,8 @@ Each phase ends with working software, tests and a report in `docs/phases/`.
 |---|---|---|---|
 | **00** | Requirements, design, verified inference foundation | | [Report](phases/PHASE-00-REPORT.md) |
 | **01** | Live camera with tracked boxes in the browser | FR-CAM, FR-DET, FR-TRK; NFR-PER-01 to 03 | [Report](phases/PHASE-01-REPORT.md). Verified with a synthetic camera; a physical camera is still to be tried |
-| **02** | Lines, region, directional counts and live metrics | FR-CNT, FR-ROI, FR-MET | Scripted paths give exact counts |
+| **02** | Lines, directional counts and live metrics | FR-CNT, FR-MET | [Report](phases/PHASE-02-REPORT.md). Scripted paths give exact counts; real-world accuracy is unvalidated |
+| Unscheduled | Region of interest | FR-ROI | Not in the Phase 02 instructions; the owner decides when |
 | **03** | PostgreSQL, sessions, history and CSV | FR-SES, FR-HIS, FR-EXP, FR-LBL; NFR-REL, NFR-PER-05 | Screen, database and CSV totals agree |
 | **04** | Uploaded video | FR-VID | Three identical runs; files are always deleted |
 | **05** | Evaluation on labelled footage | FR-EVL | Results published, whether or not targets are met |
@@ -35,5 +36,5 @@ Latest stable releases seen on 2026-12-28. **Compatibility has not been tested**
 its phase installs it.
 
 The Phase 01 frontend versions are now locked in `frontend/package-lock.json`. Still to be added:
-ECharts 6.1.0, SQLAlchemy 2.1.10, Alembic 1.20.1,
+SQLAlchemy 2.1.10, Alembic 1.20.1,
 psycopg 3.3.11, scikit-learn 1.10.0, MLflow 3.19.0.

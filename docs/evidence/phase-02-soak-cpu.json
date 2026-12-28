@@ -1,0 +1,98 @@
+{
+  "measured_at": "2026-12-28T13:38:07+00:00",
+  "input": "SYNTHETIC crossing, 1280x720 JPEG at 30 FPS, 4 lines; localhost; not real-world accuracy",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "logical_cpus": 32,
+    "torch": "2.16.0+cpu",
+    "ultralytics": "8.4.264",
+    "opencv-python": "5.1.0.95",
+    "numpy": "2.5.5"
+  },
+  "device": "cpu",
+  "model_load_and_warmup_ms": 3318,
+  "process_start_to_ready_ms": 4806,
+  "server_peak_rss_mb": 394,
+  "results": [
+    {
+      "image_size": 640,
+      "sessions": 1,
+      "seconds": 600.0,
+      "frames": 17923,
+      "fps_per_session": [
+        29.9
+      ],
+      "fps_total": 29.9,
+      "inference_ms": {
+        "p50": 20.5,
+        "p95": 29.9
+      },
+      "server_processing_ms": {
+        "p50": 24.7,
+        "p95": 34.8
+      },
+      "round_trip_ms": {
+        "p50": 25.6,
+        "p95": 35.8
+      },
+      "server_cpu_percent_of_machine": 24.2,
+      "server_rss_mb_max": 393,
+      "unique_ids_per_session": [
+        101
+      ],
+      "counting": {
+        "expected_on_line_1": 100,
+        "counted_on_line_1": 100,
+        "line_1": [
+          {
+            "line": 0,
+            "direction": "forward",
+            "vehicle_class": "bus",
+            "count": 50
+          },
+          {
+            "line": 0,
+            "direction": "reverse",
+            "vehicle_class": "bus",
+            "count": 50
+          }
+        ],
+        "total_all_lines": 401,
+        "sum_of_minutes": 401,
+        "observed_ms": 601974,
+        "uncertain_types": 0
+      },
+      "soak": {
+        "round_trip_p50_first_minute": 25.4,
+        "round_trip_p50_last_minute": 25.5,
+        "round_trip_p95_first_minute": 32.3,
+        "round_trip_p95_last_minute": 35.3,
+        "fps_by_minute": [
+          29.9,
+          29.9,
+          29.8,
+          29.9,
+          29.8,
+          29.9,
+          29.9,
+          29.8,
+          29.8,
+          29.9
+        ],
+        "rss_mb_by_minute": [
+          389,
+          391,
+          391,
+          387,
+          388,
+          391,
+          388,
+          391,
+          388,
+          391
+        ]
+      }
+    }
+  ]
+}

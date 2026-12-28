@@ -91,3 +91,26 @@ def test_telemetry_and_auto_install_are_off(detector):
 
     assert utils.ONLINE is False
     assert utils.AUTOINSTALL is False
+
+
+@pytest.mark.parametrize("size", [320, 640])
+def test_real_model_counts_a_moving_picture_of_a_bus(detector, size):
+    """Real YOLO26n -> ByteTrack -> counter on SYNTHETIC frames. This is not real-world accuracy."""
+    from benchmark import crossing_jpegs
+
+    from roadlens.counting.counter import Direction, LineCounter, observe
+    from roadlens.counting.geometry import Line, Point
+    from roadlens.vision.tracker import SessionTracker
+
+    counter = LineCounter([Line(Point(0.5, 0.1), Point(0.5, 0.95))], 0.01)
+    tracker = SessionTracker()
+    crossings = []
+    for index, jpeg in list(enumerate(crossing_jpegs()))[::2]:
+        frame = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
+        now = index * 1000 / 30
+        vehicles = tracker.update(detector.detect(frame, size), (720, 1280), now)
+        crossings += counter.update(now, observe(vehicles, 1280, 720), 1280 / 720)
+    # It drives right first, which is toward the left-hand side of a line drawn downward.
+    assert [c.direction for c in crossings] == [Direction.REVERSE, Direction.FORWARD]
+    if size == 640:  # at 320 the model takes the bus for a truck while only part of it is in view
+        assert {c.vehicle_class for c in crossings} == {VehicleClass.BUS}

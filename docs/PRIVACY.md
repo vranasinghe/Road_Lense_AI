@@ -1,6 +1,6 @@
 # Privacy
 
-Design commitments. Phase 01 built the live camera path; uploads, storage and deletion are not built. This is not legal advice. Road
+Design commitments. The live camera path and counting are built; uploads, storage and deletion are not built. This is not legal advice. Road
 footage can contain faces and number plates, so rules on filming depend on the country.
 
 ## What happens to data
@@ -10,7 +10,7 @@ footage can contain faces and number plates, so rules on filming depend on the c
 | Camera frames | Detection | Server memory | When the result is sent |
 | Uploaded video | Analysis | Temporary private file | Within 1 minute of finishing; 1 hour at most |
 | Boxes and temporary IDs | Drawing and counting | Memory | When the session ends |
-| Minute totals and settings | History and export | PostgreSQL | On request, or after 30 days |
+| Minute totals and settings | History and export | Server memory now; PostgreSQL from Phase 03 | On request, on a server restart, or after 30 days |
 | Workspace token | Access | Browser; only its hash on the server | With the workspace |
 | IP address | Rate limiting | Memory; the host may keep its own logs | Not written to application logs |
 
@@ -21,7 +21,9 @@ footage can contain faces and number plates, so rules on filming depend on the c
 2. The interface says that frames are sent to a server for analysis. It does not claim processing
    stays on the device.
 3. Microphone access is never requested (**built and tested**).
-4. No face, number plate or identity recognition. Track IDs are temporary and never stored.
+4. No face, number plate or identity recognition. Track IDs are temporary and never stored. The counter forgets an ID
+   10 s after the vehicle was last seen, and all of them when the session ends. Crossing events and totals
+   contain no ID (**built and tested**).
 5. Location is never requested. Session names are free text, so the form asks users not to enter
    personal details.
 6. Footage is not used for training. Collecting evaluation data is a separate, deliberate process.

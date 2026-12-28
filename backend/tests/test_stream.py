@@ -121,11 +121,12 @@ def test_stop_completes_and_releases_the_session(api, opened):
         socket.send_bytes(packet(0))
         socket.receive_json()
         socket.send_json({"type": "stop", "dropped_frames": 4})
-        assert socket.receive_json() == {
-            "type": "ended",
-            "session_id": opened[1],
-            "status": "completed",
-        }
+        ended = socket.receive_json()
+        assert (ended["type"], ended["session_id"], ended["status"]) == (
+            "ended",
+            opened[1],
+            "completed",
+        )
         assert close_code(socket) == 1000
     session = session_of(api, *opened)
     assert (session.tracker, session.disconnect, api.registry.live_count) == (None, None, 0)
