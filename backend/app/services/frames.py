@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from app.vision.detector import Frame
+from app.vision.interface import Frame
 
 HEADER = struct.Struct(">Id")
 MAX_JPEG_BYTES = 512 * 1024

@@ -7,6 +7,7 @@ Engineering notes, not legal advice.
 | Ultralytics code and YOLO26n weights | AGPL-3.0, or a paid Enterprise licence | If the public can use RoadLens over a network, its complete source must be offered to them under AGPL-3.0 |
 | COCO (YOLO26n training data) | Annotations CC BY 4.0; images keep their Flickr terms | We do not redistribute COCO |
 | `bus.jpg` test photo | Ships inside the Ultralytics package | Read from the installed package, not copied here |
+| 6 test photos from Wikimedia Commons | CC0 or public domain. Titles, authors, links and checksums are in `backend/tests/samples.json` | Downloaded by `scripts/fetch_samples.py` into a Git-ignored folder; not redistributed. People and number plates are visible, so do not publish them or their results as pictures |
 
 **Runtime dependencies** were checked from package metadata on 2026-12-28. Python: MIT, BSD, Apache-2.0,
 PSF, MPL-2.0, MIT-CMU and AGPL-3.0 (Ultralytics). Frontend: MIT, Apache-2.0, ISC, BSD, 0BSD, LGPL-3.0

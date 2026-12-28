@@ -22,6 +22,11 @@ jobs:
       - run: uv run --locked ruff format --check --config pyproject.toml . ../scripts ../ml
       - run: uv run --locked mypy
       - run: uv run --locked python ../scripts/fetch_weights.py
+      - uses: actions/cache@v4
+        with:
+          path: data/samples
+          key: samples-${{ hashFiles('backend/tests/samples.json') }}
+      - run: uv run --locked python ../scripts/fetch_samples.py
       - run: uv run --locked pytest
       # GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath crash): no fix released, and we never use ImageMath.
       - run: uv run --locked pip-audit --skip-editable --ignore-vuln GHSA-rr9w-vmjp-9cg9

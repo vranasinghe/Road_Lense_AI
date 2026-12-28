@@ -1,0 +1,59 @@
+{
+  "note": "Real photos for automated tests. Downloaded by scripts/fetch_samples.py, never committed.",
+  "samples": [
+    {
+      "name": "arusha",
+      "title": "Arusha city centre traffic congestion.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/ee/Arusha_city_centre_traffic_congestion.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Arusha_city_centre_traffic_congestion.jpg",
+      "author": "Brayan Tesha",
+      "license": "CC0",
+      "sha256": "f6bc74c4728a0c4108f79c5a461a21d005d23d1867159028908ac62651a1211f"
+    },
+    {
+      "name": "bangkok",
+      "title": "Bangkok traffic. (11427737214).jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Bangkok_traffic._%2811427737214%29.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Bangkok_traffic._(11427737214).jpg",
+      "author": "Bernard Spragg. NZ  from Christchurch, New Zealand",
+      "license": "CC0",
+      "sha256": "3f3f49390899aef0be9ad4c9804a525708933b2aebbfa8c147e9fd8bcfb854f2"
+    },
+    {
+      "name": "chiangmai",
+      "title": "Chiangmai traffic.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/94/Chiangmai_traffic.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Chiangmai_traffic.jpg",
+      "author": "Love Krittaya",
+      "license": "Public domain",
+      "sha256": "98d8b0d42c80a7365ae7279e13ab7b6eade533796f2a945a51622466ed17b55e"
+    },
+    {
+      "name": "cyclists",
+      "title": "Bikers arrive at the Mammoth Hot Springs Campground (9b5ce9b5-2137-4657-a905-e5d428937d2b).jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/55/Bikers_arrive_at_the_Mammoth_Hot_Springs_Campground_%289b5ce9b5-2137-4657-a905-e5d428937d2b%29.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Bikers_arrive_at_the_Mammoth_Hot_Springs_Campground_(9b5ce9b5-2137-4657-a905-e5d428937d2b).jpg",
+      "author": "Neal Herbert",
+      "license": "Public domain",
+      "sha256": "546a2f978da1e47656c7ac04e47d547e2182cc05860e5482f62595055aa62a19"
+    },
+    {
+      "name": "motorway",
+      "title": "Dialnica 01.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Dialnica_01.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Dialnica_01.jpg",
+      "author": "Mineralysk",
+      "license": "CC0",
+      "sha256": "c2b11912d0bb7a216e28919af945e8474710f6f2705471c41935c8242c5f3885"
+    },
+    {
+      "name": "taipei",
+      "title": "2005 car traffic in Taipei.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/bc/2005_car_traffic_in_Taipei.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:2005_car_traffic_in_Taipei.jpg",
+      "author": "Syced",
+      "license": "CC0",
+      "sha256": "1cb8eb24f1a3d656bf98c0e593d0879304935dd448c01a974dc1384528415727"
+    }
+  ]
+}

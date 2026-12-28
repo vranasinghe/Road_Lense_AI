@@ -5,6 +5,7 @@ test_model_inference.py uses the real model.
 
 import threading
 from contextlib import contextmanager
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -14,14 +15,23 @@ from fastapi.testclient import TestClient
 from app.api import create_app
 from app.core.config import Settings
 from app.services.frames import HEADER
+from app.vision.interface import DETECTION_FLOOR, Inference, StageTimes
+from app.vision.models import DEFAULT_CLASSES, YOLO26N, describe, map_classes
 from app.vision.types import Detection, VehicleClass
+
+COCO_NAMES = {0: "person", 1: "bicycle", 2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}
 
 
 class FakeDetector:
     device = "cpu"
+    details = describe(
+        Path("yolo26n.pt"),
+        YOLO26N.sha256,
+        map_classes(COCO_NAMES, DEFAULT_CLASSES),
+    )
 
     def __init__(self):
-        self.detections = [Detection((64, 48, 128, 96), 0.9, VehicleClass.CAR)]
+        self.detections = [Detection((64, 48, 128, 96), 0.9, VehicleClass.CAR, 2)]
         self.sizes = []
         self.error = None
         self.entered = threading.Semaphore(0)
@@ -35,6 +45,15 @@ class FakeDetector:
         if self.error:
             raise self.error
         return self.detections
+
+    def infer(self, frame, image_size=None, confidence=DETECTION_FLOOR, classes=None):
+        self.shape = frame.shape
+        found = [
+            d
+            for d in self.detect(frame, image_size)
+            if d.confidence >= confidence and (classes is None or d.vehicle_class in classes)
+        ]
+        return Inference(found, StageTimes(1.0, 2.0, 0.5))
 
 
 def make_jpeg(width=640, height=480):

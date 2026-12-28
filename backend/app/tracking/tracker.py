@@ -10,9 +10,9 @@ from typing import Any
 import numpy as np
 
 import app.vision.detector  # noqa: F401  (sets ultralytics environment before import)
-from app.vision.types import COCO_VEHICLES, MAX_GAP_MS, Detection, TrackedVehicle
+from app.vision.types import MAX_GAP_MS, Detection, TrackedVehicle, VehicleClass
 
-_CLASS_INDEX = {vehicle: index for index, vehicle in COCO_VEHICLES.items()}
+_CLASSES = tuple(VehicleClass)  # ByteTrack needs numbers; these never leave this file
 
 # Ultralytics 8.4 bytetrack.yaml defaults; not yet tuned on traffic footage.
 _BYTETRACK_DEFAULTS = {
@@ -54,7 +54,7 @@ class SessionTracker:
         from ultralytics.engine.results import Boxes
 
         data = np.array(
-            [(*d.box, d.confidence, _CLASS_INDEX[d.vehicle_class]) for d in detections],
+            [(*d.box, d.confidence, _CLASSES.index(d.vehicle_class)) for d in detections],
             dtype=np.float32,
         ).reshape(-1, 6)
         rows = self._tracker.update(Boxes(data, frame_size))
@@ -64,7 +64,7 @@ class SessionTracker:
                 detection=Detection(
                     box=(float(r[0]), float(r[1]), float(r[2]), float(r[3])),
                     confidence=float(r[5]),
-                    vehicle_class=COCO_VEHICLES[int(r[6])],
+                    vehicle_class=_CLASSES[int(r[6])],
                 ),
             )
             for r in rows

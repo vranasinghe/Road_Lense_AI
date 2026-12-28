@@ -7,15 +7,24 @@ Run these from `backend/`:
 | Run the server | `uv run python -m app` |
 | Install | `uv sync` |
 | Get weights (5.5 MB, checksum verified) | `uv run python ../scripts/fetch_weights.py` |
-| Test | `uv run pytest` |
+| Get test photos (26 MB, checksum verified) | `uv run python ../scripts/fetch_samples.py` |
+| Test | `uv run pytest` (tests that need missing weights or photos are skipped and listed) |
 | Lint and format | `uv run ruff check --config pyproject.toml . ../scripts ../ml` and `uv run ruff format --config pyproject.toml . ../scripts ../ml` |
 | Types | `uv run mypy` |
 | Benchmark | `uv run python ../scripts/benchmark.py --output ../docs/evidence/my-run.json` |
+| Image benchmark by stage | `uv run python ../scripts/benchmark_images.py --output ../docs/evidence/my-images.json` |
 | Live benchmark | `uv run python ../scripts/benchmark_live.py --output ../docs/evidence/my-live-run.json` |
 | Counting under simulated faults | `uv run python ../ml/evaluation/simulate_counting.py --output ../docs/evidence/my-simulation.json` |
 
 Start the server with `python -m app`, not the `uvicorn` command: it sets message limits and keeps
 client addresses out of the logs.
+
+**Try the image endpoint** with the server running, in PowerShell from the top folder:
+
+```powershell
+$token = (Invoke-RestMethod -Method Post http://127.0.0.1:8000/api/v1/workspaces).token
+Invoke-RestMethod -Method Post "http://127.0.0.1:8000/api/v1/detections?image_size=1280" -InFile data/samples/chiangmai.jpg -ContentType image/jpeg -Headers @{Authorization="Bearer $token"} | ConvertTo-Json -Depth 5
+```
 
 Run these from `frontend/`:
 

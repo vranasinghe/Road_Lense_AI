@@ -10,7 +10,7 @@ weights. All browser input is untrusted, including frames, times and names.
 | ID | Threat | Severity | Control | Check |
 |---|---|---|---|---|
 | T-01 | Flood of sessions, uploads or workspaces exhausts the CPU | High | Live session limit, newest-frame-only waiting, message rate limit and per-address workspace limit (**built and tested**); 10-minute live limit planned for the demo | Load test past each limit |
-| T-02 | Small image that expands to a huge one | High | Byte limit, then read dimensions before decoding | **Built and tested** |
+| T-02 | Small image that expands to a huge one | High | Byte limit, then read dimensions before decoding, for live frames and image files. One image file at a time, with 10 s to arrive | **Built and tested** |
 | T-03 | Malicious video exploits the native decoder | High | Limits on size, length and dimensions; non-root container with no secrets on disk; decoder updates; time limit | Malformed-file tests |
 | T-04 | Altered model file runs code when loaded | High | Pinned SHA-256 checked before loading | **Built and tested** |
 | T-05 | Reading another visitor's session | High | Workspace check in every query; 404 response; random UUIDs | **Built and tested** |

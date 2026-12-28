@@ -15,16 +15,6 @@ class VehicleClass(StrEnum):
     TRUCK = "truck"
 
 
-# COCO class index -> vehicle class. Other COCO classes are discarded.
-COCO_VEHICLES: dict[int, VehicleClass] = {
-    1: VehicleClass.BICYCLE,
-    2: VehicleClass.CAR,
-    3: VehicleClass.MOTORCYCLE,
-    5: VehicleClass.BUS,
-    7: VehicleClass.TRUCK,
-}
-
-
 @dataclass(frozen=True, slots=True)
 class Detection:
     """Box in source-image pixels: left, top, right, bottom."""
@@ -32,6 +22,7 @@ class Detection:
     box: tuple[float, float, float, float]
     confidence: float
     vehicle_class: VehicleClass
+    class_id: int | None = None  # the model's own index; None once tracked
 
 
 @dataclass(frozen=True, slots=True)

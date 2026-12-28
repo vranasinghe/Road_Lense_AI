@@ -9,6 +9,7 @@ from app.analytics.counting.counter import MAX_LINES, Crossing, Direction
 from app.analytics.counting.geometry import Line, Point
 from app.analytics.traffic import Minute
 from app.services.registry import Session, SessionStatus
+from app.vision.interface import MappedClass, ModelDetails
 from app.vision.types import VehicleClass
 
 
@@ -85,12 +86,82 @@ class SessionList(BaseModel):
     sessions: list[SessionOut]
 
 
+class MappedClassOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    class_id: int = Field(description="The model's own class number")
+    model_class: str
+    vehicle_class: VehicleClass
+
+
 class ModelInfo(BaseModel):
     name: str
-    sha256: str
+    version: str
+    sha256: str = Field(description="Checked before the file is loaded")
+    source_url: str | None = Field(description="Null when the weights are not a recorded model")
+    training_dataset: str | None
+    license: str | None
     device: str
     classes: list[VehicleClass]
+    class_map: list[MappedClassOut]
     evaluation: None = Field(description="Null until measured on labelled traffic footage")
+
+    @classmethod
+    def of(cls, details: ModelDetails, device: str) -> Self:
+        return cls(
+            name=details.name,
+            version=details.version,
+            sha256=details.sha256,
+            source_url=details.source_url,
+            training_dataset=details.training_dataset,
+            license=details.license,
+            device=device,
+            classes=_unique(details.classes),
+            class_map=[MappedClassOut.model_validate(c) for c in details.classes],
+            evaluation=None,
+        )
+
+
+def _unique(classes: tuple[MappedClass, ...]) -> list[VehicleClass]:
+    return list(dict.fromkeys(c.vehicle_class for c in classes))
+
+
+FrameId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9._-]{1,64}$")]
+
+
+class DetectionOut(BaseModel):
+    frame_id: str
+    class_id: int = Field(description="The model's own class number")
+    class_name: VehicleClass
+    confidence: float = Field(
+        description="The model's score for this box, 0 to 1. Not a probability of being right, "
+        "and not a measure of accuracy"
+    )
+    box: tuple[float, float, float, float] = Field(
+        description="Left, top, right, bottom, 0 to 1, of the upright image"
+    )
+    captured_at: datetime | None
+    model_version: str
+
+
+class ImageTimes(BaseModel):
+    decode: float
+    preprocess: float
+    inference: float
+    postprocess: float
+    total: float = Field(description="From receiving the whole file, including any wait")
+
+
+class DetectionsOut(BaseModel):
+    frame_id: str
+    captured_at: datetime | None = Field(description="As given by the client; null if not given")
+    model_version: str
+    device: str
+    width: int = Field(description="After applying the photo's stored rotation")
+    height: int
+    image_size: int
+    confidence_threshold: float
+    times_ms: ImageTimes
+    detections: list[DetectionOut]
 
 
 class StartMessage(Request):
@@ -303,6 +374,7 @@ class ReadyMessage(BaseModel):
     type: Literal["ready"] = "ready"
     session_id: str
     resumed: bool
+    model_version: str
     next_sequence: int
     min_captured_ms: float
     max_width: int

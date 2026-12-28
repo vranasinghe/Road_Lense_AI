@@ -289,6 +289,7 @@ async def stream(socket: WebSocket, session_id: str) -> None:
             ReadyMessage(
                 session_id=session.id,
                 resumed=resumed,
+                model_version=processor.details.version,
                 next_sequence=session.last_sequence + 1,
                 min_captured_ms=max(session.last_captured_ms, 0),
                 max_width=MAX_SIDE,

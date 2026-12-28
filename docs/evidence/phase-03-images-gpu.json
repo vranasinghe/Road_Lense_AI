@@ -1,0 +1,213 @@
+{
+  "measured_at": "2026-12-28T22:20:15+00:00",
+  "input": "6 real photos as JPEG, 1280 px longest side; speed only",
+  "device": "cuda:0",
+  "model": "yolo26n-v8.4.0",
+  "load_and_warmup_ms": 3895,
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "python": "3.12.13",
+    "torch": "2.14.1+cu126",
+    "ultralytics": "8.4.264",
+    "opencv-python": "5.1.0.95",
+    "pillow": "13.0.0"
+  },
+  "results": [
+    {
+      "image_size": 320,
+      "images": 60,
+      "first_call_ms": 141.9,
+      "decode": {
+        "p50_ms": 11.37,
+        "p95_ms": 13.91,
+        "max_ms": 15.05
+      },
+      "preprocess": {
+        "p50_ms": 0.96,
+        "p95_ms": 1.22,
+        "max_ms": 1.31
+      },
+      "inference": {
+        "p50_ms": 19.03,
+        "p95_ms": 22.76,
+        "max_ms": 25.48
+      },
+      "postprocess": {
+        "p50_ms": 2.35,
+        "p95_ms": 3.1,
+        "max_ms": 68.63
+      },
+      "total": {
+        "p50_ms": 33.1,
+        "p95_ms": 39.85,
+        "max_ms": 97.99
+      },
+      "mean_total_ms": 33.67,
+      "vehicles_found_at_0.25": {
+        "arusha": 1,
+        "bangkok": 8,
+        "chiangmai": 6,
+        "cyclists": 2,
+        "motorway": 0,
+        "taipei": 5
+      }
+    },
+    {
+      "image_size": 480,
+      "images": 60,
+      "first_call_ms": 37.1,
+      "decode": {
+        "p50_ms": 11.21,
+        "p95_ms": 14.19,
+        "max_ms": 15.15
+      },
+      "preprocess": {
+        "p50_ms": 1.18,
+        "p95_ms": 1.6,
+        "max_ms": 1.99
+      },
+      "inference": {
+        "p50_ms": 17.72,
+        "p95_ms": 20.79,
+        "max_ms": 23.16
+      },
+      "postprocess": {
+        "p50_ms": 2.59,
+        "p95_ms": 2.93,
+        "max_ms": 3.07
+      },
+      "total": {
+        "p50_ms": 33.07,
+        "p95_ms": 37.92,
+        "max_ms": 39.0
+      },
+      "mean_total_ms": 32.13,
+      "vehicles_found_at_0.25": {
+        "arusha": 1,
+        "bangkok": 8,
+        "chiangmai": 8,
+        "cyclists": 2,
+        "motorway": 1,
+        "taipei": 8
+      }
+    },
+    {
+      "image_size": 640,
+      "images": 60,
+      "first_call_ms": 36.1,
+      "decode": {
+        "p50_ms": 11.06,
+        "p95_ms": 14.59,
+        "max_ms": 14.81
+      },
+      "preprocess": {
+        "p50_ms": 1.11,
+        "p95_ms": 2.23,
+        "max_ms": 2.59
+      },
+      "inference": {
+        "p50_ms": 17.67,
+        "p95_ms": 20.61,
+        "max_ms": 23.82
+      },
+      "postprocess": {
+        "p50_ms": 2.61,
+        "p95_ms": 3.02,
+        "max_ms": 3.14
+      },
+      "total": {
+        "p50_ms": 31.74,
+        "p95_ms": 38.1,
+        "max_ms": 40.27
+      },
+      "mean_total_ms": 31.47,
+      "vehicles_found_at_0.25": {
+        "arusha": 2,
+        "bangkok": 10,
+        "chiangmai": 10,
+        "cyclists": 2,
+        "motorway": 4,
+        "taipei": 10
+      }
+    },
+    {
+      "image_size": 960,
+      "images": 60,
+      "first_call_ms": 37.5,
+      "decode": {
+        "p50_ms": 11.25,
+        "p95_ms": 14.55,
+        "max_ms": 15.39
+      },
+      "preprocess": {
+        "p50_ms": 2.53,
+        "p95_ms": 3.87,
+        "max_ms": 4.06
+      },
+      "inference": {
+        "p50_ms": 17.25,
+        "p95_ms": 19.37,
+        "max_ms": 21.06
+      },
+      "postprocess": {
+        "p50_ms": 2.62,
+        "p95_ms": 2.97,
+        "max_ms": 3.35
+      },
+      "total": {
+        "p50_ms": 33.31,
+        "p95_ms": 38.93,
+        "max_ms": 40.43
+      },
+      "mean_total_ms": 32.25,
+      "vehicles_found_at_0.25": {
+        "arusha": 5,
+        "bangkok": 22,
+        "chiangmai": 12,
+        "cyclists": 2,
+        "motorway": 6,
+        "taipei": 21
+      }
+    },
+    {
+      "image_size": 1280,
+      "images": 60,
+      "first_call_ms": 31.3,
+      "decode": {
+        "p50_ms": 11.6,
+        "p95_ms": 14.48,
+        "max_ms": 14.98
+      },
+      "preprocess": {
+        "p50_ms": 1.42,
+        "p95_ms": 2.98,
+        "max_ms": 3.34
+      },
+      "inference": {
+        "p50_ms": 17.6,
+        "p95_ms": 26.67,
+        "max_ms": 28.89
+      },
+      "postprocess": {
+        "p50_ms": 2.54,
+        "p95_ms": 2.73,
+        "max_ms": 2.85
+      },
+      "total": {
+        "p50_ms": 34.05,
+        "p95_ms": 44.48,
+        "max_ms": 49.53
+      },
+      "mean_total_ms": 33.91,
+      "vehicles_found_at_0.25": {
+        "arusha": 7,
+        "bangkok": 36,
+        "chiangmai": 18,
+        "cyclists": 3,
+        "motorway": 7,
+        "taipei": 24
+      }
+    }
+  ]
+}

@@ -2,28 +2,30 @@
 
 import os
 import threading
+from collections.abc import Collection, Mapping
 from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
 import structlog
-from numpy.typing import NDArray
 
-from app.vision.types import COCO_VEHICLES, Detection
+from app.vision.interface import DETECTION_FLOOR, Frame, Inference, StageTimes
+from app.vision.models import DEFAULT_CLASSES, ClassMappingError, describe, map_classes
+from app.vision.types import Detection, VehicleClass
 from app.vision.weights import WeightsIntegrityError, WeightsMissingError, verify_weights
 
 # Must be set before ultralytics is imported: no telemetry, no runtime pip installs.
 os.environ["YOLO_OFFLINE"] = "true"
 os.environ["YOLO_AUTOINSTALL"] = "false"
 
-# ByteTrack's second association stage uses boxes down to 0.1. Filtering higher here would
-# silently disable it; apply stricter display thresholds after tracking instead.
-DETECTION_FLOOR = 0.1
-
-Frame = NDArray[np.uint8]
+Device = Literal["auto", "cpu", "cuda"]
 
 
-def resolve_device(requested: Literal["auto", "cpu", "cuda"]) -> str:
+class DeviceUnavailableError(RuntimeError):
+    pass
+
+
+def resolve_device(requested: Device) -> str:
     import torch
 
     if requested == "cpu":
@@ -31,17 +33,20 @@ def resolve_device(requested: Literal["auto", "cpu", "cuda"]) -> str:
     if torch.cuda.is_available():
         return "cuda:0"
     if requested == "cuda":
-        raise RuntimeError("CUDA was requested but this PyTorch build cannot use a GPU")
+        raise DeviceUnavailableError("CUDA was requested but this PyTorch build cannot use a GPU")
     return "cpu"
 
 
 class VehicleDetector:
+    """Implements app.vision.interface.Detector. Loading verifies the file and warms up."""
+
     def __init__(
         self,
         weights: Path,
         sha256: str,
-        device: Literal["auto", "cpu", "cuda"] = "auto",
+        device: Device = "auto",
         image_size: int = 640,
+        classes: Mapping[str, VehicleClass] = DEFAULT_CLASSES,
     ) -> None:
         verify_weights(weights, sha256)
         from ultralytics import YOLO
@@ -49,44 +54,83 @@ class VehicleDetector:
         self.device = resolve_device(device)
         self.image_size = image_size
         self._model: Any = YOLO(str(weights), task="detect")
+        self.details = describe(weights, sha256, map_classes(self._model.names, classes))
+        self._vehicle = {c.class_id: c.vehicle_class for c in self.details.classes}
         self._lock = threading.Lock()  # the ultralytics predictor is not thread-safe
         self.detect(np.zeros((image_size, image_size, 3), dtype=np.uint8))  # warm up
 
-    def detect(self, frame: Frame, image_size: int | None = None) -> list[Detection]:
+    def infer(
+        self,
+        frame: Frame,
+        image_size: int | None = None,
+        confidence: float = DETECTION_FLOOR,
+        classes: Collection[VehicleClass] | None = None,
+    ) -> Inference:
         """Detect vehicles in a BGR uint8 frame. image_size overrides the default resolution."""
         if frame.ndim != 3 or frame.shape[2] != 3 or frame.dtype != np.uint8 or not frame.size:
             raise ValueError("Expected a non-empty HxWx3 uint8 BGR frame")
+        wanted = [
+            i for i, vehicle in self._vehicle.items() if classes is None or vehicle in classes
+        ]
+        if not wanted:
+            raise ValueError("The model detects none of these classes")
         with self._lock:
             result = self._model.predict(
                 frame,
-                conf=DETECTION_FLOOR,
-                classes=list(COCO_VEHICLES),
+                conf=confidence,
+                classes=wanted,
                 imgsz=image_size or self.image_size,
                 device=self.device,
                 verbose=False,
                 save=False,
             )[0]
-        rows = result.boxes.data.cpu().numpy()
-        return [
+        detections = [
             Detection(
                 box=(float(r[0]), float(r[1]), float(r[2]), float(r[3])),
                 confidence=float(r[4]),
-                vehicle_class=COCO_VEHICLES[int(r[5])],
+                vehicle_class=self._vehicle[int(r[5])],
+                class_id=int(r[5]),
             )
-            for r in rows
+            for r in result.boxes.data.cpu().numpy()
         ]
+        # Ultralytics waits for the GPU at each boundary, so these are real on CUDA too.
+        speed = result.speed
+        return Inference(
+            detections,
+            StageTimes(
+                float(speed["preprocess"]), float(speed["inference"]), float(speed["postprocess"])
+            ),
+        )
+
+    def detect(self, frame: Frame, image_size: int | None = None) -> list[Detection]:
+        return self.infer(frame, image_size).detections
 
 
 def load_detector(
-    weights: Path, sha256: str, device: Literal["auto", "cpu", "cuda"], image_size: int
+    weights: Path,
+    sha256: str,
+    device: Device,
+    image_size: int,
+    classes: Mapping[str, VehicleClass] = DEFAULT_CLASSES,
 ) -> VehicleDetector:
     """Load the model. With "auto", a GPU that fails its warm-up falls back to the CPU."""
     try:
-        return VehicleDetector(weights, sha256, device, image_size)
-    except (WeightsMissingError, WeightsIntegrityError):
+        return VehicleDetector(weights, sha256, device, image_size, classes)
+    except (WeightsMissingError, WeightsIntegrityError, ClassMappingError):
         raise
     except Exception:
         if device != "auto" or resolve_device("auto") == "cpu":
             raise
         structlog.get_logger().warning("gpu_failed_using_cpu", exc_info=True)
-        return VehicleDetector(weights, sha256, "cpu", image_size)
+        return VehicleDetector(weights, sha256, "cpu", image_size, classes)
+
+
+def failure_reason(error: Exception) -> str:
+    """A code that is safe to show publicly. The log has the details."""
+    reasons: dict[type[Exception], str] = {
+        WeightsMissingError: "weights_missing",
+        WeightsIntegrityError: "weights_checksum_mismatch",
+        ClassMappingError: "class_mapping_invalid",
+        DeviceUnavailableError: "device_unavailable",
+    }
+    return reasons.get(type(error), "load_failed")

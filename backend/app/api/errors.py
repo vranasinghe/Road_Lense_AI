@@ -7,12 +7,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from app.api.detections import InferenceFailedError
 from app.services.registry import (
     ServerFullError,
     SessionNotFoundError,
     SessionRunningError,
     UnauthorizedError,
 )
+from app.vision.preprocessing import ImageError
 
 
 def problem(status: int, code: str, detail: str) -> JSONResponse:
@@ -35,6 +37,14 @@ DOMAIN_ERRORS: dict[type[Exception], tuple[int, str, str]] = {
     SessionNotFoundError: (404, "session_not_found", "No such session"),
     SessionRunningError: (409, "session_running", "Stop the session before deleting it"),
     ServerFullError: (429, "server_full", "The server is busy. Try again soon"),
+    InferenceFailedError: (500, "inference_failed", "The model failed on this image"),
+}
+
+IMAGE_ERRORS: dict[str, tuple[int, str]] = {
+    "image_too_large": (413, "The file is over 8 MB"),
+    "unsupported_image": (415, "Send a still JPEG, PNG or WebP image with 8 bits per channel"),
+    "bad_image": (422, "The image is damaged or incomplete"),
+    "bad_dimensions": (422, "Each side must be 32 to 4096 pixels"),
 }
 
 
@@ -44,6 +54,11 @@ def install_error_handlers(app: FastAPI) -> None:
 
     for kind in DOMAIN_ERRORS:
         app.add_exception_handler(kind, domain)
+
+    @app.exception_handler(ImageError)
+    async def image(_: Request, error: ImageError) -> JSONResponse:
+        status, detail = IMAGE_ERRORS[error.code]
+        return problem(status, error.code, detail)
 
     @app.exception_handler(HTTPException)
     async def http(_: Request, error: HTTPException) -> JSONResponse:

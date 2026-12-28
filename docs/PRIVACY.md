@@ -8,9 +8,10 @@ footage can contain faces and number plates, so rules on filming depend on the c
 | Data | Purpose | Kept where | Deleted |
 |---|---|---|---|
 | Camera frames | Detection | Server memory | When the result is sent |
+| Image sent to `/detections` | Detection, for development | Server memory | When the result is sent (**built and tested**) |
 | Uploaded video | Analysis | Temporary private file | Within 1 minute of finishing; 1 hour at most |
 | Boxes and temporary IDs | Drawing and counting | Memory | When the session ends |
-| Minute totals and settings | History and export | Server memory now; PostgreSQL from Phase 03 | On request, on a server restart, or after 30 days |
+| Minute totals and settings | History and export | Server memory now; PostgreSQL from Phase 04 | On request, on a server restart, or after 30 days |
 | Workspace token | Access | Browser; only its hash on the server | With the workspace |
 | IP address | Rate limiting | Memory; the host may keep its own logs | Not written to application logs |
 
@@ -40,4 +41,5 @@ blur faces and plates in anything published, and record its source in
 - Client addresses are no longer logged when the server runs with `python -m app`, which a test
   checks. Starting it through the `uvicorn` command instead would log them again.
 - Write a visitor-facing privacy notice naming the chosen hosts and their log retention.
+- Turn off the image endpoint (`ROADLENS_IMAGE_ENDPOINT=false`) on a public server.
 - Test every deletion rule above, including after a crash.

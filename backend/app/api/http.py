@@ -15,8 +15,8 @@ from app.api.schemas import (
     SessionOut,
     WorkspaceCreated,
 )
+from app.services.processor import FrameProcessor
 from app.services.registry import SessionRegistry, Workspace
-from app.vision.types import COCO_VEHICLES
 
 router = APIRouter(prefix="/api/v1")
 bearer = HTTPBearer(auto_error=False)
@@ -69,17 +69,10 @@ CurrentWorkspace = Annotated[Workspace, Depends(get_workspace)]
 
 @router.get("/model")
 async def model(request: Request) -> ModelInfo:
-    processor = request.app.state.processor
+    processor: FrameProcessor | None = request.app.state.processor
     if processor is None:
         raise HTTPException(503, "The detection model is not loaded")
-    settings = request.app.state.settings
-    return ModelInfo(
-        name=settings.weights_path.stem,
-        sha256=settings.weights_sha256,
-        device=processor.device,
-        classes=list(COCO_VEHICLES.values()),
-        evaluation=None,
-    )
+    return ModelInfo.of(processor.details, processor.device)
 
 
 @router.post("/workspaces", status_code=201)

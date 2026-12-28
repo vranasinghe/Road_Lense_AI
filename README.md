@@ -3,7 +3,7 @@
 Real-time traffic intelligence from a phone camera, laptop camera or uploaded road video:
 detect, classify, track and count vehicles, then turn the results into traffic analytics.
 
-**Status: Phase 02 (line counting).** The browser streams a camera to the server and draws tracked
+**Status: Phase 03 (verified detection).** The browser streams a camera to the server and draws tracked
 vehicle boxes. Draw a line across the road to count vehicles by type and direction, with live charts.
 There is no video upload, database or public deployment yet, so counts last only as long as the session. **Accuracy on real traffic has not been evaluated.**
 
@@ -47,6 +47,7 @@ Folders for the database, datasets, training and deployment are added when they 
 
 - [Requirements and MVP scope](docs/SRS.md)
 - [Architecture](docs/ARCHITECTURE.md) and [decision records](docs/adr/)
+- [How detection works, and why confidence is not accuracy](docs/DETECTION.md)
 - [How counting works](docs/COUNTING.md)
 - [Data model](docs/DATA_MODEL.md) and [API contract](docs/API_CONTRACT.md)
 - [Privacy](docs/PRIVACY.md) and [threat model](docs/THREAT_MODEL.md)
@@ -54,6 +55,7 @@ Folders for the database, datasets, training and deployment are added when they 
 - [Development guide](docs/DEVELOPMENT.md)
 - [Model and data licensing](docs/LICENSING.md)
 - [Requirement traceability](docs/TRACEABILITY.md)
+- [Phase 03 report](docs/phases/PHASE-03-REPORT.md)
 - [Phase 02 report](docs/phases/PHASE-02-REPORT.md)
 - [Phase 01 report](docs/phases/PHASE-01-REPORT.md)
 - [Phase 00 report](docs/phases/PHASE-00-REPORT.md)

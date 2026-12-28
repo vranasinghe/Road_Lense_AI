@@ -57,7 +57,7 @@ flowchart TB
 | Tracking | `tracking/` | Vision | Detections to tracked vehicles |
 | Counting | `analytics/counting/` | Vision types | Geometry, region filter, crossings, class vote |
 | Analytics | `analytics/` | Vision and counting types | Minute totals, flow, occupancy |
-| Persistence (Phase 03) | `models/`, `repositories/` | Counting and analytics types | SQLAlchemy models, queries, retention |
+| Persistence (Phase 04) | `models/`, `repositories/` | Counting and analytics types | SQLAlchemy models, queries, retention |
 | Evaluation | `ml/evaluation/` (top folder) | Vision, tracking, counting, analytics | Section 6 of the [SRS](SRS.md) |
 
 `analytics/`, including counting, is plain Python with no web, database or model imports. That makes it
@@ -101,7 +101,7 @@ sequenceDiagram
   locks. See [COUNTING.md](COUNTING.md).
 - **Tracker memory:** ByteTrack measures its memory in frames, so it is adjusted to about 1 second at the
   session's measured rate, between 3 and 60 frames. After a gap over 2 s, old tracks are dropped and
-  their IDs are not reused. Until Phase 03, sessions and workspaces are kept in memory, not PostgreSQL.
+  their IDs are not reused. Until Phase 04, sessions and workspaces are kept in memory, not PostgreSQL.
 - **Threads:** decoding uses the shared thread pool. One inference thread serves sessions in arrival
   order, and each session has at most one frame there.
 

@@ -15,10 +15,11 @@ HTTP endpoints, the generated OpenAPI file (`/openapi.json`) is the source of tr
 | Method and path | Purpose | Success | Main errors |
 |---|---|---|---|
 | `GET /health/live` | Process is up (public, **built**) | 200 | |
-| `GET /health/ready` | Model is loaded (public, **built**) | 200 | 503 |
-| `GET /api/v1/model` | Model, hash, device, classes, evaluation or `null` (public, **built**) | 200 | 503 |
+| `GET /health/ready` | Model is loaded, with its version; if not, a `reason` (public, **built**) | 200 | 503 |
+| `GET /api/v1/model` | Name, version, checksum, source, training dataset, licence, device, class map, and evaluation or `null` (public, **built**) | 200 | 503 |
 | `POST /api/v1/workspaces` | Create an anonymous workspace; token shown once (public, **built**) | 201 | 429 |
 | `DELETE /api/v1/workspaces/current` | Delete everything in it (**built**) | 204 | |
+| `POST /api/v1/detections` | Detect vehicles in one image; for development and tests (**built**) | 200 | 401, 408, 413, 415, 422, 429, 500, 503 |
 | `POST /api/v1/sessions` | Create a session (**built**, without region) | 201 | 401, 422 |
 | `GET /api/v1/sessions` | List, newest first, 100 at most (**built**; no paging, as 100 are kept) | 200 | |
 | `GET /api/v1/sessions/{id}` | Details and status (**built**) | 200 | 404 |
@@ -27,6 +28,46 @@ HTTP endpoints, the generated OpenAPI file (`/openapi.json`) is the source of tr
 | `POST /api/v1/sessions/{id}/cancel` | Cancel a queued or running video | 202 | 409 |
 | `GET /api/v1/sessions/{id}/metrics` | Totals and minutes (**built**) | 200 | 404 |
 | `GET /api/v1/sessions/{id}/export.csv` | CSV download | 200 | 404 |
+
+**Detect vehicles in one image.** The body is the image file itself (JPEG, PNG or WebP), with its
+`Content-Type`. Nothing is stored. Optional query parameters:
+
+| Parameter | Meaning |
+|---|---|
+| `frame_id` | 1 to 64 letters, digits, `.`, `_` or `-`. A random one is made if absent |
+| `captured_at` | When the image was taken, ISO 8601 with a time zone. `null` in the result if absent |
+| `confidence` | 0.05 to 0.95; default 0.25 (`ROADLENS_IMAGE_CONFIDENCE`) |
+| `classes` | Return only these; repeat it for several |
+| `image_size` | 320, 480, 640, 960 or 1280; default 640 |
+
+```json
+{
+  "frame_id": "cam-1.42", "captured_at": "2026-12-29T08:00:00Z",
+  "model_version": "yolo26n-v8.4.0", "device": "cpu",
+  "width": 1565, "height": 895, "image_size": 640, "confidence_threshold": 0.25,
+  "times_ms": {"decode": 8.4, "preprocess": 0.9, "inference": 30.8, "postprocess": 0.9, "total": 41.0},
+  "detections": [{
+    "frame_id": "cam-1.42", "class_id": 3, "class_name": "motorcycle", "confidence": 0.4061,
+    "box": [0.729, 0.79459, 0.76664, 0.90018],
+    "captured_at": "2026-12-29T08:00:00Z", "model_version": "yolo26n-v8.4.0"
+  }]
+}
+```
+
+`box` is left, top, right, bottom of the **upright** image, as image viewers show it; `width` and `height`
+are of that image too. `class_id` is the model's own number. `confidence` is a score, not accuracy: see
+[DETECTION.md](DETECTION.md). An image without vehicles gives 200 and an empty list.
+
+| Status and `code` | Meaning |
+|---|---|
+| 413 `image_too_large` | Over 8 MB |
+| 415 `unsupported_image` | Not JPEG, PNG or WebP, or it is animated or has more than 8 bits per channel |
+| 422 `bad_image` | Damaged or incomplete |
+| 422 `bad_dimensions` | A side is under 32 or over 4096 px |
+| 429 | Another image is being processed; there is one place, shared by everyone |
+| 500 `inference_failed` | The model failed on this image; the next one can work |
+
+`ROADLENS_IMAGE_ENDPOINT=false` removes the endpoint. Do that on a public server.
 
 **Create a session.** Accepts `name`, `source` (`camera`), `image_size` (320, 480 or 640, default 640)
 and `lines` (0 to 4, default none). Without lines nothing is counted. Unknown fields are rejected, so
@@ -90,7 +131,7 @@ first message must arrive within 5 s. Clients that send no `Origin` still need a
 | From | Message | Content |
 |---|---|---|
 | Browser | `start` (JSON) | `{"type":"start","version":1,"token":"…"}` |
-| Server | `ready` (JSON) | `{"type":"ready","session_id":"…","resumed":false,"next_sequence":0,"min_captured_ms":0,"max_width":1280,"max_bytes":524288,"counting":{…}}` |
+| Server | `ready` (JSON) | `{"type":"ready","session_id":"…","resumed":false,"model_version":"yolo26n-v8.4.0","next_sequence":0,"min_captured_ms":0,"max_width":1280,"max_bytes":524288,"counting":{…}}` |
 | Browser | frame (binary) | 4-byte unsigned sequence, 8-byte float capture time in ms since start (both big-endian), then JPEG |
 | Server | `result` (JSON) | Below; exactly one `result` or `frame_error` per frame |
 | Server | `frame_error` (JSON) | `{"type":"frame_error","session_id":"…","sequence":42,"code":"bad_image"}` |
@@ -127,7 +168,7 @@ Events have no vehicle ID. Totals are absolute, so a client that misses or repea
 right. `revision` increases on every change or reset; ignore a result with an older one. After a
 reconnect, a higher `revision` than expected means that an unconfirmed change was applied.
 
-**Compatibility.** Phase 02 only added message types and fields. A Phase 01 client that ignores unknown
+**Compatibility.** Phases 02 and 03 only added message types and fields. A Phase 01 client that ignores unknown
 fields still works.
 
 | `frame_error` code | Meaning |
@@ -168,6 +209,7 @@ filter. A new vehicle appears on its second frame, once the tracker has confirme
 
 | Call | Input | Output |
 |---|---|---|
+| `infer(frame, image_size=None, confidence=0.1, classes=None)` | As below, with a threshold and classes | `Inference`: detections and the time of each stage |
 | `VehicleDetector.detect(frame, image_size=None)` | BGR `uint8` array, height x width x 3; optional resolution | `list[Detection]`, pixel boxes, confidence 0.1 or higher; `ValueError` for a bad frame |
 | `SessionTracker.update(detections, (height, width), captured_ms=None)` | One frame's detections, **including empty frames**, and its capture time | `list[TrackedVehicle]`, IDs unique within the session |
 
@@ -178,6 +220,7 @@ The API layer converts pixels to 0 to 1. Any replacement model must keep this in
 | Item | Limit |
 |---|---|
 | Live frame | 512 KB, 1280 px longest side, JPEG only; dimensions checked before decoding |
+| Image file | 8 MB, 32 to 4096 px a side, one at a time |
 | Uploaded video | 100 MB, 5 minutes, 1920 px longest side |
 | Lines / region points | 0 to 4 / 3 to 12 |
 | Kept per session | 24 hours of minutes; older ones are folded into `earlier_crossings`. 2,000 tracks, each forgotten 10 s after it was last seen |

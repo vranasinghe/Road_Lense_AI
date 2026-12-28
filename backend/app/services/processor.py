@@ -2,21 +2,15 @@
 
 import asyncio
 import time
+from collections.abc import Collection
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from typing import Protocol
+from functools import partial
 
 from app.services.frames import FramePacket, decode_jpeg
 from app.tracking.tracker import SessionTracker
-from app.vision.detector import Frame
-from app.vision.types import Detection, TrackedVehicle
-
-
-class Detector(Protocol):
-    @property
-    def device(self) -> str: ...
-
-    def detect(self, frame: Frame, image_size: int | None = None) -> list[Detection]: ...
+from app.vision.interface import Detector, Frame, Inference
+from app.vision.types import TrackedVehicle, VehicleClass
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +29,7 @@ class FrameProcessor:
 
     def __init__(self, detector: Detector) -> None:
         self.device = detector.device
+        self.details = detector.details
         self._detector = detector
         self._inference = ThreadPoolExecutor(max_workers=1, thread_name_prefix="inference")
 
@@ -45,6 +40,19 @@ class FrameProcessor:
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(
             self._inference, self._infer, frame, packet.captured_ms, tracker, image_size
+        )
+
+    async def detect_image(
+        self,
+        frame: Frame,
+        image_size: int,
+        confidence: float,
+        classes: Collection[VehicleClass] | None,
+    ) -> Inference:
+        """One still image, without tracking. It takes its turn behind live frames."""
+        return await asyncio.get_running_loop().run_in_executor(
+            self._inference,
+            partial(self._detector.infer, frame, image_size, confidence, classes),
         )
 
     def _infer(

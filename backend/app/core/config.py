@@ -7,12 +7,11 @@ from typing import Literal
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.vision.models import DEFAULT_CLASSES, YOLO26N
+from app.vision.types import VehicleClass
+
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 REPO_ROOT = BACKEND_ROOT.parent
-
-# Published by GitHub for ultralytics/assets release v8.4.0.
-YOLO26N_URL = "https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26n.pt"
-YOLO26N_SHA256 = "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef"
 
 
 class Settings(BaseSettings):
@@ -26,9 +25,16 @@ class Settings(BaseSettings):
     log_json: bool = True
 
     weights_path: Path = BACKEND_ROOT / "models" / "yolo26n.pt"
-    weights_sha256: str = Field(default=YOLO26N_SHA256, pattern=r"^[0-9a-f]{64}$")
+    weights_sha256: str = Field(default=YOLO26N.sha256, pattern=r"^[0-9a-f]{64}$")
     device: Literal["auto", "cpu", "cuda"] = "auto"
     image_size: int = Field(default=640, ge=160, le=1280, multiple_of=32)
+
+    # The model's class name -> vehicle class. Names are checked against the loaded model.
+    vehicle_classes: dict[str, VehicleClass] = DEFAULT_CLASSES
+
+    # POST /api/v1/detections, for development and tests.
+    image_endpoint: bool = True
+    image_confidence: float = Field(default=0.25, ge=0.05, le=0.95)
 
     # How far past a counting line a vehicle must be, in picture heights, to have crossed it.
     # Prevents false counts from box jitter. Not yet tuned on traffic footage.
