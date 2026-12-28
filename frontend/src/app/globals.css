@@ -165,6 +165,20 @@
 @layer components {
   /* On the video, whatever the theme. The dark casing keeps lines visible on bright footage. */
   .line-casing,
+  .region-ink {
+    fill: oklch(1 0 0 / 10%);
+    stroke: oklch(1 0 0);
+    stroke-width: 1.5px;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .region-casing {
+    fill: none;
+    stroke: oklch(0.15 0 0 / 75%);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
   .line-ink {
     --line-a: #5aa2f7;
     --line-b: #f58a5b;
@@ -176,6 +190,20 @@
   .line-casing {
     stroke: oklch(0.15 0 0 / 75%);
     stroke-width: 6px;
+  }
+  .region-ink {
+    fill: oklch(1 0 0 / 10%);
+    stroke: oklch(1 0 0);
+    stroke-width: 1.5px;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .region-casing {
+    fill: none;
+    stroke: oklch(0.15 0 0 / 75%);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
   }
   .line-ink {
     stroke: oklch(1 0 0);

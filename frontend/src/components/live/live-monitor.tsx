@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Slider } from "@/components/ui/slider";
 import {
+  NO_SETUP,
   useLiveSession,
   type LiveSettings,
   type LiveStatus,
@@ -21,11 +22,13 @@ import {
   MAX_CONFIDENCE,
   MIN_CONFIDENCE,
   VEHICLE_CLASSES,
-  type CountingLine,
+  type Setup,
   type Vehicle,
 } from "@/lib/protocol";
 import { Key, LineControls, type Editing } from "./line-controls";
 import { LineEditor, LineOverlay } from "./line-overlay";
+import { RegionControls, type RegionDraft } from "./region-controls";
+import { RegionEditor, RegionOverlay } from "./region-overlay";
 import { PLURAL, TrafficCounts } from "./traffic-counts";
 import { VehicleOverlay } from "./vehicle-overlay";
 
@@ -50,22 +53,24 @@ export function LiveMonitor() {
   const model = useQuery({ queryKey: ["model"], queryFn: fetchModel, refetchInterval: 15_000 });
 
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [region, setRegion] = useState<RegionDraft | null>(null);
 
   const running = live.status !== "idle";
   const counting = live.traffic?.counting ?? null;
-  const lines = live.lines;
+  const { lines, regions } = live.setup;
   const visible = live.vehicles.filter((vehicle) => vehicle.confidence >= confidence);
   const ratio = live.videoSize ? live.videoSize.width / live.videoSize.height : 16 / 9;
 
-  const start = (next: LiveSettings, lines: CountingLine[]) => {
+  const start = (next: LiveSettings, setup: Setup) => {
     setEditing(null);
-    void live.start(next, lines);
+    setRegion(null);
+    void live.start(next, setup);
   };
   const change = (patch: Partial<LiveSettings>) => {
     const next = { ...settings, ...patch };
     setSettings(next);
     // A new view needs new tracks and new lines, so changing camera starts a new session.
-    if (running) start(next, []);
+    if (running) start(next, NO_SETUP);
     else if (patch.camera) live.forgetCounts();
   };
 
@@ -99,6 +104,9 @@ export function LiveMonitor() {
                 onLoadedMetadata={live.measureVideo}
                 onResize={live.measureVideo}
               />
+              {live.status === "live" && (
+                <RegionOverlay regions={regions} ratio={ratio} hidden={region?.index} />
+              )}
               <VehicleOverlay vehicles={visible} />
               {live.status === "live" && (
                 <LineOverlay lines={lines} ratio={ratio} hidden={editing?.index} />
@@ -109,6 +117,13 @@ export function LiveMonitor() {
                   existing={lines}
                   ratio={ratio}
                   onChange={(draft) => setEditing({ index: editing.index, draft })}
+                />
+              )}
+              {live.status === "live" && region && (
+                <RegionEditor
+                  points={region.points}
+                  ratio={ratio}
+                  onChange={(points) => setRegion({ ...region, points })}
                 />
               )}
               {live.status !== "live" && (
@@ -144,7 +159,10 @@ export function LiveMonitor() {
                 <SquareIcon aria-hidden="true" /> Stop
               </Button>
             ) : (
-              <Button className="h-11 w-full px-5 sm:w-auto" onClick={() => start(settings, lines)}>
+              <Button
+                className="h-11 w-full px-5 sm:w-auto"
+                onClick={() => start(settings, live.setup)}
+              >
                 <CameraIcon aria-hidden="true" /> Start camera
               </Button>
             )}
@@ -183,22 +201,35 @@ export function LiveMonitor() {
           {running && (
             <p className="mt-2 text-sm text-muted-foreground">
               Stop to change the resolution or detail.
-              {live.cameras.length > 1 && " Changing the camera removes the counting lines."}
+              {live.cameras.length > 1 && " Changing the camera removes the lines and regions."}
             </p>
           )}
 
           <LineControls
             lines={lines}
+            regions={regions}
+            blocked={region !== null}
             editing={editing}
             onEdit={setEditing}
             onSave={(next) => {
-              live.configure(next);
+              live.configure({ lines: next, regions });
               setEditing(null);
             }}
             onReset={live.resetCounts}
             live={live.status === "live"}
             changing={live.changing}
             refused={live.changeRefused}
+            total={counting?.total ?? 0}
+          />
+          <RegionControls
+            setup={live.setup}
+            draft={region}
+            onDraft={setRegion}
+            onSave={(next) => {
+              live.configure({ lines, regions: next });
+              setRegion(null);
+            }}
+            disabled={live.status !== "live" || live.changing || editing !== null}
             total={counting?.total ?? 0}
           />
         </section>
@@ -221,7 +252,7 @@ export function LiveMonitor() {
           </p>
 
           <Crossings traffic={live.traffic} latest={live.latest} />
-          <InView vehicles={visible} live={live.status === "live"} />
+          <InView vehicles={visible} live={live.status === "live"} regions={regions.length} />
 
           <dl className="mt-5 grid gap-2 border-t pt-4 text-sm">
             <Reading label="Processed" value={live.readings?.fps} unit="FPS" digits={1} id="fps" />
@@ -287,7 +318,8 @@ function Crossings({
   const counting = traffic?.counting.lines.length ? traffic.counting : null;
   const names = directionNames(counting?.lines ?? []);
   const sides = counting && byDirection(counting);
-  const perMinute = counting?.flow.per_minute ?? null;
+  const perMinute = counting?.rate.per_minute ?? null;
+  const perHour = counting?.flow.value ?? null;
   const row = (label: React.ReactNode, id: string, value: React.ReactNode) => (
     <div className="flex items-baseline justify-between gap-4">
       <dt className="min-w-0 text-muted-foreground">{label}</dt>
@@ -313,13 +345,18 @@ function Crossings({
         {row(<Key color="bg-dir-a">{names.forward}</Key>, "forward", sides?.forward ?? "–")}
         {row(<Key color="bg-dir-b">{names.reverse}</Key>, "reverse", sides?.reverse ?? "–")}
         {row(
-          perMinute === null ? "Flow" : `Flow, last ${formatDuration(counting!.flow.window_ms)}`,
-          "flow",
+          "Last 60 s",
+          "rate",
           !counting
             ? "–"
             : perMinute === null
               ? "After 60 s"
-              : `${perMinute.toFixed(1)}/min, ${Math.round(perMinute * 60)}/h`,
+              : `${perMinute.toFixed(1)} per minute`,
+        )}
+        {row(
+          perHour === null ? "Flow" : `Flow, last ${formatDuration(counting!.flow.window_ms)}`,
+          "flow",
+          !counting ? "–" : perHour === null ? "After 60 s" : `${Math.round(perHour)} per hour`,
         )}
         {row(
           "Latest",
@@ -375,7 +412,15 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
-function InView({ vehicles, live }: { vehicles: Vehicle[]; live: boolean }) {
+function InView({
+  vehicles,
+  live,
+  regions,
+}: {
+  vehicles: Vehicle[];
+  live: boolean;
+  regions: number;
+}) {
   return (
     <section className="mt-5 border-t pt-4" aria-label="Vehicles in view now">
       <div className="flex items-baseline justify-between gap-4">
@@ -387,6 +432,14 @@ function InView({ vehicles, live }: { vehicles: Vehicle[]; live: boolean }) {
       <p className="mt-1 text-sm text-muted-foreground">
         Vehicles in the current frame only. This is not a traffic count.
       </p>
+      {regions > 0 && (
+        <p className="mt-2 flex items-baseline justify-between gap-4 text-sm font-medium">
+          {regions > 1 ? "Inside the regions" : "Inside the region"}
+          <span className="tabular-nums" data-testid="in-region">
+            {live ? vehicles.filter((vehicle) => vehicle.in_region).length : "–"}
+          </span>
+        </p>
+      )}
       <ul className="mt-3 grid gap-1.5 text-sm">
         {VEHICLE_CLASSES.map((kind) => (
           <li key={kind} className="flex items-center gap-2">

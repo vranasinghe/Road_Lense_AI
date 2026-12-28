@@ -69,7 +69,7 @@ def _ratio(part: int, whole: int) -> float | None:
 
 
 def score(counted: Sequence[Event], labelled: Sequence[Event]) -> Score:
-    strict = _match(counted, labelled, lambda e: (e.line, e.direction))
+    strict = match(counted, labelled)
     loose = _match(counted, labelled, lambda e: (e.line,))
     return Score(
         labelled=len(labelled),
@@ -79,6 +79,11 @@ def score(counted: Sequence[Event], labelled: Sequence[Event]) -> Score:
         matched_any_direction=len(loose),
         same_direction=sum(c.direction is t.direction for c, t in loose),
     )
+
+
+def match(counted: Iterable[Event], labelled: Iterable[Event]) -> list[tuple[Event, Event]]:
+    """Pairs of the same line and direction, at most 1 s apart."""
+    return _match(counted, labelled, lambda e: (e.line, e.direction))
 
 
 def _match(

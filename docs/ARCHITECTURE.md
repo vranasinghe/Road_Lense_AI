@@ -5,8 +5,8 @@ a separate component inside the process, behind a small interface, so it can mov
 Reasons are in the [decision records](adr/).
 
 **Built:** the live path from camera to counts: `frontend/`, `api/`, `services/`, `vision/`, `tracking/`
-and `analytics/`, and the event matcher in `ml/evaluation/`.
-**Planned:** the region filter, persistence, uploaded video and the rest of the evaluation tools.
+and `analytics/`, and clip evaluation in `ml/evaluation/`.
+**Planned:** persistence, uploaded video and the rest of the evaluation tools.
 
 ## Components
 
@@ -57,7 +57,7 @@ flowchart TB
 | Tracking | `tracking/` | Vision | Detections to tracked vehicles |
 | Counting | `analytics/counting/` | Vision types | Geometry, region filter, crossings, class vote |
 | Analytics | `analytics/` | Vision and counting types | Minute totals, flow, occupancy |
-| Persistence (Phase 04) | `models/`, `repositories/` | Counting and analytics types | SQLAlchemy models, queries, retention |
+| Persistence (Phase 05) | `models/`, `repositories/` | Counting and analytics types | SQLAlchemy models, queries, retention |
 | Evaluation | `ml/evaluation/` (top folder) | Vision, tracking, counting, analytics | Section 6 of the [SRS](SRS.md) |
 
 `analytics/`, including counting, is plain Python with no web, database or model imports. That makes it
@@ -96,12 +96,12 @@ sequenceDiagram
   frame rate rather than adding delay. Skipped camera frames are counted and shown.
 - **Time:** tracking and metrics use capture time, not arrival time. A gap over 2 s is unobserved.
 - **Order:** detection, tracking, region filter, counting. The region is applied after tracking so
-  IDs survive when a vehicle briefly leaves it.
+  IDs survive when a vehicle briefly leaves it ([decision 0009](adr/0009-regions-and-numbered-crossings.md)).
 - **Counting** runs on the event loop after inference, so it never races a change of lines, and needs no
   locks. See [COUNTING.md](COUNTING.md).
 - **Tracker memory:** ByteTrack measures its memory in frames, so it is adjusted to about 1 second at the
   session's measured rate, between 3 and 60 frames. After a gap over 2 s, old tracks are dropped and
-  their IDs are not reused. Until Phase 04, sessions and workspaces are kept in memory, not PostgreSQL.
+  their IDs are not reused. Tracks are also dropped when the picture changes size. Until Phase 05, sessions and workspaces are kept in memory, not PostgreSQL.
 - **Threads:** decoding uses the shared thread pool. One inference thread serves sessions in arrival
   order, and each session has at most one frame there.
 

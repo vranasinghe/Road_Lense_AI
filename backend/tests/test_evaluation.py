@@ -1,8 +1,13 @@
 """Scoring rules, on small examples worked out by hand."""
 
+import json
+
+import evaluate_clips
 import pytest
+from evaluate_clips import LABELS
 
 from app.analytics.counting.counter import Direction
+from app.analytics.counting.geometry import Line, Point
 from app.vision.types import VehicleClass
 from matching import Event, score
 
@@ -49,3 +54,45 @@ def test_tolerance_and_line_are_required():
 def test_nothing_to_score_is_unknown_not_perfect():
     result = score([], [])
     assert (result.precision, result.recall, result.f1, result.count_error) == (None,) * 4
+
+
+def test_clip_labels_are_valid():
+    manifest = json.loads(LABELS.with_name("clips.json").read_text("utf-8"))
+    clips = {clip["file"] for clip in manifest["samples"]}
+    labels = json.loads(LABELS.read_text("utf-8"))["clips"]
+    assert {label["file"] for label in labels} == clips
+    for label in labels:
+        Line(*(Point(*p) for p in label["line"]))
+        times = [t for t, _, _ in label["crossings"]]
+        assert times == sorted(times)
+        assert label["from_ms"] <= times[0] and times[-1] <= label["to_ms"]
+        kinds = {kind for _, _, kind in label["crossings"]}
+        assert kinds <= {"van", *VehicleClass}
+
+
+def test_a_lower_frame_rate_leaves_frames_out():
+    frames = [evaluate_clips.SeenFrame(i * 1000 / 30, []) for i in range(300)]
+    assert evaluate_clips.thin(frames, None) == frames
+    for fps in (15, 10, 5):
+        assert len(evaluate_clips.thin(frames, fps)) == pytest.approx(10 * fps, abs=1)
+    kept = evaluate_clips.thin(frames, 12)  # does not divide 30 evenly
+    assert len(kept) == pytest.approx(120, abs=2)
+
+
+def test_clip_comparison_lists_every_error():
+    def seen(ms, direction="forward", vehicle="car"):
+        return evaluate_clips.Event(ms, 0, Direction(direction), VehicleClass(vehicle))
+
+    label = {
+        "from_ms": 1000,
+        "to_ms": 9000,
+        "crossings": [[2000, "forward", "car"], [4000, "reverse", "van"], [6000, "forward", "bus"]],
+    }
+    events = [seen(500), seen(2300, vehicle="truck"), seen(4100, "reverse"), seen(8000), seen(9500)]
+    result = evaluate_clips.compare(events, label)
+    assert result["missed"] == [[6000, "forward", "bus"]]
+    assert result["false"] == [[8000, "forward", "car"]]
+    total = evaluate_clips.summary([result, result])
+    assert (total["labelled"], total["counted"], total["matched"]) == (6, 6, 4)
+    assert (total["precision"], total["recall"]) == (0.667, 0.667)
+    assert (total["same_type"], total["typed"]) == (0, 2)  # vans are left out of type accuracy

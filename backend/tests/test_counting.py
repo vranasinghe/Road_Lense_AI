@@ -13,7 +13,7 @@ from app.analytics.counting.counter import (
     Observation,
     observe,
 )
-from app.analytics.counting.geometry import Line, Point
+from app.analytics.counting.geometry import Line, Point, Region
 from app.vision.types import Detection, TrackedVehicle, VehicleClass
 
 CAR, TRUCK, BUS = VehicleClass.CAR, VehicleClass.TRUCK, VehicleClass.BUS
@@ -28,8 +28,8 @@ def see(track_id, x, y, kind=CAR, confidence=0.9):
 
 
 class Scene:
-    def __init__(self, *lines, band=BAND, aspect=16 / 9):
-        self.counter = LineCounter(lines or (LINE,), band)
+    def __init__(self, *lines, band=BAND, aspect=16 / 9, regions=()):
+        self.counter = LineCounter(lines or (LINE,), band, regions)
         self.aspect = aspect
         self.now = 0
         self.crossings = []
@@ -53,7 +53,10 @@ class Scene:
 def test_one_vehicle_in_each_direction():
     scene = Scene().drive([0.3, 0.4, 0.48, 0.52, 0.6], track_id=1)
     scene.drive([0.7, 0.6, 0.52, 0.48, 0.4], track_id=2)
-    assert scene.crossings == [Crossing(0, FORWARD, CAR, 1.0), Crossing(0, REVERSE, CAR, 1.0)]
+    assert scene.crossings == [
+        Crossing(1, 400, 0, FORWARD, CAR, 1.0),
+        Crossing(2, 900, 0, REVERSE, CAR, 1.0),
+    ]
 
 
 def test_swapping_the_ends_swaps_the_direction():
@@ -242,3 +245,79 @@ def test_ground_point_is_the_bottom_centre_inside_the_picture():
     assert (seen.ground.x, seen.ground.y) == (200 / 1280, 0.5)
     assert (below.ground.x, below.ground.y) == (0, 1)
     assert rest == []  # invalid coordinates are ignored
+
+
+def test_a_stationary_vehicle_never_counts_however_long_it_stays():
+    """Two minutes at 15 FPS: beside the line, on the line, and after having crossed it."""
+    rng = random.Random(4)  # noqa: S311
+    scene = Scene().drive([0.4, 0.6], track_id=3)
+    for _ in range(1800):
+        shake = [rng.uniform(-0.004, 0.004) for _ in range(3)]
+        scene.frame(
+            see(1, 0.3, 0.48 + shake[0]),
+            see(2, 0.5, 0.5 + shake[1]),
+            see(3, 0.7, 0.515 + shake[2]),
+            after=66,
+        )
+    assert scene.directions == [FORWARD]  # track 3, once
+
+
+def test_a_u_turn_counts_the_first_crossing_only():
+    scene = Scene().drive([0.3, 0.45, 0.55, 0.7, 0.55, 0.45, 0.3])
+    assert scene.directions == [FORWARD]
+
+
+def test_a_u_turn_before_the_line_counts_nothing():
+    assert not Scene().drive([0.3, 0.45, 0.495, 0.505, 0.49, 0.45, 0.3]).crossings
+
+
+def test_every_crossing_has_its_own_number_and_time():
+    scene = Scene()
+    scene.frame(*(see(i, 0.3 + i / 20, 0.4) for i in range(5)))
+    scene.frame(*(see(i, 0.3 + i / 20, 0.6) for i in range(5)))
+    scene.drive([0.4, 0.6], track_id=9)
+    assert [c.number for c in scene.crossings] == [1, 2, 3, 4, 5, 6]
+    assert [c.captured_ms for c in scene.crossings] == [200] * 5 + [400]
+
+
+def region(*points, name="Region 1"):
+    return Region(tuple(Point(x, y) for x, y in points), name)
+
+
+LEFT_HALF = region((0, 0), (0.5, 0), (0.5, 1), (0, 1))
+
+
+@pytest.mark.parametrize(
+    ("x", "expected"),
+    [(0.3, 1), (0.499, 1), (0.5, 1), (0.501, 0), (0.7, 0)],  # the edge belongs to the region
+)
+def test_only_crossings_inside_the_region_count(x, expected):
+    scene = Scene(regions=[LEFT_HALF]).drive([0.3, 0.45, 0.55, 0.7], x=x)
+    assert len(scene.crossings) == expected
+
+
+def test_the_place_of_crossing_decides_not_where_the_vehicle_was_before_or_after():
+    strip = region((0.2, 0.4), (0.8, 0.4), (0.8, 0.6), (0.2, 0.6))
+    assert Scene(regions=[strip]).drive([0.1, 0.35, 0.65, 0.9]).directions == [FORWARD]
+
+
+def test_crossing_outside_then_entering_the_region_is_not_a_count():
+    scene = Scene(regions=[LEFT_HALF])
+    for x, y in [(0.7, 0.3), (0.7, 0.45), (0.7, 0.55), (0.6, 0.6), (0.4, 0.6), (0.3, 0.7)]:
+        scene.frame(see(1, x, y))
+    assert not scene.crossings
+
+
+def test_any_of_several_regions_is_enough():
+    right = region((0.7, 0), (1, 0), (1, 1), (0.7, 1), name="Region 2")
+    scene = Scene(regions=[LEFT_HALF, right])
+    for track_id, x in enumerate([0.3, 0.6, 0.75], start=1):
+        scene.drive([0.4, 0.6], track_id=track_id, x=x)
+    assert len(scene.crossings) == 2
+
+
+def test_a_line_outside_every_region_is_refused():
+    with pytest.raises(ValueError, match="Line 1 is outside every region"):
+        LineCounter([LINE], BAND, [region((0, 0.6), (1, 0.6), (1, 1), (0, 1))])
+    with pytest.raises(ValueError, match="at most 4 regions"):
+        LineCounter([LINE], BAND, [LEFT_HALF] * 5)

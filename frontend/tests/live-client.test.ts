@@ -135,21 +135,21 @@ describe("counting changes", () => {
   it("sends one change at a time and reports the confirmation", () => {
     last().ready();
     client.resetCounts();
-    client.configure([]); // ignored: the first change is not confirmed yet
+    client.configure({ lines: [], regions: [] }); // ignored: the first change is not confirmed yet
     expect(last().changes).toEqual([{ type: "reset" }]);
     last().say({ type: "counting", counting: { revision: 2 } });
-    client.configure([]);
+    client.configure({ lines: [], regions: [] });
     expect(last().changes).toHaveLength(2);
     expect(events.revisions).toEqual([1, 2]);
   });
 
   it("sends a lost change again after reconnecting", async () => {
     last().ready();
-    client.configure([]);
+    client.configure({ lines: [], regions: [] });
     last().drop();
     await vi.advanceTimersByTimeAsync(250);
     last().ready(1, 1); // the server never saw it
-    expect(last().changes).toEqual([{ type: "configure", lines: [] }]);
+    expect(last().changes).toEqual([{ type: "configure", lines: [], regions: [] }]);
   });
 
   it("does not repeat a change whose confirmation was lost", async () => {
@@ -164,7 +164,7 @@ describe("counting changes", () => {
 
   it("keeps running after a refused change", () => {
     last().ready();
-    client.configure([]);
+    client.configure({ lines: [], regions: [] });
     last().say({ type: "config_error", code: "invalid_lines", detail: "" });
     expect(events.refused).toBe(1);
     client.resetCounts();

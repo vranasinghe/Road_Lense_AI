@@ -10,6 +10,8 @@ import {
   lineProblem,
   mergeCounting,
   newLine,
+  outsideProblem,
+  regionProblem,
   swapDirections,
 } from "@/lib/counting";
 import type { CountingLine, CountingState, CountingUpdate, Minute } from "@/lib/protocol";
@@ -31,9 +33,11 @@ const state = (patch: Partial<CountingState> = {}): CountingState => ({
   uncertain_types: 0,
   observed_ms: 0,
   flow: { value: null, per_minute: null, window_ms: 0 },
+  rate: { per_minute: null, crossings: 0, observed_ms: 0 },
   earlier_crossings: 0,
   minutes: [minute(0, 1), minute(1, 2), minute(2, 0)],
   lines: [line],
+  regions: [],
   ...patch,
 });
 
@@ -106,6 +110,41 @@ describe("lines", () => {
     const named = { ...line, forward_name: "North", reverse_name: "South" };
     expect(directionNames([named])).toEqual({ forward: "North", reverse: "South" });
     expect(directionNames([named, line]).forward).toBe("Direction A");
+  });
+});
+
+describe("regions", () => {
+  const points = (...pairs: [number, number][]) => pairs.map(([x, y]) => ({ x, y }));
+  const box = points([0.1, 0.3], [0.9, 0.3], [0.9, 0.9], [0.1, 0.9]);
+  const region = { name: "Region 1", points: box };
+
+  it("checks a region before it is sent", () => {
+    expect(regionProblem(box)).toBeNull();
+    expect(regionProblem([...box].reverse())).toBeNull();
+    expect(
+      regionProblem(points([0.1, 0.1], [0.9, 0.1], [0.5, 0.5], [0.9, 0.9], [0.1, 0.9])),
+    ).toBeNull();
+    expect(regionProblem(box.slice(0, 2))).toMatch(/at least 3/);
+    expect(regionProblem([box[0], box[2], box[1], box[3]])).toMatch(/cross/);
+    expect(regionProblem([...box, box[3]])).toMatch(/touch/); // the same point twice
+    expect(regionProblem(points([0.1, 0.1], [0.5, 0.5], [0.9, 0.9]))).toMatch(/touch/); // flat
+    expect(regionProblem(points([0.1, 0.1], [0.12, 0.1], [0.12, 0.12]))).toMatch(/too small/);
+  });
+
+  it("refuses a line outside every region", () => {
+    const outside = { ...line, a: { x: 0.2, y: 0.1 }, b: { x: 0.8, y: 0.1 } };
+    expect(outsideProblem({ lines: [outside], regions: [] })).toBeNull();
+    expect(outsideProblem({ lines: [line], regions: [region] })).toBeNull(); // entirely inside
+    expect(outsideProblem({ lines: [line, outside], regions: [region] })).toMatch(/outside/);
+    const through = { ...line, a: { x: 0, y: 0.5 }, b: { x: 1, y: 0.5 } };
+    expect(lineProblem(through, [region])).toBeNull();
+    expect(lineProblem(outside, [region])).toMatch(/count nothing/);
+  });
+
+  it("keeps the regions when totals are updated", () => {
+    const rate = { per_minute: 4, crossings: 4, observed_ms: 60_000 };
+    const merged = mergeCounting(state({ regions: [region] }), { ...state({ rate }), events: [] });
+    expect([merged.regions, merged.rate]).toEqual([[region], rate]);
   });
 });
 

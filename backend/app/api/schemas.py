@@ -5,8 +5,15 @@ from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, model_validator
 
-from app.analytics.counting.counter import MAX_LINES, Crossing, Direction
-from app.analytics.counting.geometry import Line, Point
+from app.analytics.counting.counter import MAX_LINES, MAX_REGIONS, Crossing, Direction
+from app.analytics.counting.geometry import (
+    MAX_REGION_POINTS,
+    MIN_REGION_POINTS,
+    Line,
+    Point,
+    Region,
+    check_setup,
+)
 from app.analytics.traffic import Minute
 from app.services.registry import Session, SessionStatus
 from app.vision.interface import MappedClass, ModelDetails
@@ -57,14 +64,44 @@ class LineModel(Request):
         )
 
 
-Lines = Annotated[list[LineModel], Field(max_length=MAX_LINES)]
+class RegionModel(Request):
+    """A polygon whose edges do not cross. Crossings outside every region are ignored."""
+
+    model_config = ConfigDict(from_attributes=True)
+    name: Name = "Region 1"
+    points: Annotated[
+        list[PointModel], Field(min_length=MIN_REGION_POINTS, max_length=MAX_REGION_POINTS)
+    ]
+
+    @model_validator(mode="after")
+    def check(self) -> Self:
+        self.to_region()
+        return self
+
+    def to_region(self) -> Region:
+        return Region(tuple(Point(p.x, p.y) for p in self.points), self.name)
 
 
-class SessionCreate(Request):
+class SetupModel(Request):
+    """What to count. Without regions, the whole picture is used."""
+
+    lines: Annotated[list[LineModel], Field(max_length=MAX_LINES)]
+    regions: Annotated[list[RegionModel], Field(max_length=MAX_REGIONS)] = []
+
+    @model_validator(mode="after")
+    def check(self) -> Self:
+        check_setup(*self.to_setup())
+        return self
+
+    def to_setup(self) -> tuple[list[Line], list[Region]]:
+        return [x.to_line() for x in self.lines], [x.to_region() for x in self.regions]
+
+
+class SessionCreate(SetupModel):
     name: Name = "Live session"
     source: Literal["camera"] = "camera"
     image_size: Literal[320, 480, 640] = 640
-    lines: Lines = []
+    lines: Annotated[list[LineModel], Field(max_length=MAX_LINES)] = []
 
 
 class SessionOut(BaseModel):
@@ -74,6 +111,7 @@ class SessionOut(BaseModel):
     source: Literal["camera"] = "camera"
     image_size: int
     lines: list[LineModel]
+    regions: list[RegionModel]
     status: SessionStatus
     created_at: datetime
     started_at: datetime | None
@@ -175,9 +213,10 @@ class StopMessage(Request):
     dropped_frames: int = Field(default=0, ge=0, le=10**9)
 
 
-class ConfigureMessage(Request):
+class ConfigureMessage(SetupModel):
+    """Replaces every line and region."""
+
     type: Literal["configure"]
-    lines: Lines
 
 
 class ResetMessage(Request):
@@ -202,6 +241,8 @@ class CrossingCount(BaseModel):
 class CrossingEvent(BaseModel):
     """One confirmed crossing. It has no vehicle ID: totals never need one."""
 
+    event_id: str = Field(description="Unique. The same crossing always has the same ID")
+    captured_ms: float = Field(description="Capture time of the frame that confirmed it")
     line: int
     direction: Direction
     vehicle_class: VehicleClass
@@ -215,6 +256,15 @@ class FlowOut(BaseModel):
     reason: Literal["no_counting_line", "less_than_60_s_observed"] | None
 
 
+class RateOut(BaseModel):
+    """Vehicles per minute over the last 60 s of capture time."""
+
+    per_minute: float | None
+    crossings: int
+    observed_ms: int = Field(description="How much of the 60 s was observed")
+    reason: Literal["no_counting_line", "not_enough_observed"] | None
+
+
 class MinuteOut(BaseModel):
     minute: int
     observed_ms: int
@@ -225,24 +275,27 @@ class MinuteOut(BaseModel):
 class CountingOut(BaseModel):
     """Absolute totals for the current counting period, so repeating a message is harmless."""
 
-    revision: int = Field(description="Increases when lines change or counts are reset")
+    revision: int = Field(description="Increases when the setup changes or counts are reset")
     total: int
     totals: list[CrossingCount]
     uncertain_types: int
     observed_ms: int
     flow: FlowOut
+    rate: RateOut
     earlier_crossings: int = Field(description="In minutes older than the 24 hours kept")
     minutes: list[MinuteOut]
 
 
 class CountingState(CountingOut):
     lines: list[LineModel]
+    regions: list[RegionModel]
 
     @classmethod
     def of(cls, session: Session) -> Self:
         return cls(
             **counting_fields(session),
             lines=[LineModel.model_validate(line) for line in session.lines],
+            regions=[RegionModel.model_validate(region) for region in session.regions],
         )
 
 
@@ -255,6 +308,8 @@ class CountingUpdate(CountingOut):
     def of(cls, session: Session, crossings: list[Crossing]) -> Self:
         events = [
             CrossingEvent(
+                event_id=f"{session.id}:{session.revision}:{c.number}",
+                captured_ms=c.captured_ms,
                 line=c.line,
                 direction=c.direction,
                 vehicle_class=c.vehicle_class,
@@ -286,6 +341,21 @@ def flow_out(session: Session) -> FlowOut:
     )
 
 
+def rate_out(session: Session) -> RateOut:
+    recent, per_minute = session.analytics.rate()
+    reason: Literal["no_counting_line", "not_enough_observed"] | None = None
+    if not session.lines:
+        per_minute, reason = None, "no_counting_line"
+    elif per_minute is None:
+        reason = "not_enough_observed"
+    return RateOut(
+        per_minute=None if per_minute is None else round(per_minute, 1),
+        crossings=recent.crossings,
+        observed_ms=round(recent.window_ms),
+        reason=reason,
+    )
+
+
 def counting_fields(session: Session, last: int | None = None) -> dict[str, Any]:
     analytics = session.analytics
     return {
@@ -295,6 +365,7 @@ def counting_fields(session: Session, last: int | None = None) -> dict[str, Any]
         "uncertain_types": analytics.uncertain_types,
         "observed_ms": round(analytics.observed_ms),
         "flow": flow_out(session),
+        "rate": rate_out(session),
         "earlier_crossings": analytics.earlier_crossings,
         "minutes": [
             MinuteOut(
@@ -326,18 +397,30 @@ class Unavailable(BaseModel):
     reason: str
 
 
+class CurrentOut(BaseModel):
+    """The latest frame only. These are not traffic counts."""
+
+    visible: int = Field(description="Confirmed vehicles anywhere in the picture")
+    in_region: int = Field(description="Those in a region; equal to visible without regions")
+
+
 class MetricsOut(BaseModel):
     source: Literal["camera"] = "camera"
     revision: int
     lines: list[LineModel]
-    duration_ms: int
-    observed_ms: int
+    regions: list[RegionModel]
+    current: CurrentOut
+    duration_ms: int = Field(description="Capture time from the first processed frame")
+    observed_ms: int = Field(description="Of this counting period, without gaps over 2 s")
     total: int
+    by_direction: dict[Direction, int]
+    by_class: dict[VehicleClass, int]
     totals: list[CrossingCount]
     uncertain_types: int
     earlier_crossings: int
     minutes: list[MinuteDetail]
     flow: FlowOut
+    rate: RateOut
     congestion: Unavailable = Unavailable(reason="not_validated")
     speed_kmh: Unavailable = Unavailable(reason="not_calibrated")
 
@@ -347,9 +430,18 @@ class MetricsOut(BaseModel):
         return cls(
             revision=session.revision,
             lines=[LineModel.model_validate(line) for line in session.lines],
+            regions=[RegionModel.model_validate(region) for region in session.regions],
+            current=CurrentOut(visible=session.visible, in_region=len(session.inside)),
             duration_ms=round(session.duration_ms),
             observed_ms=round(analytics.observed_ms),
             total=analytics.total,
+            by_direction={
+                d: sum(n for key, n in analytics.totals.items() if key[1] is d) for d in Direction
+            },
+            by_class={
+                c: sum(n for key, n in analytics.totals.items() if key[2] is c)
+                for c in VehicleClass
+            },
             totals=crossing_counts(analytics.totals),
             uncertain_types=analytics.uncertain_types,
             earlier_crossings=analytics.earlier_crossings,
@@ -367,6 +459,7 @@ class MetricsOut(BaseModel):
                 for m in analytics.minutes()
             ],
             flow=flow_out(session),
+            rate=rate_out(session),
         )
 
 
@@ -387,6 +480,7 @@ class VehicleOut(BaseModel):
     vehicle_class: VehicleClass = Field(serialization_alias="class")
     confidence: float
     box: tuple[float, float, float, float]
+    in_region: bool = Field(description="Always true without regions")
 
 
 class ResultMessage(BaseModel):
@@ -396,13 +490,15 @@ class ResultMessage(BaseModel):
     captured_ms: float
     inference_ms: float
     processing_ms: float
+    visible: int
+    in_region: int
     vehicles: list[VehicleOut]
     duration_ms: int
     counting: CountingUpdate
 
 
 class CountingMessage(BaseModel):
-    """Confirms a change of lines or a reset."""
+    """Confirms a change of setup or a reset."""
 
     type: Literal["counting"] = "counting"
     session_id: str
@@ -410,11 +506,11 @@ class CountingMessage(BaseModel):
 
 
 class ConfigErrorMessage(BaseModel):
-    """The change was refused and the previous lines are still counting."""
+    """The change was refused and the previous setup is still counting."""
 
     type: Literal["config_error"] = "config_error"
     session_id: str
-    code: Literal["invalid_lines"] = "invalid_lines"
+    code: Literal["invalid_lines", "invalid_regions"] = "invalid_lines"
     detail: str
 
 

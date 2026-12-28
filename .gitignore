@@ -12,6 +12,8 @@
 *.mov
 *.avi
 *.mkv
+*.webm
+*.ogv
 /data/
 backend/models/
 mlruns/

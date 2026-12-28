@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from app.analytics.counting.geometry import Line, Point, meets_segment, signed_distance
+from app.analytics.counting.geometry import Line, Point, Region, crossing_point, signed_distance
 
 ACROSS = Line(Point(0.25, 0.5), Point(0.75, 0.5))  # drawn left to right
 WIDE = 16 / 9
@@ -62,4 +62,70 @@ def test_distance_is_in_picture_heights_in_every_direction():
     ],
 )
 def test_path_meets_only_the_drawn_segment(start, end, expected):
-    assert meets_segment(ACROSS, Point(*start), Point(*end), WIDE) is expected
+    assert (crossing_point(ACROSS, Point(*start), Point(*end), WIDE) is not None) is expected
+
+
+def region(*points):
+    return Region(tuple(Point(x, y) for x, y in points))
+
+
+SQUARE = [(0.2, 0.2), (0.8, 0.2), (0.8, 0.8), (0.2, 0.8)]
+# An L shape: the top right quarter is missing.
+L_SHAPE = [(0.2, 0.2), (0.5, 0.2), (0.5, 0.5), (0.8, 0.5), (0.8, 0.8), (0.2, 0.8)]
+
+
+@pytest.mark.parametrize(
+    ("point", "inside"),
+    [
+        ((0.3, 0.3), True),
+        ((0.7, 0.7), True),
+        ((0.7, 0.3), False),  # in the missing quarter
+        ((0.1, 0.5), False),
+        ((0.9, 0.5), False),  # level with a corner and an edge
+        ((0.1, 0.2), False),
+        ((0.2, 0.2), True),  # corners and edges belong to the region
+        ((0.5, 0.5), True),
+        ((0.65, 0.5), True),
+        ((0.2, 0.5), True),
+        ((0.2 - 1e-6, 0.5), False),
+    ],
+)
+@pytest.mark.parametrize("turned", [False, True])
+def test_what_is_inside_an_l_shape(point, inside, turned):
+    points = L_SHAPE[::-1] if turned else L_SHAPE  # the drawing direction does not matter
+    assert region(*points).contains(Point(*point)) is inside
+
+
+@pytest.mark.parametrize(
+    ("points", "problem"),
+    [
+        (SQUARE[:2], "3 to 12"),
+        ([(0.1 + i / 20, (i % 2) / 2) for i in range(13)], "3 to 12"),
+        ([(0.2, 0.2), (0.8, 0.8), (0.8, 0.2), (0.2, 0.8)], "cross or touch"),  # a bow tie
+        ([(0.2, 0.2), (0.8, 0.2), (0.5, 0.2), (0.5, 0.8)], "overlap"),  # folds back
+        ([(0.1, 0.1), (0.9, 0.1), (0.5, 0.5), (0.9, 0.9), (0.1, 0.9), (0.5, 0.5)], "touch"),
+        ([(0.2, 0.2), (0.2, 0.2), (0.8, 0.2), (0.8, 0.8)], "same"),
+        ([(0.2, 0.2), (0.5, 0.5), (0.8, 0.8)], "overlap|too small"),  # flat
+        ([(0.5, 0.5), (0.51, 0.5), (0.51, 0.51)], "too small"),
+    ],
+)
+def test_unusable_regions_are_refused(points, problem):
+    with pytest.raises(ValueError, match=problem):
+        region(*points)
+
+
+def test_a_point_in_the_middle_of_a_straight_edge_is_fine():
+    assert region((0.2, 0.2), (0.5, 0.2), *SQUARE[1:]).contains(Point(0.4, 0.3))
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "touches"),
+    [
+        ((0.3, 0.5), (0.6, 0.5), True),  # inside
+        ((0.0, 0.5), (1.0, 0.5), True),  # right through
+        ((0.0, 0.2), (0.2, 0.2), True),  # ends on a corner
+        ((0.0, 0.1), (1.0, 0.1), False),
+    ],
+)
+def test_whether_a_line_touches_a_region(a, b, touches):
+    assert region(*SQUARE).touches(Line(Point(*a), Point(*b))) is touches

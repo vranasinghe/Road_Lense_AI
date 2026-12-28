@@ -11,6 +11,8 @@ export interface Vehicle {
   class: VehicleClass;
   confidence: number;
   box: Box;
+  /** Whether its ground point is in a region. Always true without regions. */
+  in_region: boolean;
 }
 
 export interface Point {
@@ -25,6 +27,18 @@ export interface CountingLine {
   b: Point;
   forward_name: string;
   reverse_name: string;
+}
+
+/** A polygon whose edges do not cross. */
+export interface Region {
+  name: string;
+  points: Point[];
+}
+
+/** What to count. Without regions, the whole picture is used. */
+export interface Setup {
+  lines: CountingLine[];
+  regions: Region[];
 }
 
 export type Direction = "forward" | "reverse";
@@ -43,7 +57,7 @@ export interface Minute {
   reverse: number;
 }
 
-/** Totals since the lines were last changed or the counts were last reset. */
+/** Totals since the setup was last changed or the counts were last reset. */
 export interface Counting {
   revision: number;
   total: number;
@@ -51,17 +65,17 @@ export interface Counting {
   uncertain_types: number;
   observed_ms: number;
   flow: { value: number | null; per_minute: number | null; window_ms: number };
+  /** Over the last 60 s of video. */
+  rate: { per_minute: number | null; crossings: number; observed_ms: number };
   earlier_crossings: number;
   minutes: Minute[];
 }
 
-export interface CountingState extends Counting {
-  lines: CountingLine[];
-}
+export interface CountingState extends Counting, Setup {}
 
 /** Sent with each result. It has only the latest two minutes. */
 export interface CountingUpdate extends Counting {
-  events: Omit<CrossingCount, "count">[];
+  events: (Omit<CrossingCount, "count"> & { event_id: string; captured_ms: number })[];
 }
 
 export interface ReadyMessage {

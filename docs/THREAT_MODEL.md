@@ -23,7 +23,7 @@ weights. All browser input is untrusted, including frames, times and names.
 | T-12 | Vulnerable or malicious dependency | Medium | Lockfile, CI audit, no runtime installs | Lockfile **built**; CI not yet run |
 | T-13 | Errors reveal internal details | Low | Generic messages; cause only in logs | **Built and tested** |
 | T-14 | Fake counts from a modified client | Low | Accepted: it affects only that visitor's workspace. Public claims come only from evaluation files | None |
-| T-16 | Crafted counting input: bad coordinates, too many lines, endless tracks or time | Medium | Strict validation, 4 lines at most, 4 KB messages inside the message rate limit, bounded tracks and minutes, capped capture time | **Built and tested** |
+| T-16 | Crafted counting input: bad coordinates, tangled polygons, too many lines, endless tracks or time | Medium | Strict validation, 4 lines and 4 regions of 12 points at most, 8 KB messages inside the message rate limit, bounded tracks and minutes, capped capture time | **Built and tested** |
 | T-15 | Demo data mistaken for real traffic | Medium | `synthetic` source set by the server and shown everywhere | Label test |
 
 ## Accepted risks

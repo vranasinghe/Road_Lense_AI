@@ -3,10 +3,10 @@ import type { ProblemCode } from "./problems";
 import {
   encodeFrame,
   parseMessage,
-  type CountingLine,
   type CountingState,
   type ReadyMessage,
   type ResultMessage,
+  type Setup,
 } from "./protocol";
 
 export type ConnectionStatus = "connecting" | "live" | "reconnecting" | "ended";
@@ -19,14 +19,14 @@ export interface LiveClientOptions {
   onResult(result: ResultMessage, latencyMs: number): void;
   /** Full totals: on connecting, after a change, and (with the duration) when the session ends. */
   onCounting(counting: CountingState, finalDurationMs?: number): void;
-  /** The server refused a change of lines. The previous lines are still counting. */
+  /** The server refused a change. The previous setup is still counting. */
   onConfigError(): void;
   onEnd(problem: ProblemCode | null): void;
   /** Total time to keep trying after losing the connection. Matches the server. */
   reconnectForMs?: number;
 }
 
-type Change = { type: "configure"; lines: CountingLine[] } | { type: "reset" };
+type Change = ({ type: "configure" } & Setup) | { type: "reset" };
 
 const RESULT_TIMEOUT_MS = 10_000;
 const STOP_TIMEOUT_MS = 2_000;
@@ -83,9 +83,9 @@ export class LiveClient {
     }
   }
 
-  /** Replace all lines, which starts counting from zero. */
-  configure(lines: CountingLine[]) {
-    this.request({ type: "configure", lines });
+  /** Replace all lines and regions, which starts counting from zero. */
+  configure({ lines, regions }: Setup) {
+    this.request({ type: "configure", lines, regions });
   }
 
   resetCounts() {

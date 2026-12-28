@@ -1,5 +1,6 @@
 """Totals and time buckets."""
 
+import itertools
 import random
 
 import pytest
@@ -13,8 +14,11 @@ CAR, BUS = VehicleClass.CAR, VehicleClass.BUS
 FORWARD, REVERSE = Direction.FORWARD, Direction.REVERSE
 
 
+numbers = itertools.count(1)
+
+
 def crossing(direction=FORWARD, kind=CAR, line=0, share=1.0):
-    return Crossing(line, direction, kind, share)
+    return Crossing(next(numbers), 0.0, line, direction, kind, share)
 
 
 def run(analytics, start, stop, step=500, visible=1):
@@ -68,7 +72,7 @@ def test_average_and_maximum_in_view():
 def test_flow_needs_a_minute_and_states_its_window():
     analytics = TrafficAnalytics()
     run(analytics, 0, 59_000)
-    analytics.update(59_500, 1, [crossing()] * 3)
+    analytics.update(59_500, 1, [crossing() for _ in range(3)])
     assert analytics.flow().per_hour is None
     analytics.update(60_000, 1, [])
     flow = analytics.flow()
@@ -78,9 +82,9 @@ def test_flow_needs_a_minute_and_states_its_window():
 def test_flow_uses_the_latest_minutes_and_only_observed_time():
     analytics = TrafficAnalytics()
     run(analytics, 0, 60_000)
-    analytics.update(60_500, 1, [crossing()] * 50)
+    analytics.update(60_500, 1, [crossing() for _ in range(50)])
     run(analytics, 600_000, 720_000)  # ten minutes later
-    analytics.update(720_500, 1, [crossing()] * 4)
+    analytics.update(720_500, 1, [crossing() for _ in range(4)])
     flow = analytics.flow()
     assert (flow.crossings, flow.window_ms) == (4, 120_500)
 
@@ -130,3 +134,49 @@ def test_totals_always_reconcile(seed):
     assert sum(m.crossings.total() for m in minutes) + analytics.earlier_crossings == expected
     assert sum(m.observed_ms for m in minutes) == pytest.approx(analytics.observed_ms)
     assert all(m.observed_ms <= 60_000 + 1e-6 for m in minutes)
+
+
+def test_a_crossing_delivered_again_changes_nothing():
+    """The same event in the same frame, in a later frame, and after others."""
+    analytics = TrafficAnalytics()
+    first, second = crossing(), crossing(REVERSE, BUS, share=0.4)
+    analytics.update(0, 1, [first, first])
+    analytics.update(500, 1, [first, second])
+    analytics.update(1000, 1, [second, first])
+    assert analytics.total == analytics.rate()[0].crossings == 2
+    assert (analytics.uncertain_types, analytics.minutes()[0].crossings.total()) == (1, 2)
+
+
+def test_vehicles_per_minute_covers_exactly_the_last_60_seconds():
+    analytics = TrafficAnalytics()
+    for second in range(0, 181):  # one crossing every 5 s for a minute, then one every 10 s
+        due = second and second % (5 if second <= 60 else 10) == 0
+        analytics.update(second * 1000 + 500, 1, [crossing()] if due else [])
+        if second == 59:
+            assert analytics.rate()[1] is None  # not a full minute yet
+        if second == 60:
+            assert analytics.rate()[1] == pytest.approx(12, abs=0.3)
+        if second == 90:
+            assert analytics.rate()[0].crossings == 6 + 3  # 35 to 60 by fives, then 70, 80, 90
+    recent, per_minute = analytics.rate()
+    assert recent.crossings == 6 and per_minute == pytest.approx(6, abs=0.15)
+
+
+def test_vehicles_per_minute_uses_only_observed_time():
+    analytics = TrafficAnalytics()
+    run(analytics, 0, 60_000)
+    run(analytics, 100_000, 120_000)
+    analytics.update(120_400, 1, [crossing() for _ in range(5)])
+    recent, per_minute = analytics.rate()
+    assert (recent.crossings, recent.window_ms, per_minute) == (5, 20_400, None)  # too little seen
+    run(analytics, 120_900, 140_400)
+    recent, per_minute = analytics.rate()
+    assert recent.window_ms == 40_400
+    assert per_minute == pytest.approx(5 / 40.4 * 60)
+
+
+def test_rolling_memory_is_bounded():
+    analytics = TrafficAnalytics()
+    run(analytics, 0, 3_600_000, step=1000)
+    assert len(analytics._seconds) <= traffic.FLOW_SECONDS
+    assert analytics.flow().window_ms == pytest.approx(299_000, abs=1000)

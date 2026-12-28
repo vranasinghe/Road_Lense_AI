@@ -315,7 +315,7 @@ def test_start_message_must_be_first(api, opened):
     [
         (lambda s: s.send_bytes(b"\x00" * 4), 4400),
         (lambda s: s.send_text("{}"), 4400),
-        (lambda s: s.send_text("x" * 5000), 4413),
+        (lambda s: s.send_text("x" * 9000), 4413),
         (lambda s: s.send_bytes(HEADER.pack(0, 0) + b"\x00" * (MAX_JPEG_BYTES + 1)), 4413),
     ],
 )

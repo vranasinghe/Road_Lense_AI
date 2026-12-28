@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 
 from app.analytics.counting.counter import Crossing, LineCounter, observe
-from app.analytics.counting.geometry import Line
+from app.analytics.counting.geometry import Line, Region, in_regions
 from app.analytics.traffic import TrafficAnalytics
 from app.services.processor import ProcessedFrame
 from app.tracking.tracker import SessionTracker
@@ -55,6 +55,7 @@ class Session:
     name: str
     image_size: int
     lines: tuple[Line, ...] = ()
+    regions: tuple[Region, ...] = ()
     dead_band: float = 0.01
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     status: SessionStatus = SessionStatus.CREATED
@@ -65,7 +66,7 @@ class Session:
     dropped_frames: int = 0
     duration_ms: float = 0.0  # capture time from the first processed frame to the latest
 
-    # Every total refers to one set of lines. Changing the lines or resetting starts again.
+    # Every total refers to one setup. Changing lines or regions, or resetting, starts again.
     revision: int = 0
     analytics: TrafficAnalytics = field(default_factory=TrafficAnalytics)
 
@@ -77,17 +78,19 @@ class Session:
     last_captured_ms: float = -1.0
     disconnect: Callable[[], None] | None = None  # closes the current connection
     disconnected_at: float | None = None
+    visible: int = 0  # confirmed vehicles in the latest frame
+    inside: set[int] = field(default_factory=set)  # IDs of those whose ground point is in a region
 
-    def start_counting(self, lines: Sequence[Line] | None = None) -> None:
-        """Begin a new counting period from zero. Without lines, keep the current ones."""
-        if lines is not None:
-            self.lines = tuple(lines)
+    def start_counting(self, setup: tuple[Sequence[Line], Sequence[Region]] | None = None) -> None:
+        """Begin a new counting period from zero. Without a setup, keep the current one."""
+        if setup is not None:
+            self.lines, self.regions = tuple(setup[0]), tuple(setup[1])
         self.revision += 1
-        self.counter = LineCounter(self.lines, self.dead_band)
+        self.counter = LineCounter(self.lines, self.dead_band, self.regions)
         self.analytics = TrafficAnalytics()
 
     def record(self, captured_ms: float, frame: ProcessedFrame) -> list[Crossing]:
-        """Count one processed frame. Runs on the event loop, like changes of lines."""
+        """Count one processed frame. Runs on the event loop, like changes of setup."""
         self.processed_frames += 1
         if self.first_captured_ms is None:
             self.first_captured_ms = captured_ms
@@ -96,7 +99,9 @@ class Session:
             return []
         seen = observe(frame.vehicles, frame.width, frame.height)
         crossings = self.counter.update(captured_ms, seen, frame.width / frame.height)
-        self.analytics.update(captured_ms, len(frame.vehicles), crossings)
+        self.visible = len(seen)
+        self.inside = {v.track_id for v in seen if in_regions(self.regions, v.ground)}
+        self.analytics.update(captured_ms, len(self.inside), crossings)
         return crossings
 
 
@@ -155,7 +160,12 @@ class SessionRegistry:
     # Sessions
 
     def create_session(
-        self, workspace: Workspace, name: str, image_size: int, lines: Sequence[Line] = ()
+        self,
+        workspace: Workspace,
+        name: str,
+        image_size: int,
+        lines: Sequence[Line] = (),
+        regions: Sequence[Region] = (),
     ) -> Session:
         if len(workspace.sessions) >= MAX_SESSIONS_PER_WORKSPACE:
             oldest = next(
@@ -165,7 +175,9 @@ class SessionRegistry:
             if oldest is None:
                 raise ServerFullError
             del workspace.sessions[oldest.id]
-        session = Session(workspace.id, name, image_size, tuple(lines), self._dead_band)
+        session = Session(
+            workspace.id, name, image_size, tuple(lines), tuple(regions), self._dead_band
+        )
         workspace.sessions[session.id] = session
         return session
 
@@ -223,6 +235,7 @@ class SessionRegistry:
         session.status = status
         session.ended_at = datetime.now(UTC)
         session.tracker = None
+        session.visible, session.inside = 0, set()
         session.counter = None  # holds temporary vehicle IDs; the totals are kept
         session.disconnected_at = None
         disconnect, session.disconnect = session.disconnect, None

@@ -20,7 +20,7 @@ HTTP endpoints, the generated OpenAPI file (`/openapi.json`) is the source of tr
 | `POST /api/v1/workspaces` | Create an anonymous workspace; token shown once (public, **built**) | 201 | 429 |
 | `DELETE /api/v1/workspaces/current` | Delete everything in it (**built**) | 204 | |
 | `POST /api/v1/detections` | Detect vehicles in one image; for development and tests (**built**) | 200 | 401, 408, 413, 415, 422, 429, 500, 503 |
-| `POST /api/v1/sessions` | Create a session (**built**, without region) | 201 | 401, 422 |
+| `POST /api/v1/sessions` | Create a session (**built**) | 201 | 401, 422 |
 | `GET /api/v1/sessions` | List, newest first, 100 at most (**built**; no paging, as 100 are kept) | 200 | |
 | `GET /api/v1/sessions/{id}` | Details and status (**built**) | 200 | 404 |
 | `DELETE /api/v1/sessions/{id}` | Delete it (**built**) | 204 | 404, 409 if running |
@@ -70,8 +70,8 @@ are of that image too. `class_id` is the model's own number. `confidence` is a s
 `ROADLENS_IMAGE_ENDPOINT=false` removes the endpoint. Do that on a public server.
 
 **Create a session.** Accepts `name`, `source` (`camera`), `image_size` (320, 480 or 640, default 640)
-and `lines` (0 to 4, default none). Without lines nothing is counted. Unknown fields are rejected, so
-`region` below gives 422 until it is built.
+`lines` (0 to 4) and `regions` (0 to 4). Both default to none. Without lines nothing is counted; without
+regions the whole picture is used. Unknown fields are rejected.
 
 ```json
 {
@@ -83,24 +83,31 @@ and `lines` (0 to 4, default none). Without lines nothing is counted. Unknown fi
     "a": {"x": 0.1, "y": 0.6}, "b": {"x": 0.9, "y": 0.6},
     "forward_name": "Toward town", "reverse_name": "Away from town"
   }],
-  "region": [{"x": 0, "y": 0.3}, {"x": 1, "y": 0.3}, {"x": 1, "y": 1}, {"x": 0, "y": 1}]
+  "regions": [{
+    "name": "Main road",
+    "points": [{"x": 0, "y": 0.3}, {"x": 1, "y": 0.3}, {"x": 1, "y": 1}, {"x": 0, "y": 1}]
+  }]
 }
 ```
 
-`region` may be `null`. Clients may send `camera` or `upload`; only the server creates `synthetic`.
+Clients may send `camera` or `upload`; only the server creates `synthetic`.
 **Forward** means crossing from the left of the line to its right, when looking from `a` to `b` on
 screen. In the example, forward is toward the bottom of the picture. The default names are Direction A
 (forward) and Direction B (reverse). A line is refused if a coordinate is outside 0 to 1, it is shorter
-than 0.05, or both directions have the same name. The rules are in [COUNTING.md](COUNTING.md).
+than 0.05, or both directions have the same name. A region is refused if its edges cross or touch, it is
+smaller than 0.002 of the picture, or a line lies outside every region. The rules are in [COUNTING.md](COUNTING.md).
 
 **Metrics**
 
 ```json
 {
-  "source": "camera", "revision": 1, "lines": [],
+  "source": "camera", "revision": 1, "lines": [], "regions": [],
   "duration_ms": 61200, "observed_ms": 61200,
   "total": 9,
   "totals": [{"line": 0, "direction": "forward", "vehicle_class": "car", "count": 9}],
+  "current": {"visible": 5, "in_region": 3},
+  "by_direction": {"forward": 9, "reverse": 0},
+  "by_class": {"bicycle": 0, "car": 9, "motorcycle": 0, "bus": 0, "truck": 0},
   "uncertain_types": 0, "earlier_crossings": 0,
   "minutes": [{
     "minute": 0, "observed_ms": 60000, "processed_frames": 610,
@@ -108,12 +115,14 @@ than 0.05, or both directions have the same name. The rules are in [COUNTING.md]
     "crossings": [{"line": 0, "direction": "forward", "vehicle_class": "car", "count": 9}]
   }],
   "flow": {"value": 529.4, "per_minute": 8.82, "window_ms": 61200, "reason": null},
+  "rate": {"per_minute": 9.0, "crossings": 9, "observed_ms": 60000},
   "congestion": {"value": null, "reason": "not_validated"},
   "speed_kmh": {"value": null, "reason": "not_calibrated"}
 }
 ```
 
-`line` is the position in `lines`, from 0. `flow.value` is crossings per hour of observed time over the
+`current` describes the latest frame and is not a traffic count. `rate` covers the latest 60 s; its
+`per_minute` is `null` until 60 s were observed. `line` is the position in `lines`, from 0. `flow.value` is crossings per hour of observed time over the
 latest five minutes. It is `null` with reason `less_than_60_s_observed` or `no_counting_line`. In-memory
 sessions are lost when the server restarts.
 
@@ -135,10 +144,10 @@ first message must arrive within 5 s. Clients that send no `Origin` still need a
 | Browser | frame (binary) | 4-byte unsigned sequence, 8-byte float capture time in ms since start (both big-endian), then JPEG |
 | Server | `result` (JSON) | Below; exactly one `result` or `frame_error` per frame |
 | Server | `frame_error` (JSON) | `{"type":"frame_error","session_id":"…","sequence":42,"code":"bad_image"}` |
-| Browser | `configure` (JSON) | `{"type":"configure","lines":[…]}` replaces all lines and starts counting from zero |
-| Browser | `reset` (JSON) | `{"type":"reset"}` keeps the lines and starts counting from zero |
+| Browser | `configure` (JSON) | `{"type":"configure","lines":[…],"regions":[…]}` replaces both and starts counting from zero. A list left out is empty |
+| Browser | `reset` (JSON) | `{"type":"reset"}` keeps the lines and regions and starts counting from zero |
 | Server | `counting` (JSON) | `{"type":"counting","session_id":"…","counting":{…}}` confirms either change |
-| Server | `config_error` (JSON) | `{"type":"config_error","session_id":"…","code":"invalid_lines","detail":"lines.0.a.x: …"}`. The previous lines keep counting |
+| Server | `config_error` (JSON) | `{"type":"config_error","session_id":"…","code":"invalid_lines","detail":"lines.0.a.x: …"}`, or `invalid_regions`. The previous setup keeps counting |
 | Browser | `stop` (JSON) | `{"type":"stop","dropped_frames":120}` |
 | Server | `ended` (JSON) | `{"type":"ended","session_id":"…","status":"completed","duration_ms":61200,"counting":{…}}` |
 
@@ -146,15 +155,17 @@ first message must arrive within 5 s. Clients that send no `Origin` still need a
 {
   "type": "result", "session_id": "…", "sequence": 42, "captured_ms": 4210.5,
   "inference_ms": 38.1, "processing_ms": 46.9,
-  "vehicles": [{"id": 7, "class": "car", "confidence": 0.83, "box": [0.41, 0.52, 0.55, 0.66]}],
+  "vehicles": [{"id": 7, "class": "car", "confidence": 0.83, "box": [0.41, 0.52, 0.55, 0.66], "in_region": true}],
+  "visible": 1, "in_region": 1,
   "duration_ms": 61200,
   "counting": {
     "revision": 1, "total": 9,
     "totals": [{"line": 0, "direction": "forward", "vehicle_class": "car", "count": 9}],
     "uncertain_types": 0, "observed_ms": 61200, "earlier_crossings": 0,
     "flow": {"value": 529.4, "per_minute": 8.82, "window_ms": 61200, "reason": null},
+    "rate": {"per_minute": 9.0, "crossings": 9, "observed_ms": 60000},
     "minutes": [{"minute": 1, "observed_ms": 1200, "forward": 0, "reverse": 0}],
-    "events": [{"line": 0, "direction": "forward", "vehicle_class": "car", "class_share": 0.97}]
+    "events": [{"event_id": "…:1:9", "captured_ms": 4210.5, "line": 0, "direction": "forward", "vehicle_class": "car", "class_share": 0.97}]
   }
 }
 ```
@@ -162,13 +173,13 @@ first message must arrive within 5 s. Clients that send no `Origin` still need a
 `processing_ms` runs from receiving the frame to sending the result, including any wait for other
 sessions.
 
-**Counting state.** The full form, in `ready`, `counting` and `ended`, has every minute and the `lines`.
+**Counting state.** The full form, in `ready`, `counting` and `ended`, has every minute, the `lines` and the `regions`.
 In a `result` it has only the latest two minutes, plus `events`: the crossings confirmed by that frame.
-Events have no vehicle ID. Totals are absolute, so a client that misses or repeats a message is still
+Events have no vehicle ID; `event_id` is session, revision and running number. Totals are absolute, so a client that misses or repeats a message is still
 right. `revision` increases on every change or reset; ignore a result with an older one. After a
 reconnect, a higher `revision` than expected means that an unconfirmed change was applied.
 
-**Compatibility.** Phases 02 and 03 only added message types and fields. A Phase 01 client that ignores unknown
+**Compatibility.** Phases 02 to 04 only added message types and fields. A Phase 01 client that ignores unknown
 fields still works.
 
 | `frame_error` code | Meaning |
@@ -222,7 +233,8 @@ The API layer converts pixels to 0 to 1. Any replacement model must keep this in
 | Live frame | 512 KB, 1280 px longest side, JPEG only; dimensions checked before decoding |
 | Image file | 8 MB, 32 to 4096 px a side, one at a time |
 | Uploaded video | 100 MB, 5 minutes, 1920 px longest side |
-| Lines / region points | 0 to 4 / 3 to 12 |
+| Lines / regions / points of a region | 0 to 4 / 0 to 4 / 3 to 12 |
+| Text message | 8 KB |
 | Kept per session | 24 hours of minutes; older ones are folded into `earlier_crossings`. 2,000 tracks, each forgotten 10 s after it was last seen |
 | Names | 80 characters |
 | Live sessions | 2, to be reset from a measurement on the host |

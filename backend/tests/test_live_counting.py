@@ -1,9 +1,10 @@
 """Counting through the real server code and tracker. Detections are MOCKED."""
 
 import json
+import math
 
 import pytest
-from conftest import auth, packet
+from conftest import auth, make_jpeg, packet
 
 from app.core.config import Settings
 from app.services.registry import SessionStatus
@@ -80,8 +81,16 @@ def test_a_vehicle_is_counted_with_direction_and_type(api, detector, counting):
             result = drive.frame(car(bottom))
             events += result["counting"]["events"]
     assert events == [
-        {"line": 0, "direction": "forward", "vehicle_class": "car", "class_share": 1.0}
+        {
+            "event_id": f"{counting[1]}:1:1",
+            "captured_ms": events[0]["captured_ms"],
+            "line": 0,
+            "direction": "forward",
+            "vehicle_class": "car",
+            "class_share": 1.0,
+        }
     ]
+    assert 0 < events[0]["captured_ms"] < result["captured_ms"]
     assert result["counting"]["totals"] == [
         {"line": 0, "direction": "forward", "vehicle_class": "car", "count": 1}
     ]
@@ -199,6 +208,132 @@ def test_invalid_lines_are_refused_and_counting_goes_on(api, detector, counting,
     assert (result["counting"]["total"], result["counting"]["revision"]) == (1, 1)
 
 
+def corners(*points, name="Near lane"):
+    return {"name": name, "points": [{"x": x, "y": y} for x, y in points]}
+
+
+LEFT = corners((0, 0), (0.5, 0), (0.5, 1), (0, 1))
+
+
+def test_a_region_limits_counts_and_separates_the_two_vehicle_numbers(api, detector):
+    token = api.workspace()
+    session_id = api.session(token, lines=[ACROSS], regions=[LEFT])
+    with api.stream(token, session_id) as socket:
+        drive = Drive(socket, detector)
+        assert drive.ready["regions"] == [LEFT]
+        for bottom in range(150, 400, 25):  # one vehicle in the region, two outside
+            result = drive.frame(car(bottom, 100), car(bottom, 300), car(bottom, 450))
+        path = f"/api/v1/sessions/{session_id}/metrics"
+        metrics = api.client.get(path, headers=auth(token)).json()
+        assert result["counting"]["total"] == 1
+        assert (result["visible"], result["in_region"]) == (3, 1)
+        flags = sorted((v["box"][0], v["in_region"]) for v in result["vehicles"])
+        assert [inside for _, inside in flags] == [True, False, False]
+        assert metrics["current"] == {"visible": 3, "in_region": 1}
+        assert metrics["by_direction"] == {"forward": 1, "reverse": 0}
+        assert metrics["by_class"] == {
+            "bicycle": 0,
+            "car": 1,
+            "motorcycle": 0,
+            "bus": 0,
+            "truck": 0,
+        }
+        assert metrics["minutes"][0]["max_visible"] == 1  # minutes describe the region
+        reconciles(result["counting"])
+
+        reply = drive.send(type="configure", lines=[ACROSS])["counting"]  # removes the region
+        assert (reply["regions"], reply["total"], reply["revision"]) == ([], 0, 2)
+        socket.send_json({"type": "stop"})
+        socket.receive_json()
+    after = api.client.get(path, headers=auth(token)).json()
+    assert after["current"] == {"visible": 0, "in_region": 0}
+
+
+@pytest.mark.parametrize(
+    ("setup", "code"),
+    [
+        ({"lines": [ACROSS], "regions": [corners((0, 0), (1, 1))]}, "invalid_regions"),
+        (
+            {"lines": [ACROSS], "regions": [corners((0, 0), (1, 1), (1, 0), (0, 1))]},
+            "invalid_regions",
+        ),
+        ({"lines": [ACROSS], "regions": [corners((0, 0), (1.1, 0), (1, 1))]}, "invalid_regions"),
+        ({"lines": [ACROSS], "regions": [LEFT] * 5}, "invalid_regions"),
+        ({"lines": [ACROSS], "regions": [{**LEFT, "extra": 1}]}, "invalid_regions"),
+        ({"lines": [ACROSS], "regions": [corners((0, 0), (1, 0), (1, 0.4))]}, "invalid_lines"),
+    ],
+)
+def test_invalid_regions_are_refused_and_counting_goes_on(api, detector, counting, setup, code):
+    token, _ = counting
+    response = api.client.post("/api/v1/sessions", json=setup, headers=auth(token))
+    assert (response.status_code, response.json()["code"]) == (422, "invalid_request")
+    with api.stream(*counting) as socket:
+        drive = Drive(socket, detector)
+        reply = drive.send(type="configure", **setup)
+        assert (reply["type"], reply["code"]) == ("config_error", code)
+        result = drive.down()
+    assert (result["counting"]["total"], result["counting"]["revision"]) == (1, 1)
+
+
+def test_the_largest_allowed_setup_fits_in_one_message(api, detector, counting):
+    """Four lines and four regions of twelve points, with the longest names."""
+    name = "\u8def" * 78
+    ring = [
+        (0.5 + 0.4 * math.cos(i * math.pi / 6), 0.5 + 0.4 * math.sin(i * math.pi / 6))
+        for i in range(12)
+    ]
+    regions = [corners(*ring, name=f"{name}{i}") for i in range(4)]
+    lines = [
+        {**ACROSS, "name": f"{name}{i}", "forward_name": f"{name}A", "reverse_name": f"{name}B"}
+        for i in range(4)
+    ]
+    with api.stream(*counting) as socket:
+        drive = Drive(socket, detector)
+        socket.send_text(
+            json.dumps(
+                {"type": "configure", "lines": lines, "regions": regions}, ensure_ascii=False
+            )
+        )
+        reply = socket.receive_json()
+        assert (reply["type"], len(reply["counting"]["regions"])) == ("counting", 4)
+        assert drive.down()["counting"]["total"] == 4
+
+
+def test_event_ids_are_unique_across_resets_and_reconnects(api, detector, counting):
+    events = []
+    with api.stream(*counting) as socket:
+        drive = Drive(socket, detector)
+
+        def pass_by():
+            for bottom in range(150, 400, 25):
+                events.extend(drive.frame(car(bottom))["counting"]["events"])
+            for _ in range(15):
+                drive.frame()
+
+        pass_by()
+        pass_by()
+        drive.send(type="reset")
+        pass_by()
+    with api.stream(*counting) as socket:
+        drive = Drive(socket, detector)
+        pass_by()
+    numbers = [e["event_id"].removeprefix(f"{counting[1]}:") for e in events]
+    assert numbers == ["1:1", "1:2", "2:1", "2:2"]
+
+
+def test_a_turned_camera_does_not_create_a_crossing(api, detector, counting):
+    with api.stream(*counting) as socket:
+        drive = Drive(socket, detector)
+        # The box stays at the same pixels: below the line at first, above it in the taller picture.
+        for _ in range(5):
+            drive.frame(car(270))
+        for _ in range(5):
+            socket.send_bytes(packet(drive.next, jpeg=make_jpeg(480, 640)))
+            drive.next += 1
+            result = socket.receive_json()
+    assert result["type"] == "result" and result["counting"]["total"] == 0
+
+
 def test_not_a_number_is_refused(api, detector, counting):
     with api.stream(*counting) as socket:
         drive = Drive(socket, detector)
@@ -259,7 +394,13 @@ def test_names_and_positions_are_not_logged(api, detector, counting, capfd):
     with api.stream(*counting) as socket:
         drive = Drive(socket, detector)
         drive.send(type="configure", lines=[{**ACROSS, "a": {"x": 7, "y": 0}}])
+        corners = [{"x": 0.1234, "y": 0.1}, {"x": 0.9, "y": 0.1}, {"x": 0.9, "y": 0.9}]
+        crossed = [corners[0], corners[2], corners[1], {"x": 0.1234, "y": 0.9}]
+        for points, answer in ((crossed, "config_error"), (corners, "counting")):
+            region = {"name": "My driveway", "points": points}
+            assert drive.send(type="configure", lines=[ACROSS], regions=[region])["type"] == answer
         drive.down()
     logs = "".join(capfd.readouterr())
     assert "stream_connected" in logs
     assert "town" not in logs and "Main road" not in logs
+    assert "driveway" not in logs and "0.1234" not in logs

@@ -33,6 +33,7 @@ MIN_LOST_FRAMES, MAX_LOST_FRAMES = 3, 60
 class SessionTracker:
     def __init__(self) -> None:
         self._last_ms: float | None = None
+        self._frame_size: tuple[int, int] | None = None
         self._interval_ms: float | None = None
         from ultralytics.trackers.byte_tracker import BYTETracker
 
@@ -49,6 +50,9 @@ class SessionTracker:
         frame_size is (height, width). captured_ms must increase; without it, tracks are kept for
         a fixed 30 frames.
         """
+        if self._frame_size not in (None, frame_size):
+            self._drop_tracks()  # positions in the old picture mean nothing in the new one
+        self._frame_size = frame_size
         if captured_ms is not None:
             self._advance_clock(captured_ms)
         from ultralytics.engine.results import Boxes
@@ -70,15 +74,18 @@ class SessionTracker:
             for r in rows
         ]
 
+    def _drop_tracks(self) -> None:
+        """Keep the ID sequence, so an ID is never given to a second vehicle."""
+        self._tracker.tracked_stracks = []
+        self._tracker.lost_stracks = []
+
     def _advance_clock(self, captured_ms: float) -> None:
         last, self._last_ms = self._last_ms, captured_ms
         if last is None:
             return
         gap = captured_ms - last
         if gap > MAX_GAP_MS:  # vehicles have moved too far to match
-            # Drop tracks but keep the ID sequence, so an ID is never given to a second vehicle.
-            self._tracker.tracked_stracks = []
-            self._tracker.lost_stracks = []
+            self._drop_tracks()
             return
         previous = self._interval_ms
         self._interval_ms = gap if previous is None else 0.9 * previous + 0.1 * gap

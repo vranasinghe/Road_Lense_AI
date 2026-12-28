@@ -93,9 +93,7 @@ async def delete_workspace(registry: Registry, token: Token) -> None:
 async def create_session(
     body: SessionCreate, registry: Registry, workspace: CurrentWorkspace
 ) -> SessionOut:
-    session = registry.create_session(
-        workspace, body.name, body.image_size, [line.to_line() for line in body.lines]
-    )
+    session = registry.create_session(workspace, body.name, body.image_size, *body.to_setup())
     return SessionOut.model_validate(session)
 
 

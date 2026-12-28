@@ -5,7 +5,7 @@ import { ArrowLeftRightIcon, PencilIcon, PlusIcon, RotateCcwIcon, Trash2Icon } f
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { lineProblem, MAX_LINES, newLine, swapDirections } from "@/lib/counting";
-import type { CountingLine } from "@/lib/protocol";
+import type { CountingLine, Region } from "@/lib/protocol";
 
 export interface Editing {
   /** Position in the saved lines. Equal to their number for a new line. */
@@ -15,6 +15,9 @@ export interface Editing {
 
 interface Props {
   lines: CountingLine[];
+  regions: Region[];
+  /** Another editor is open, so this one offers nothing to press. */
+  blocked: boolean;
   editing: Editing | null;
   onEdit(editing: Editing | null): void;
   onSave(lines: CountingLine[]): void;
@@ -25,14 +28,13 @@ interface Props {
   total: number;
 }
 
-const BUTTON = "h-11 px-4";
+export const BUTTON = "h-11 px-4";
 
 export function LineControls(props: Props) {
-  const { lines, editing, onEdit, onSave, onReset, live, changing, refused, total } = props;
-  const [asking, setAsking] = useState<{ question: string; label: string; act(): void } | null>(
-    null,
-  );
-  const disabled = !live || changing;
+  const { lines, editing, onEdit, onSave, onReset, live, changing, refused, total, blocked } =
+    props;
+  const [asking, setAsking] = useState<Question | null>(null);
+  const disabled = !live || changing || blocked;
 
   /** Ask first only if there is something to lose. */
   const confirm = (question: string, label: string, act: () => void) =>
@@ -45,8 +47,8 @@ export function LineControls(props: Props) {
       </h2>
       {refused && (
         <p role="alert" className="mt-2 text-sm text-destructive">
-          The server refused that line. The previous setup is still counting. Adjust the line and
-          save again.
+          The server refused that change. The previous setup is still counting. Adjust it and save
+          again.
         </p>
       )}
       {editing ? (
@@ -101,25 +103,7 @@ export function LineControls(props: Props) {
             </ul>
           )}
           {asking ? (
-            <div role="group" aria-label="Confirm" className="mt-3 rounded-lg border bg-panel p-4">
-              <p className="text-sm">{asking.question}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button
-                  autoFocus
-                  className={BUTTON}
-                  disabled={disabled}
-                  onClick={() => {
-                    asking.act();
-                    setAsking(null);
-                  }}
-                >
-                  {asking.label}
-                </Button>
-                <Button variant="outline" className={BUTTON} onClick={() => setAsking(null)}>
-                  Keep counting
-                </Button>
-              </div>
-            </div>
+            <Confirm question={asking} disabled={disabled} onClose={() => setAsking(null)} />
           ) : (
             <div className="mt-3 flex flex-wrap gap-2">
               {lines.length < MAX_LINES && (
@@ -153,8 +137,47 @@ export function LineControls(props: Props) {
   );
 }
 
+export interface Question {
+  question: string;
+  label: string;
+  act(): void;
+}
+
+export function Confirm({
+  question,
+  disabled,
+  onClose,
+}: {
+  question: Question;
+  disabled: boolean;
+  onClose(): void;
+}) {
+  return (
+    <div role="group" aria-label="Confirm" className="mt-3 rounded-lg border bg-panel p-4">
+      <p className="text-sm">{question.question}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button
+          autoFocus
+          className={BUTTON}
+          disabled={disabled}
+          onClick={() => {
+            question.act();
+            onClose();
+          }}
+        >
+          {question.label}
+        </Button>
+        <Button variant="outline" className={BUTTON} onClick={onClose}>
+          Keep counting
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function EditForm({
   lines,
+  regions,
   editing,
   onEdit,
   onSave,
@@ -163,7 +186,7 @@ function EditForm({
   total,
 }: Props & { editing: Editing }) {
   const { draft, index } = editing;
-  const problem = draft && lineProblem(draft);
+  const problem = draft && lineProblem(draft, regions);
   const update = (patch: Partial<CountingLine>) =>
     draft && onEdit({ index, draft: { ...draft, ...patch } });
   const save = () => {

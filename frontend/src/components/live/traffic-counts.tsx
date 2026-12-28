@@ -89,7 +89,8 @@ export const TrafficCounts = memo(function TrafficCounts({
       )}
       <p className="mt-6 max-w-prose text-sm text-muted-foreground">
         Counts exist only in the server&apos;s memory for this session. A server restart loses them.
-        Counting accuracy on real traffic has not been measured yet.
+        Counting has been tried on only five short road clips, so its accuracy on other roads is not
+        known.
       </p>
     </section>
   );

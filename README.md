@@ -3,9 +3,11 @@
 Real-time traffic intelligence from a phone camera, laptop camera or uploaded road video:
 detect, classify, track and count vehicles, then turn the results into traffic analytics.
 
-**Status: Phase 03 (verified detection).** The browser streams a camera to the server and draws tracked
-vehicle boxes. Draw a line across the road to count vehicles by type and direction, with live charts.
-There is no video upload, database or public deployment yet, so counts last only as long as the session. **Accuracy on real traffic has not been evaluated.**
+**Status: Phase 04 (regions and reliable counting).** The browser streams a camera to the server and draws tracked
+vehicle boxes. Draw a line across the road to count vehicles by type and direction, with live charts, and a region
+around it to ignore everything else.
+There is no video upload, database or public deployment yet, so counts last only as long as the session. **Accuracy on real traffic is not established:**
+counts were compared with only five short clips so far ([results](docs/COUNTING.md#real-clips)).
 
 ## Quick start
 
@@ -36,7 +38,7 @@ Then open <http://localhost:3100> and press **Start camera**.
 |---|---|
 | `backend/app/` | Server: `api`, `core` (settings, logging), `services` (live sessions), `vision`, `tracking`, `analytics` (counting and totals) |
 | `frontend/` | Next.js interface |
-| `ml/evaluation/` | Counting simulation, and scoring against labelled events |
+| `ml/evaluation/` | Counting simulation, clip labels, and scoring against them |
 | `scripts/` | Model download, benchmarks and the synthetic test camera |
 | `docs/` | Requirements, design, decisions, reports and evidence |
 
@@ -55,6 +57,7 @@ Folders for the database, datasets, training and deployment are added when they 
 - [Development guide](docs/DEVELOPMENT.md)
 - [Model and data licensing](docs/LICENSING.md)
 - [Requirement traceability](docs/TRACEABILITY.md)
+- [Phase 04 report](docs/phases/PHASE-04-REPORT.md)
 - [Phase 03 report](docs/phases/PHASE-03-REPORT.md)
 - [Phase 02 report](docs/phases/PHASE-02-REPORT.md)
 - [Phase 01 report](docs/phases/PHASE-01-REPORT.md)

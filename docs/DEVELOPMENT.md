@@ -8,12 +8,14 @@ Run these from `backend/`:
 | Install | `uv sync` |
 | Get weights (5.5 MB, checksum verified) | `uv run python ../scripts/fetch_weights.py` |
 | Get test photos (26 MB, checksum verified) | `uv run python ../scripts/fetch_samples.py` |
+| Get road clips (129 MB, checksum verified) | `uv run python ../scripts/fetch_samples.py --clips` |
 | Test | `uv run pytest` (tests that need missing weights or photos are skipped and listed) |
 | Lint and format | `uv run ruff check --config pyproject.toml . ../scripts ../ml` and `uv run ruff format --config pyproject.toml . ../scripts ../ml` |
 | Types | `uv run mypy` |
 | Benchmark | `uv run python ../scripts/benchmark.py --output ../docs/evidence/my-run.json` |
 | Image benchmark by stage | `uv run python ../scripts/benchmark_images.py --output ../docs/evidence/my-images.json` |
 | Live benchmark | `uv run python ../scripts/benchmark_live.py --output ../docs/evidence/my-live-run.json` |
+| Counts against labelled clips (about 3 minutes on the CPU) | `uv run python ../ml/evaluation/evaluate_clips.py --output ../docs/evidence/my-clips.json`. Add `--sizes 960` or `--device cuda` to vary it |
 | Counting under simulated faults | `uv run python ../ml/evaluation/simulate_counting.py --output ../docs/evidence/my-simulation.json` |
 
 Start the server with `python -m app`, not the `uvicorn` command: it sets message limits and keeps

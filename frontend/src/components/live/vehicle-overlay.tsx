@@ -10,7 +10,8 @@ export function VehicleOverlay({ vehicles }: { vehicles: Vehicle[] }) {
           key={vehicle.id}
           data-testid="vehicle-box"
           data-class={vehicle.class}
-          className="vehicle-box absolute"
+          data-outside={!vehicle.in_region || undefined}
+          className="vehicle-box absolute data-outside:opacity-45"
           style={boxStyle(vehicle.box)}
         >
           <span

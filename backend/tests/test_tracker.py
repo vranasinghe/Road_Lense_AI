@@ -87,3 +87,32 @@ def test_memory_is_bounded_over_many_vehicles():
     inner = tracker._tracker
     assert len(inner.tracked_stracks) + len(inner.lost_stracks) <= 60
     assert len(inner.removed_stracks) <= 1000
+
+
+def test_a_new_picture_size_drops_tracks_without_reusing_ids():
+    """A turned phone or another resolution moves everything, so old positions cannot match."""
+    tracker = SessionTracker()
+    assert ids(tracker.update([car(100)], SIZE, 0)) == [1]
+    tracker.update([car(100)], (1280, 720), 66)
+    assert ids(tracker.update([car(100)], (1280, 720), 133)) == [2]
+
+
+def test_a_single_flicker_is_never_confirmed():
+    """After the first frame, a vehicle needs two sightings before it gets an ID."""
+    tracker = SessionTracker()
+    tracker.update([car(100)], SIZE, 0)
+    assert ids(tracker.update([car(100), car(900)], SIZE, 66)) == [1]
+    assert ids(tracker.update([car(100)], SIZE, 133)) == [1]
+
+
+def test_vehicles_that_pass_each_other_apart_keep_their_ids():
+    tracker = SessionTracker()
+    paths: dict[int, set[int]] = {}
+    for i in range(60):
+        rows = [
+            Detection((20.0 * i, 100, 20.0 * i + 120, 180), 0.9, VehicleClass.CAR),
+            Detection((1100 - 20.0 * i, 400, 1220 - 20.0 * i, 480), 0.9, VehicleClass.CAR),
+        ]
+        for vehicle in tracker.update(rows, SIZE, i * 66.0):
+            paths.setdefault(vehicle.track_id, set()).add(int(vehicle.detection.box[1] > 250))
+    assert sorted(paths) == [1, 2] and all(len(lanes) == 1 for lanes in paths.values())

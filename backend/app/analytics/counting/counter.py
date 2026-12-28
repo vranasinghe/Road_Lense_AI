@@ -6,10 +6,19 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from app.analytics.counting.geometry import Line, Point, meets_segment, signed_distance
+from app.analytics.counting.geometry import (
+    Line,
+    Point,
+    Region,
+    check_setup,
+    crossing_point,
+    in_regions,
+    signed_distance,
+)
 from app.vision.types import MAX_GAP_MS, TrackedVehicle, VehicleClass
 
 MAX_LINES = 4
+MAX_REGIONS = 4
 # Longer than the tracker can remember a hidden vehicle, so a returning ID is still known.
 TRACK_MEMORY_MS = 10_000.0
 MAX_TRACKS = 2000
@@ -31,6 +40,10 @@ class Observation:
 
 @dataclass(frozen=True, slots=True)
 class Crossing:
+    """One vehicle passing one line. Its number never repeats within a counting period."""
+
+    number: int  # 1, 2, 3... in the order confirmed
+    captured_ms: float  # capture time of the frame that confirmed it
     line: int  # position in the list of lines
     direction: Direction
     vehicle_class: VehicleClass
@@ -41,7 +54,7 @@ class Crossing:
 class _LineState:
     side: int = 0  # last side the vehicle was clearly on; 0 means not known yet
     sign: int = 0  # side of its last position, however close to the line
-    through_segment: bool = False  # whether the last change of sign was between a and b
+    valid_place: bool = False  # last change of sign was between a and b, and in a region
     counted: bool = False
 
 
@@ -73,13 +86,20 @@ def observe(vehicles: Iterable[TrackedVehicle], width: int, height: int) -> list
 
 
 class LineCounter:
-    def __init__(self, lines: Sequence[Line], dead_band: float) -> None:
+    def __init__(
+        self, lines: Sequence[Line], dead_band: float, regions: Sequence[Region] = ()
+    ) -> None:
         """dead_band is the distance, in picture heights, needed to be clearly on one side."""
         if len(lines) > MAX_LINES:
             raise ValueError(f"at most {MAX_LINES} lines are supported")
+        if len(regions) > MAX_REGIONS:
+            raise ValueError(f"at most {MAX_REGIONS} regions are supported")
+        check_setup(lines, regions)
         if not 0 <= dead_band <= 0.1:
             raise ValueError("the dead band must be between 0 and 0.1")
         self.lines = tuple(lines)
+        self.regions = tuple(regions)
+        self._confirmed = 0
         self._band = dead_band
         self._tracks: OrderedDict[int, _Track] = OrderedDict()  # least recently seen first
         self._last_ms = -math.inf
@@ -121,7 +141,10 @@ class LineCounter:
                 state.counted = True
                 vehicle_class, share = _elect(track.votes)
                 direction = Direction.FORWARD if state.sign > 0 else Direction.REVERSE
-                crossings.append(Crossing(index, direction, vehicle_class, share))
+                self._confirmed += 1
+                crossings.append(
+                    Crossing(self._confirmed, now, index, direction, vehicle_class, share)
+                )
         track.seen_ms, track.ground = now, seen.ground
         return crossings
 
@@ -132,12 +155,13 @@ class LineCounter:
         sign = (distance > 0) - (distance < 0)
         if state.side and sign and sign != state.sign:
             state.sign = sign
-            state.through_segment = meets_segment(line, before, now, aspect)
+            place = crossing_point(line, before, now, aspect)
+            state.valid_place = place is not None and in_regions(self.regions, place)
         if abs(distance) <= self._band:
             return False  # too close to call
-        if state.side and sign != state.side and state.through_segment:
+        if state.side and sign != state.side and state.valid_place:
             return True
-        # First clear sighting, no change, or it went round the end of the line.
+        # First clear sighting, no change, or it passed outside the line or the regions.
         state.side = state.sign = sign
         return False
 

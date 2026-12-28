@@ -1,9 +1,10 @@
-"""Download the test photos listed in backend/tests/samples.json and verify their SHA-256.
+"""Download the listed test photos, or with --clips the road clips, and verify their SHA-256.
 
-They go to data/samples, which Git ignores. All are CC0 or public domain; the list has each
-source, author and licence. Wikimedia limits request rates, so this pauses between files.
+They go to data/, which Git ignores. backend/tests/samples.json and ml/evaluation/clips.json
+record each source, author and licence. Wikimedia limits request rates, so this pauses in between.
 """
 
+import argparse
 import hashlib
 import json
 import time
@@ -12,8 +13,8 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "backend" / "tests" / "samples.json"
-TARGET = ROOT / "data" / "samples"
+PHOTOS = ROOT / "backend" / "tests" / "samples.json", ROOT / "data" / "samples"
+CLIPS = ROOT / "ml" / "evaluation" / "clips.json", ROOT / "data" / "clips"
 ATTEMPTS = 6
 
 
@@ -32,9 +33,12 @@ def download(url: str) -> bytes:
 
 
 def main() -> None:
-    TARGET.mkdir(parents=True, exist_ok=True)
-    for sample in json.loads(MANIFEST.read_text(encoding="utf-8"))["samples"]:
-        path = TARGET / f"{sample['name']}.jpg"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--clips", action="store_true", help="road clips, 129 MB")
+    manifest, target = CLIPS if parser.parse_args().clips else PHOTOS
+    target.mkdir(parents=True, exist_ok=True)
+    for sample in json.loads(manifest.read_text(encoding="utf-8"))["samples"]:
+        path = target / sample.get("file", f"{sample.get('name')}.jpg")
         if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == sample["sha256"]:
             print(f"Already verified: {path.name}")
             continue

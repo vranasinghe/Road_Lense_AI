@@ -2,6 +2,7 @@
 
 import asyncio
 import time
+from typing import Literal
 
 import structlog
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
@@ -46,7 +47,7 @@ from app.services.registry import (
 router = APIRouter()
 log = structlog.get_logger()
 
-MAX_TEXT = 4096
+MAX_TEXT = 8192
 SEND_TIMEOUT_S = 10
 MAX_CONSECUTIVE_FAILURES = 5
 
@@ -139,14 +140,16 @@ class LiveConnection:
         session = self._session
         try:
             message = parse_control(text)
-        except InvalidLinesError as error:
-            await self.send(ConfigErrorMessage(session_id=session.id, detail=str(error)))
+        except InvalidSetupError as error:
+            await self.send(
+                ConfigErrorMessage(session_id=session.id, code=error.code, detail=str(error))
+            )
             return False
         if isinstance(message, StopMessage):
             session.dropped_frames += message.dropped_frames
             return True
         if isinstance(message, ConfigureMessage):
-            session.start_counting([line.to_line() for line in message.lines])
+            session.start_counting(message.to_setup())
         else:
             session.start_counting()
         await self.send(CountingMessage(session_id=session.id, counting=CountingState.of(session)))
@@ -205,6 +208,7 @@ class LiveConnection:
                         vehicle_class=vehicle.detection.vehicle_class,
                         confidence=round(vehicle.detection.confidence, 4),
                         box=box,
+                        in_region=vehicle.track_id in session.inside,
                     )
                 )
         await self.send(
@@ -214,6 +218,8 @@ class LiveConnection:
                 captured_ms=packet.captured_ms,
                 inference_ms=round(result.inference_ms, 2),
                 processing_ms=round((time.perf_counter() - received) * 1e3, 2),
+                visible=session.visible,
+                in_region=len(session.inside),
                 vehicles=vehicles,
                 duration_ms=round(session.duration_ms),
                 counting=CountingUpdate.of(session, crossings),
@@ -226,8 +232,12 @@ class LiveConnection:
         )
 
 
-class InvalidLinesError(Exception):
-    """A readable "configure" message with unusable lines. The connection stays open."""
+class InvalidSetupError(Exception):
+    """A readable "configure" message with an unusable setup. The connection stays open."""
+
+    def __init__(self, detail: str, code: Literal["invalid_lines", "invalid_regions"]) -> None:
+        super().__init__(detail)
+        self.code = code
 
 
 def parse_control(text: str) -> StopMessage | ConfigureMessage | ResetMessage:
@@ -238,9 +248,12 @@ def parse_control(text: str) -> StopMessage | ConfigureMessage | ResetMessage:
     except ValidationError as error:
         problems = error.errors(include_url=False, include_context=False, include_input=False)
         location = problems[0]["loc"]
-        if location[:2] == ("configure", "lines"):
-            field = ".".join(str(part) for part in location[1:])
-            raise InvalidLinesError(f"{field}: {problems[0]['msg']}") from error
+        if location[:2] in (("configure",), ("configure", "lines"), ("configure", "regions")):
+            field = ".".join(str(part) for part in location[1:]) or "lines"
+            raise InvalidSetupError(
+                f"{field}: {problems[0]['msg']}",
+                "invalid_regions" if field.startswith("regions") else "invalid_lines",
+            ) from error
         raise ProtocolError(4400, "unknown message") from error
 
 

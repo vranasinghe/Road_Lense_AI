@@ -124,7 +124,7 @@ function ArrowLabel({
   );
 }
 
-const KEYS: Record<string, [number, number]> = {
+export const KEYS: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
   ArrowUp: [0, -1],

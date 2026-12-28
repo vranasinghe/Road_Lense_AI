@@ -1,5 +1,5 @@
 import { ProblemError } from "./problems";
-import type { CountingLine, VehicleClass } from "./protocol";
+import type { Setup, VehicleClass } from "./protocol";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(
   /\/$/,
@@ -42,13 +42,13 @@ async function newToken(): Promise<string> {
 /** Create a session, replacing the stored workspace if the server no longer knows it. */
 export async function createSession(
   imageSize: number,
-  lines: CountingLine[],
+  setup: Setup,
 ): Promise<{ id: string; token: string }> {
   const create = (token: string) =>
     request("/api/v1/sessions", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ image_size: imageSize, lines }),
+      body: JSON.stringify({ image_size: imageSize, ...setup }),
     });
   let token = localStorage.getItem(TOKEN_KEY) ?? (await newToken());
   let response = await create(token);

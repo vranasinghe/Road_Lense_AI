@@ -20,7 +20,7 @@ erDiagram
     text source
     text status
     text end_reason
-    jsonb region
+    jsonb regions
     text model_name
     text model_sha256
     text app_version

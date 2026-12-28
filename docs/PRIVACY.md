@@ -11,7 +11,7 @@ footage can contain faces and number plates, so rules on filming depend on the c
 | Image sent to `/detections` | Detection, for development | Server memory | When the result is sent (**built and tested**) |
 | Uploaded video | Analysis | Temporary private file | Within 1 minute of finishing; 1 hour at most |
 | Boxes and temporary IDs | Drawing and counting | Memory | When the session ends |
-| Minute totals and settings | History and export | Server memory now; PostgreSQL from Phase 04 | On request, on a server restart, or after 30 days |
+| Minute totals and settings | History and export | Server memory now; PostgreSQL from Phase 05 | On request, on a server restart, or after 30 days |
 | Workspace token | Access | Browser; only its hash on the server | With the workspace |
 | IP address | Rate limiting | Memory; the host may keep its own logs | Not written to application logs |
 
@@ -24,7 +24,7 @@ footage can contain faces and number plates, so rules on filming depend on the c
 3. Microphone access is never requested (**built and tested**).
 4. No face, number plate or identity recognition. Track IDs are temporary and never stored. The counter forgets an ID
    10 s after the vehicle was last seen, and all of them when the session ends. Crossing events and totals
-   contain no ID (**built and tested**).
+   contain no ID (**built and tested**). An event's number says only its place in the count.
 5. Location is never requested. Session names are free text, so the form asks users not to enter
    personal details.
 6. Footage is not used for training. Collecting evaluation data is a separate, deliberate process.
@@ -35,6 +35,9 @@ footage can contain faces and number plates, so rules on filming depend on the c
 Use footage we recorded lawfully or whose licence allows this use. Keep it out of Git, limit access,
 blur faces and plates in anything published, and record its source in
 [LICENSING.md](LICENSING.md).
+
+Five public clips are used so far. They show number plates and some faces, so they stay in the Git-ignored `data/`
+folder. Only times, directions and vehicle types taken from them are committed.
 
 ## Gaps to close before public release
 

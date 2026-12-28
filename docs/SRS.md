@@ -68,7 +68,7 @@ unless the last column says otherwise.
 | FR-CNT-02 | M | Count crossings by direction | Scripted paths in both directions give exact counts, with user-visible direction names | See [matrix](TRACEABILITY.md) |
 | FR-CNT-03 | M | Prevent double counting | A track is counted at most once per line, including when it jitters on or reverses over the line | See [matrix](TRACEABILITY.md) |
 | FR-CNT-04 | M | Ignore paths that miss the line | A path crossing the line's extension but not the drawn segment gives no count | See [matrix](TRACEABILITY.md) |
-| FR-ROI-01 | M | Optionally limit analysis to a polygon of 3 to 12 points | Vehicles whose ground point is outside are not counted or measured; a self-crossing polygon is rejected | Not started; not in the Phase 02 instructions |
+| FR-ROI-01 | M | Optionally limit measurement to 1 to 4 polygons of 3 to 12 points | Vehicles whose ground point is outside are not counted or measured; a self-crossing polygon is rejected | See [matrix](TRACEABILITY.md) |
 
 ### Metrics, history and export
 

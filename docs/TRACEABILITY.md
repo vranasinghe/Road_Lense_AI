@@ -1,6 +1,6 @@
 # Requirement traceability
 
-State after Phase 02. **Met** means the full SRS criterion has evidence. **Partial** names what is missing.
+State after Phase 04. **Met** means the full SRS criterion has evidence. **Partial** names what is missing.
 Requirements for later phases are listed at the end.
 
 All browser evidence uses real inference with a **synthetic camera** in desktop Chrome.
@@ -16,12 +16,12 @@ All browser evidence uses real inference with a **synthetic camera** in desktop 
 | FR-DET-03 | Met | `live-monitor.tsx`, `lib/protocol.ts` | `live.spec`, `lib.test`. The setting is never sent to the server, which counts | |
 | FR-TRK-01 | Met | `tracking/tracker.py` | `test_tracker.py` | |
 | FR-TRK-02 | Met | `services/registry.py`, `processor.py` | `test_two_sessions_have_separate_ids`, `test_sessions_have_separate_lines_and_totals`, `live.spec` two visitors | |
-| FR-TRK-03 | Partial | `tracking/tracker.py` | `test_new_tracker_starts_again_at_one`; nothing is stored | Recheck with the database and CSV (Phase 04) |
+| FR-TRK-03 | Partial | `tracking/tracker.py` | `test_new_tracker_starts_again_at_one`; nothing is stored | Recheck with the database and CSV (Phase 05) |
 | FR-CNT-01 | Met in desktop Chrome | `line-overlay.tsx`, `line-controls.tsx` | `counting.spec`: mouse, touch emulation, keyboard; `counting.test` | A real touch screen |
 | FR-CNT-02 | Met | `analytics/counting/`, `api/stream.py` | `test_counting.py`, `test_live_counting.py`, `counting.spec` | |
-| FR-CNT-03 | Met | `analytics/counting/counter.py` | `test_one_track_counts_once_per_line_even_if_it_returns`, `test_jitter_on_the_line_counts_once` | A vehicle that gets a new ID can count again or be missed; see [COUNTING.md](COUNTING.md) |
+| FR-CNT-03 | Met | `analytics/counting/counter.py` | `test_one_track_counts_once_per_line_even_if_it_returns`, `test_jitter_on_the_line_counts_once` | A vehicle that gets a new ID can count again or be missed, as seen in a real clip; see [COUNTING.md](COUNTING.md) |
 | FR-CNT-04 | Met | `analytics/counting/geometry.py` | `test_path_meets_only_the_drawn_segment`, `test_passing_beyond_the_end_is_not_a_crossing` | |
-| FR-ROI-01 | Deferred | | | Not in the Phase 02 instructions |
+| FR-ROI-01 | Met in desktop Chrome | `analytics/counting/geometry.py`, `region-overlay.tsx`, `region-controls.tsx` | `test_geometry.py`, `test_counting.py`, `test_live_counting.py`, `region.spec`, `counting.test` | A real touch screen |
 | FR-MET-01 | Met | `live-monitor.tsx`, `traffic-counts.tsx` | `live.spec`, `counting.spec`; the screen updates twice a second and on every crossing | |
 | FR-MET-02 | Met | `analytics/traffic.py`, `live-monitor.tsx` | `test_flow_needs_a_minute_and_states_its_window` | |
 | FR-MET-03 | Met | `live-monitor.tsx`, `lib/stats.ts` | `frame-source.test`, `lib.test`, `live.spec` and `counting.spec` slow warnings | |
@@ -34,9 +34,9 @@ All browser evidence uses real inference with a **synthetic camera** in desktop 
 | NFR-PER-02 | Met | | 103 ms at the 95th percentile, CPU, 640 | |
 | NFR-PER-03 | Met | `api/stream.py`, `lib/live-client.ts` | Median round trip 48.3 ms in the first minute and 48.0 in the tenth; `test_stream.py` | |
 | NFR-REL-01 | Met | `registry.py` | 20 dropped connections: no trackers left, memory grew 1.6% | |
-| NFR-SEC-01 | Met for live frames | `services/frames.py` | `test_frames.py`, `test_stream.py`, `test_server.py` | Video upload limits (Phase 05) |
+| NFR-SEC-01 | Met for live frames | `services/frames.py` | `test_frames.py`, `test_stream.py`, `test_server.py` | Video upload limits (Phase 06) |
 | NFR-SEC-02 | Partial | `.github/workflows/` | Audits pass locally | CI has never run |
-| NFR-PRI-01 | Met for live frames | | `test_frames_and_tokens_are_never_logged_or_written`, `test_server.py` | Uploads (Phase 05) |
+| NFR-PRI-01 | Met for live frames | | `test_frames_and_tokens_are_never_logged_or_written`, `test_server.py` | Uploads (Phase 06) |
 | NFR-ACC-01 | Partial | `live-monitor.tsx` | axe finds nothing in light and dark | Manual keyboard and screen-reader pass |
 | NFR-RSP-01 | Met for this screen | `live-monitor.tsx` | `alignment.spec` from 360 px, no sideways scrolling | |
 | NFR-CMP-01 | Partial | | Runs on CPU | Linux and CI |
