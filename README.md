@@ -69,12 +69,13 @@ A phone needs HTTPS, and saved history needs a database; the [development guide]
 ## How it works
 
 ```mermaid
-flowchart LR
-  B[Browser] -->|frames, newest first| W[Caddy: pages and HTTPS]
-  W --> S[FastAPI server]
-  S --> D[YOLO26n detector] --> T[ByteTrack] --> C[Lines and regions] --> A[Traffic conditions]
-  A -->|counts, never pictures| P[(PostgreSQL)]
-  S -->|boxes and counts| B
+flowchart TB
+  B["Browser: camera, boxes, charts"] <-->|"frames up, boxes and counts down"| W["Caddy: pages and HTTPS"]
+  W <--> S["FastAPI server"]
+  S --> D["YOLO26n finds vehicles"]
+  D --> T["ByteTrack follows them"]
+  T --> C["Lines and regions count them"]
+  S -->|"counts, never pictures"| P[("PostgreSQL")]
 ```
 
 One frame is under way at a time, so a slow server gives fewer frames rather than late ones. [ARCHITECTURE.md](docs/ARCHITECTURE.md) has the details, and
