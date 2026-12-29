@@ -35,14 +35,16 @@ New runtime dependency: `prometheus-client` (Apache-2.0). `opencv-python-headles
 
 ## Files created and modified
 
-**Created:** `.dockerignore`, `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`, `.trivyignore.yaml`, `CHANGELOG.md`, `backend/Dockerfile`, `backend/app/api/guard.py`, `backend/app/api/problem.py`, `backend/app/core/metrics.py`, `backend/app/core/production.py`, `backend/app/core/resources.py`, `backend/tests/test_guard.py`, `backend/tests/test_production.py`, `docker-compose.production.yml`, `docker-compose.yml`, `docs/BENCHMARKS.md`, `docs/CONFIGURATION.md`, `docs/DEPLOYMENT.md`, `docs/HOSTING.md`, `docs/RELEASE_CHECKLIST.md`, `docs/adr/0015-containers-and-static-frontend.md`, `docs/adr/0016-fair-use-without-accounts.md`, `docs/evidence/phase-09-container-cpu.json`, `docs/evidence/phase-09-deploy.json`, `docs/evidence/phase-09-images.json`, `docs/evidence/phase-09-soak-cpu.json`, `docs/evidence/phase-09-stack.json`, `docs/phases/PHASE-09-REPORT.md`, `docs/security/AUDIT.md`, `docs/security/VULNERABILITIES.md`, `frontend/Dockerfile`, `frontend/e2e/about.spec.ts`, `frontend/e2e/browsers.spec.ts`, `frontend/public/demo/road.webm`, `frontend/scripts/csp.mjs`, `frontend/scripts/notices.mjs`, `frontend/src/app/about/page.tsx`, `frontend/src/components/about.tsx`, `frontend/src/components/app-footer.tsx`, `frontend/tests/about.test.tsx`, `infrastructure/Caddyfile`, `infrastructure/caddy/go.mod`, `infrastructure/caddy/go.sum`, `infrastructure/caddy/main.go`, `infrastructure/deploy.sh`, `infrastructure/postgres/10-roadlens.sh`, `infrastructure/postgres/backup.sh`, `infrastructure/postgres/restore.sh`, `infrastructure/postgres/secrets.sh`, `infrastructure/production.env.example`, `scripts/benchmark_container.py`, `scripts/check_docs.py`, `scripts/check_licences.py`, `scripts/check_stack.py`, `scripts/release_manifest.py`
+**Created (55):** `.dockerignore`, `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`, `.trivyignore.yaml`, `CHANGELOG.md`, `backend/Dockerfile`, `backend/app/api/guard.py`, `backend/app/api/problem.py`, `backend/app/core/metrics.py`, `backend/app/core/production.py`, `backend/app/core/resources.py`, `backend/tests/test_guard.py`, `backend/tests/test_production.py`, `docker-compose.production.yml`, `docker-compose.yml`, `docs/BENCHMARKS.md`, `docs/CONFIGURATION.md`, `docs/DEPLOYMENT.md`, `docs/HOSTING.md`, `docs/RELEASE_CHECKLIST.md`, `docs/adr/0015-containers-and-static-frontend.md`, `docs/adr/0016-fair-use-without-accounts.md`, `docs/evidence/phase-09-container-cpu.json`, `docs/evidence/phase-09-deploy.json`, `docs/evidence/phase-09-images.json`, `docs/evidence/phase-09-soak-cpu.json`, `docs/evidence/phase-09-stack.json`, `docs/phases/PHASE-09-REPORT.md`, `docs/security/AUDIT.md`, `docs/security/VULNERABILITIES.md`, `frontend/Dockerfile`, `frontend/e2e/about.spec.ts`, `frontend/e2e/browsers.spec.ts`, `frontend/public/demo/road.webm`, `frontend/scripts/csp.mjs`, `frontend/scripts/notices.mjs`, `frontend/src/app/about/page.tsx`, `frontend/src/components/about.tsx`, `frontend/src/components/app-footer.tsx`, `frontend/tests/about.test.tsx`, `infrastructure/Caddyfile`, `infrastructure/caddy/go.mod`, `infrastructure/caddy/go.sum`, `infrastructure/caddy/main.go`, `infrastructure/deploy.sh`, `infrastructure/postgres/10-roadlens.sh`, `infrastructure/postgres/backup.sh`, `infrastructure/postgres/restore.sh`, `infrastructure/postgres/secrets.sh`, `infrastructure/production.env.example`, `scripts/benchmark_container.py`, `scripts/check_docs.py`, `scripts/check_licences.py`, `scripts/check_stack.py`, `scripts/release_manifest.py`
 
-**Changed:** `.env.example`, `.gitattributes`, `.github/workflows/backend.yml`, `.github/workflows/frontend.yml`, `.gitignore`, `README.md`, `backend/app/__init__.py`, `backend/app/__main__.py`, `backend/app/api/app.py`, `backend/app/api/errors.py`, `backend/app/api/http.py`, `backend/app/api/stream.py`, `backend/app/api/videos.py`, `backend/app/core/config.py`, `backend/app/core/logging.py`, `backend/app/services/processor.py`, `backend/app/services/registry.py`, `backend/app/services/videos.py`, `backend/app/vision/detector.py`, `backend/app/vision/video_decoder.py`, `backend/migrations/env.py`, `backend/pyproject.toml`, `backend/tests/conftest.py`, `backend/uv.lock`, `docs/API_CONTRACT.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md`, `docs/LICENSING.md`, `docs/PRIVACY.md`, `docs/ROADMAP.md`, `docs/SRS.md`, `docs/THREAT_MODEL.md`, `docs/TRACEABILITY.md`, `frontend/e2e/global-setup.ts`, `frontend/next.config.ts`, `frontend/package-lock.json`, `frontend/package.json`, `frontend/playwright.config.ts`, `frontend/src/app/layout.tsx`, `frontend/src/components/app-header.tsx`, `frontend/src/components/video/video-analysis.tsx`, `frontend/src/hooks/use-video-analysis.ts`, `frontend/src/lib/api.ts`, `frontend/src/lib/live-client.ts`, `frontend/src/lib/problems.ts`, `frontend/tests/live-client.test.ts`, `ml/training/train.py`, `scripts/benchmark.py`, `scripts/benchmark_images.py`, `scripts/benchmark_live.py`, `scripts/make_e2e_camera.py`
+**Changed (55):** `.env.example`, `.gitattributes`, `.gitignore`, `README.md`, `backend/app/__init__.py`, `backend/app/__main__.py`, `backend/app/api/app.py`, `backend/app/api/errors.py`, `backend/app/api/http.py`, `backend/app/api/stream.py`, `backend/app/api/videos.py`, `backend/app/core/config.py`, `backend/app/core/logging.py`, `backend/app/services/processor.py`, `backend/app/services/registry.py`, `backend/app/services/videos.py`, `backend/app/vision/detector.py`, `backend/app/vision/video_decoder.py`, `backend/migrations/env.py`, `backend/pyproject.toml`, `backend/tests/conftest.py`, `backend/tests/test_history_api.py`, `backend/tests/test_server.py`, `backend/uv.lock`, `docs/API_CONTRACT.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md`, `docs/LICENSING.md`, `docs/PRIVACY.md`, `docs/ROADMAP.md`, `docs/SRS.md`, `docs/THREAT_MODEL.md`, `docs/TRACEABILITY.md`, `frontend/e2e/global-setup.ts`, `frontend/next.config.ts`, `frontend/package-lock.json`, `frontend/package.json`, `frontend/playwright.config.ts`, `frontend/src/app/layout.tsx`, `frontend/src/components/app-header.tsx`, `frontend/src/components/video/video-analysis.tsx`, `frontend/src/hooks/use-video-analysis.ts`, `frontend/src/lib/api.ts`, `frontend/src/lib/live-client.ts`, `frontend/src/lib/problems.ts`, `frontend/tests/live-client.test.ts`, `ml/datasets/prepare.py`, `ml/datasets/scenes.py`, `ml/evaluation/evaluate_congestion.py`, `ml/evaluation/simulate_counting.py`, `ml/training/train.py`, `scripts/benchmark.py`, `scripts/benchmark_images.py`, `scripts/benchmark_live.py`, `scripts/make_e2e_camera.py`
+
+**Removed (2, replaced by `ci.yml`):** `.github/workflows/backend.yml`, `.github/workflows/frontend.yml`
 
 ## Commands executed
 
 `docker compose build`, `up`, `run backup`, `run restore`; `scripts/check_stack.py`; `scripts/benchmark_container.py`; `infrastructure/deploy.sh`; `pytest`, `ruff`, `mypy`, `npm test`, `npm run e2e`, `tsc`, `eslint`; `pip-audit`, `npm audit`,
-`trivy`, `gitleaks`, `actionlint`; `scripts/check_licences.py`, `check_docs.py`.
+`trivy`, `gitleaks`, `actionlint`; `scripts/check_licences.py`, `check_docs.py`, `release_manifest.py`; `git push` to the public repository, after the secret scan and with the owner's permission.
 
 Downloaded: base images for Python, Node.js, Go, Caddy, Alpine and PostgreSQL; the images of Trivy, gitleaks, actionlint and Playwright (removed again); Trivy's database; Playwright's Firefox and WebKit.
 
@@ -66,6 +68,16 @@ Failures on the way, all looked into:
 - **One full backend run had 3 failures** while the containers and all other checks ran at once. Windows had run out of memory: one test said so, the other two passed when repeated alone. The next full run, with the containers stopped, passed completely.
 - Firefox and WebKit failed on Windows (12 of 16). Windows refused to start Playwright's Firefox, and its WebKit for Windows has no camera support. On Linux all 16 pass.
 - The first container checks found that backups could not be written. Fixed.
+- **The first three runs on GitHub failed** and found six things that this computer had hidden:
+
+| Failed job | Cause | Kind |
+|---|---|---|
+| Backend tests | Preparing a dataset hung on Linux, because its worker processes were copies of a process with threads. Shown on Linux: old code hangs, new code takes 8 s | **Real defect**, in a tool, not in the website |
+| Types | A new clone lacks the types that Next.js generates | **Real defect** for anyone who clones the project |
+| Containers | The check sent more than 30 frames a second, and the server rightly refused one | Check |
+| Chromium, 2 of 66 | Playwright's reduced "headless shell" does not show the camera problems. CI now uses full Chromium | Check |
+| Backend, 1 of 818 | The server refused a too large message before the test had finished sending it | Check |
+| Backend, 1 of 818, now and then | pytest loses output that is written while the test reads it, and the test waited for a line that is written once. Loss shown on its own; the new test passed 60 times in a row | Check |
 
 ## Performance measurements
 
@@ -90,7 +102,7 @@ Compared with Phase 01, which had the whole laptop and got 12.5 frames each for 
 |---|---|---|
 | Existing and new tests pass | PASS | Tests above |
 | Images build, containers start and work together | PASS | [phase-09-stack.json](../evidence/phase-09-stack.json) |
-| CI is validated | BLOCKED | Not pushed yet at this commit |
+| CI is validated | PASS | All 11 jobs passed on GitHub for commit `f29481a`: [run 52481959600](https://github.com/vranasinghe/Road-Lense-AI/actions/runs/52481959600) |
 | Migrations run in containers | PASS | `migrate` finishes before the server starts, on an empty and on an existing database |
 | Backup and restore | PASS | Identical checksums for all tables; no temporary vehicle numbers |
 | Rollback of a release | PASS | [phase-09-deploy.json](../evidence/phase-09-deploy.json): update, broken update with automatic return, rollback; history kept |
@@ -109,7 +121,7 @@ Compared with Phase 01, which had the whole laptop and got 12.5 frames each for 
 | HTTPS | PARTIAL | Works on `https://localhost` with a private certificate |
 | Camera and WebSocket on the public address | BLOCKED | No address |
 | Limits, health checks, notices | PASS | `check_stack.py`, `about.spec` |
-| Source of the running version is offered | PARTIAL | Links tested on every page; the repository has nothing in it until the push |
+| Source of the running version is offered | PARTIAL | Links tested on every page, and the repository is public. Not yet opened from a deployed copy |
 | No known critical flaw | PASS | None critical. Four reachable by nobody have dated exceptions; Debian's have no fix |
 | Deployment and rollback on the server | BLOCKED | Tried only locally |
 | Real phones | UNVALIDATED | None was used |
@@ -145,7 +157,7 @@ Thirteen findings are listed in [AUDIT.md](../security/AUDIT.md). The two that o
 
 ## Completion status
 
-**Engineering: ready, except for the CI run on GitHub. Public release: not ready**, because no host is chosen and no real phone was used. **Real-world accuracy: not validated.**
+**Engineering: ready. Public release: not ready**, because no host is chosen and no real phone was used. **Real-world accuracy: not validated.**
 
 ## Recommended next phase
 

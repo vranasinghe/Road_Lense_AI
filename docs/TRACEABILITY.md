@@ -60,7 +60,7 @@ Browser evidence uses real inference with a **synthetic camera** in desktop Chro
 | NFR-PRI-01 | Met | `services/videos.py` | `test_frames_and_tokens_are_never_logged_or_written`, `test_server.py`, `test_videos.py`; no file left after each measured run | |
 | NFR-ACC-01 | Partial | `live-monitor.tsx` | axe finds nothing in light and dark | Manual keyboard and screen-reader pass |
 | NFR-RSP-01 | Met for all three screens | `live-monitor.tsx` | `alignment.spec` from 360 px, no sideways scrolling | |
-| NFR-CMP-01 | Partial | `backend/Dockerfile`, `.github/workflows/ci.yml` | Linux containers: `phase-09-stack.json`; Chromium, Firefox and WebKit | A run on GitHub; see the [phase report](phases/PHASE-09-REPORT.md) |
+| NFR-CMP-01 | Met, except on phones | `backend/Dockerfile`, `.github/workflows/ci.yml` | Linux containers: `phase-09-stack.json`; Chromium, Firefox and WebKit | Real phones and Safari |
 | NFR-MNT-01 | Met | `analytics/counting/`, `analytics/` | Strict mypy, TypeScript, lint; `test_layers.py` | |
 | NFR-OBS-01 | Met | `core/metrics.py`, `core/logging.py` | `test_guard.py`, `check_stack.py` | |
 

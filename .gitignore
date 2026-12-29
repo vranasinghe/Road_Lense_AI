@@ -37,6 +37,11 @@ coverage/
 playwright-report/
 test-results/
 
+# Reports that the container checks write into the top folder
+/manifest.json
+/stack.json
+/sbom-*.json
+
 .DS_Store
 Thumbs.db
 
