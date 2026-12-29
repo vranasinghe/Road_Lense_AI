@@ -4,7 +4,10 @@ from datetime import datetime
 from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, model_validator
+from pydantic_core import PydanticCustomError
 
+from app.analytics.alerts import AlertSettings
+from app.analytics.congestion import FactorName, Level, Reason
 from app.analytics.counting.counter import MAX_LINES, MAX_REGIONS, Crossing, Direction
 from app.analytics.counting.geometry import (
     MAX_REGION_POINTS,
@@ -14,6 +17,8 @@ from app.analytics.counting.geometry import (
     Region,
     check_setup,
 )
+from app.analytics.quality import Issue
+from app.analytics.speed import MAX_DISTANCE_M, MIN_DISTANCE_M, Calibration, SpeedReason
 from app.analytics.traffic import Minute
 from app.services.processor import ProcessedFrame, normalise_box
 from app.services.registry import MAX_FPS, Session, SessionStatus, Source
@@ -84,19 +89,70 @@ class RegionModel(Request):
         return Region(tuple(Point(p.x, p.y) for p in self.points), self.name)
 
 
+class CalibrationModel(Request):
+    """Two of the lines, and the distance between them measured on the road."""
+
+    model_config = ConfigDict(from_attributes=True)
+    first: int = Field(ge=0, lt=MAX_LINES, strict=True, description="Position in lines, from 0")
+    second: int = Field(ge=0, lt=MAX_LINES, strict=True)
+    distance_m: float = Field(
+        ge=MIN_DISTANCE_M, le=MAX_DISTANCE_M, allow_inf_nan=False, strict=True
+    )
+
+    @classmethod
+    def of(cls, calibration: Calibration | None) -> Self | None:
+        return None if calibration is None else cls.model_validate(calibration)
+
+
 class SetupModel(Request):
     """What to count. Without regions, the whole picture is used."""
 
     lines: Annotated[list[LineModel], Field(max_length=MAX_LINES)]
     regions: Annotated[list[RegionModel], Field(max_length=MAX_REGIONS)] = []
+    speed: CalibrationModel | None = Field(
+        default=None, description="Without it no speed is given, in any unit"
+    )
 
     @model_validator(mode="after")
     def check(self) -> Self:
-        check_setup(*self.to_setup())
+        lines, regions = self.to_setup()
+        check_setup(lines, regions)
+        try:
+            calibration = self.to_calibration()
+            if calibration is not None:
+                calibration.check(lines)
+        except ValueError as error:
+            raise PydanticCustomError("invalid_speed", "{why}", {"why": str(error)}) from error
         return self
+
+    def to_calibration(self) -> Calibration | None:
+        s = self.speed
+        return None if s is None else Calibration(s.first, s.second, s.distance_m)
 
     def to_setup(self) -> tuple[list[Line], list[Region]]:
         return [x.to_line() for x in self.lines], [x.to_region() for x in self.regions]
+
+
+AlertLevel = Literal["light", "moderate", "heavy", "severe"]
+
+
+class AlertsModel(Request):
+    """When to raise an alert. They appear in the app only; nothing is sent anywhere."""
+
+    level: AlertLevel | None = Field(default="heavy", description="Lowest level; null turns it off")
+    confirm_s: float = Field(
+        default=30, ge=5, le=600, allow_inf_nan=False, description="How long it must last"
+    )
+
+    def to_settings(self) -> AlertSettings:
+        level = None if self.level is None else Level(self.level)
+        return AlertSettings(level, self.confirm_s * 1000)
+
+    @classmethod
+    def of(cls, settings: AlertSettings) -> Self:
+        return cls.model_validate(
+            {"level": settings.level, "confirm_s": settings.confirm_ms / 1000}
+        )
 
 
 class SessionCreate(SetupModel):
@@ -107,6 +163,7 @@ class SessionCreate(SetupModel):
         default=MAX_FPS, ge=1, le=MAX_FPS, description="Frames analysed per second"
     )
     lines: Annotated[list[LineModel], Field(max_length=MAX_LINES)] = []
+    alerts: AlertsModel = AlertsModel()
 
 
 class SessionOut(BaseModel):
@@ -239,7 +296,13 @@ class PingMessage(Request):
     sent_ms: float = Field(ge=0, le=1e12, allow_inf_nan=False)
 
 
-ControlMessage = StopMessage | ConfigureMessage | ResetMessage | PingMessage
+class AlertsMessage(AlertsModel):
+    """Changes when alerts are raised. Counts go on; an active alert ends."""
+
+    type: Literal["alerts"]
+
+
+ControlMessage = StopMessage | ConfigureMessage | ResetMessage | PingMessage | AlertsMessage
 CLIENT_MESSAGE: TypeAdapter[ControlMessage] = TypeAdapter(
     Annotated[ControlMessage, Field(discriminator="type")]
 )
@@ -266,6 +329,7 @@ class CrossingEvent(BaseModel):
 class FlowOut(BaseModel):
     value: float | None = Field(description="Crossings per hour")
     per_minute: float | None
+    by_direction: dict[Direction, float] | None = Field(description="Per hour. The two add up")
     window_ms: int = Field(description="Observed time that the rate is based on")
     reason: Literal["no_counting_line", "less_than_60_s_observed"] | None
 
@@ -300,9 +364,199 @@ class CountingOut(BaseModel):
     minutes: list[MinuteOut]
 
 
+class NowOut(BaseModel):
+    """The latest sample of the vehicles in the regions. All of it is measured in the picture."""
+
+    vehicles: int
+    measured: int = Field(description="Of those, how many have been seen long enough to judge")
+    stopped: int
+    occupancy: float = Field(
+        description="Share of the regions covered by boxes, overlaps once. Not road occupancy"
+    )
+    relative_motion: float | None = Field(
+        description="Average, in vehicle sizes per second. Not a speed"
+    )
+
+
+class DwellOut(BaseModel):
+    """Time tracked vehicles spend in the regions. A vehicle given a new ID starts again."""
+
+    current_median_ms: int | None
+    current_longest_ms: int | None
+    completed_median_ms: int | None
+    completed: int = Field(description="Finished stays behind that median, at most 200")
+
+
+class QueueOut(BaseModel):
+    """The largest group of stopped vehicles near each other. Hidden vehicles are missing."""
+
+    vehicles: int
+    extent: float = Field(description="Its length in picture heights. Not metres")
+
+
+class FactorOut(BaseModel):
+    name: FactorName
+    value: float | None = Field(description="Average over the window; null if nothing was measured")
+    scaled: float = Field(description="0 to 1, where 1 is most congested")
+    weight: float
+    points: float = Field(description="Its part of the score")
+
+
+class CongestionOut(BaseModel):
+    level: Level
+    reason: Issue | Reason | None = Field(description="Why there is no level")
+    score: float | None = Field(description="0 to 100. A sum of the factors, not a probability")
+    support: float | None = Field(
+        description="0 to 1. Few vehicles on little of the road count for less"
+    )
+    factors: list[FactorOut]
+    observed_ms: int
+    since_ms: float | None = Field(description="Capture time at which this level began")
+    validated: Literal[False] = Field(
+        default=False, description="No accuracy has been measured for this estimate"
+    )
+
+
+class SpeedOut(BaseModel):
+    average_kmh: float | None
+    reason: SpeedReason | Issue | None
+    vehicles: int = Field(description="Measured in the last five minutes")
+    rejected_timing: int = Field(description="Too fast for the frame rate to time within 10%")
+    rejected_implausible: int = Field(description="Outside 3 to 200 km/h")
+    calibration: CalibrationModel | None
+    validated: Literal[False] = Field(
+        default=False, description="No accuracy has been measured for this estimate"
+    )
+
+
+class QualityOut(BaseModel):
+    issues: list[Issue] = Field(description="Most important first")
+    fps: float | None = Field(description="Frames analysed per second, over the last 10 s")
+    failed_share: float
+    missed_share: float | None = Field(
+        description="Sightings the tracker had to bridge. It cannot show vehicles never detected"
+    )
+    camera_shift: float | None = Field(
+        description="Movement since the setup was saved, in picture heights"
+    )
+
+
+class AlertOut(BaseModel):
+    alert_id: str
+    raised_ms: float
+    began_ms: float
+    peak: Level
+    ended_ms: float | None
+    end_reason: str | None
+
+
+class AlertsOut(BaseModel):
+    settings: AlertsModel
+    confirming_since_ms: float | None
+    items: list[AlertOut] = Field(description="Oldest first, at most 20")
+
+
+class TrafficOut(BaseModel):
+    """Traffic conditions. Times are capture time, or video time for an upload."""
+
+    captured_ms: float | None
+    now: NowOut | None
+    dwell: DwellOut
+    queue: QueueOut
+    congestion: CongestionOut
+    speed: SpeedOut
+    quality: QualityOut
+    alerts: AlertsOut
+
+    @classmethod
+    def of(cls, session: Session) -> Self:
+        traffic = session.traffic
+        features, quality = traffic.features, traffic.quality
+        latest, dwell, queue = features.latest, features.dwell, features.queue
+        found, speed, alerts = traffic.congestion.current, traffic.speed.current, traffic.alerts
+        calibration = traffic.speed.calibration
+        return cls(
+            captured_ms=traffic.captured_ms,
+            now=None
+            if latest is None
+            else NowOut(
+                vehicles=latest.vehicles,
+                measured=latest.measured,
+                stopped=latest.stopped,
+                occupancy=round(latest.covered, 4),
+                relative_motion=(
+                    round(latest.motion_sum / latest.measured, 3) if latest.measured else None
+                ),
+            ),
+            dwell=DwellOut(
+                current_median_ms=_rounded(dwell.current_median_ms),
+                current_longest_ms=_rounded(dwell.current_longest_ms),
+                completed_median_ms=_rounded(dwell.completed_median_ms),
+                completed=dwell.completed,
+            ),
+            queue=QueueOut(vehicles=queue.vehicles, extent=round(queue.extent, 3)),
+            congestion=CongestionOut(
+                level=found.level,
+                reason=found.reason,
+                score=_rounded(found.score, 1),
+                support=_rounded(found.support, 3),
+                factors=[
+                    FactorOut(
+                        name=f.name,
+                        value=_rounded(f.value, 4),
+                        scaled=round(f.scaled, 3),
+                        weight=f.weight,
+                        points=round(f.points, 1),
+                    )
+                    for f in found.factors
+                ],
+                observed_ms=round(found.observed_ms),
+                since_ms=found.since_ms,
+            ),
+            speed=SpeedOut(
+                average_kmh=_rounded(speed.average_kmh, 1),
+                reason=speed.reason,
+                vehicles=speed.vehicles,
+                rejected_timing=speed.rejected_timing,
+                rejected_implausible=speed.rejected_implausible,
+                calibration=CalibrationModel.of(calibration),
+            ),
+            quality=QualityOut(
+                issues=traffic.issues,
+                fps=_rounded(quality.fps, 1),
+                failed_share=round(quality.failed_share, 3),
+                missed_share=_rounded(quality.missed_share, 3),
+                camera_shift=_rounded(quality.camera_shift, 3),
+            ),
+            alerts=AlertsOut(
+                settings=AlertsModel.of(alerts.settings),
+                confirming_since_ms=alerts.confirming_since,
+                items=[
+                    AlertOut(
+                        alert_id=f"{session.id}:{session.revision}:{a.number}",
+                        raised_ms=a.raised_ms,
+                        began_ms=a.began_ms,
+                        peak=a.peak,
+                        ended_ms=a.ended_ms,
+                        end_reason=a.end_reason,
+                    )
+                    for a in alerts.alerts
+                ],
+            ),
+        )
+
+
+def _rounded(value: float | None, digits: int = 0) -> Any:
+    if value is None:
+        return None
+    return round(value, digits) if digits else round(value)
+
+
 class CountingState(CountingOut):
     lines: list[LineModel]
     regions: list[RegionModel]
+    speed: CalibrationModel | None
+    traffic: TrafficOut
 
     @classmethod
     def of(cls, session: Session) -> Self:
@@ -310,6 +564,8 @@ class CountingState(CountingOut):
             **counting_fields(session),
             lines=[LineModel.model_validate(line) for line in session.lines],
             regions=[RegionModel.model_validate(region) for region in session.regions],
+            speed=CalibrationModel.of(session.calibration),
+            traffic=TrafficOut.of(session),
         )
 
 
@@ -317,9 +573,10 @@ class CountingUpdate(CountingOut):
     """Sent with each result: only the latest two minutes, and this frame's crossings."""
 
     events: list[CrossingEvent]
+    traffic: TrafficOut | None = Field(description="Twice a second, otherwise null: no change")
 
     @classmethod
-    def of(cls, session: Session, crossings: list[Crossing]) -> Self:
+    def of(cls, session: Session, crossings: list[Crossing], sampled: bool = True) -> Self:
         events = [
             CrossingEvent(
                 event_id=f"{session.id}:{session.revision}:{c.number}",
@@ -331,7 +588,11 @@ class CountingUpdate(CountingOut):
             )
             for c in crossings
         ]
-        return cls(**counting_fields(session, last=2), events=events)
+        return cls(
+            **counting_fields(session, last=2),
+            events=events,
+            traffic=TrafficOut.of(session) if sampled else None,
+        )
 
 
 def crossing_counts(counts: dict[tuple[int, Direction, VehicleClass], int]) -> list[CrossingCount]:
@@ -350,6 +611,9 @@ def flow_out(session: Session) -> FlowOut:
     return FlowOut(
         value=None if per_hour is None else round(per_hour, 1),
         per_minute=None if per_hour is None else round(per_hour / 60, 2),
+        by_direction=None
+        if per_hour is None
+        else {d: round(flow.per_hour_in(d) or 0.0, 1) for d in Direction},
         window_ms=round(flow.window_ms),
         reason=reason,
     )
@@ -406,9 +670,7 @@ class MinuteDetail(BaseModel):
     crossings: list[CrossingCount]
 
 
-class Unavailable(BaseModel):
-    value: None = None
-    reason: str
+STALE_S = 5.0
 
 
 class CurrentOut(BaseModel):
@@ -419,7 +681,7 @@ class CurrentOut(BaseModel):
 
 
 class MetricsOut(BaseModel):
-    source: Literal["camera"] = "camera"
+    source: Source
     revision: int
     lines: list[LineModel]
     regions: list[RegionModel]
@@ -435,14 +697,21 @@ class MetricsOut(BaseModel):
     minutes: list[MinuteDetail]
     flow: FlowOut
     rate: RateOut
-    congestion: Unavailable = Unavailable(reason="not_validated")
-    speed_kmh: Unavailable = Unavailable(reason="not_calibrated")
+    traffic: TrafficOut
+    age_ms: int | None = Field(
+        description="Since the latest analysed frame, while the session runs"
+    )
+    stale: bool = Field(description="Older than 5 s, so it may no longer describe the road")
 
     @classmethod
     def of(cls, session: Session) -> Self:
-        analytics = session.analytics
+        analytics, age = session.analytics, session.age_s
         return cls(
+            source=session.source,
             revision=session.revision,
+            traffic=TrafficOut.of(session),
+            age_ms=None if age is None else round(age * 1000),
+            stale=age is not None and age > STALE_S,
             lines=[LineModel.model_validate(line) for line in session.lines],
             regions=[RegionModel.model_validate(region) for region in session.regions],
             current=CurrentOut(visible=session.visible, in_region=len(session.inside)),
@@ -557,7 +826,7 @@ class ConfigErrorMessage(BaseModel):
 
     type: Literal["config_error"] = "config_error"
     session_id: str
-    code: Literal["invalid_lines", "invalid_regions"] = "invalid_lines"
+    code: Literal["invalid_lines", "invalid_regions", "invalid_speed"] = "invalid_lines"
     detail: str
 
 

@@ -3,10 +3,13 @@
 Real-time traffic intelligence from a phone camera, laptop camera or uploaded road video:
 detect, classify, track and count vehicles, then turn the results into traffic analytics.
 
-**Status: Phase 05 (live monitoring and uploaded video).** The browser streams a camera to the server and draws tracked
+**Status: Phase 06 (traffic conditions).** The browser streams a camera to the server and draws tracked
 vehicle boxes. Draw a line across the road to count vehicles by type and direction, with live charts, and a region
 around it to ignore everything else.
 A video file can be analysed in the same way, using its own frame times.
+From the same data RoadLens estimates congestion and shows what each estimate is made of, warns about poor data, raises
+alerts in the page, and gives an average speed once you enter a distance measured on the road. **Congestion levels and
+speeds are untested estimates**: in a first check, congestion agreed with only 2 of 6 labels ([results](docs/ANALYTICS.md#evaluation)).
 There is no database or public deployment yet, so counts last only as long as the session. **Accuracy on real traffic is not established:**
 counts were compared with only five short clips so far ([results](docs/COUNTING.md#real-clips)).
 
@@ -38,7 +41,7 @@ Then open <http://localhost:3100> and press **Start camera**, or choose **Video 
 
 | Folder | Contents |
 |---|---|
-| `backend/app/` | Server: `api`, `core` (settings, logging), `services` (live sessions, uploads), `vision`, `tracking`, `analytics` (counting and totals) |
+| `backend/app/` | Server: `api`, `core` (settings, logging), `services` (live sessions, uploads), `vision`, `tracking`, `analytics` (counting, totals, congestion, speed, alerts) |
 | `frontend/` | Next.js interface |
 | `ml/evaluation/` | Counting simulation, clip labels, and scoring against them |
 | `scripts/` | Model download, benchmarks and the synthetic test camera |
@@ -53,12 +56,14 @@ Folders for the database, datasets, training and deployment are added when they 
 - [Architecture](docs/ARCHITECTURE.md) and [decision records](docs/adr/)
 - [How detection works, and why confidence is not accuracy](docs/DETECTION.md)
 - [How counting works](docs/COUNTING.md)
+- [How traffic conditions are measured, and their limits](docs/ANALYTICS.md)
 - [Data model](docs/DATA_MODEL.md) and [API contract](docs/API_CONTRACT.md)
 - [Privacy](docs/PRIVACY.md) and [threat model](docs/THREAT_MODEL.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Development guide](docs/DEVELOPMENT.md)
 - [Model and data licensing](docs/LICENSING.md)
 - [Requirement traceability](docs/TRACEABILITY.md)
+- [Phase 06 report](docs/phases/PHASE-06-REPORT.md)
 - [Phase 05 report](docs/phases/PHASE-05-REPORT.md)
 - [Phase 04 report](docs/phases/PHASE-04-REPORT.md)
 - [Phase 03 report](docs/phases/PHASE-03-REPORT.md)

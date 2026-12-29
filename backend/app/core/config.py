@@ -1,13 +1,15 @@
 """Runtime settings, read from ROADLENS_* environment variables."""
 
+import dataclasses
 import tempfile
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.analytics.congestion import CongestionSettings
 from app.vision.models import DEFAULT_CLASSES, YOLO26N
 from app.vision.types import VehicleClass
 
@@ -41,6 +43,10 @@ class Settings(BaseSettings):
     # Prevents false counts from box jitter. Not yet tuned on traffic footage.
     counting_dead_band: float = Field(default=0.01, ge=0, le=0.1)
 
+    # Weights, thresholds and timing of the congestion estimate, as JSON. docs/ANALYTICS.md
+    # explains each. The defaults are reasoned starting points, not fitted to labelled traffic.
+    congestion: CongestionSettings = CongestionSettings()
+
     # Browser origins allowed to call the API and open the live stream.
     allowed_origins: list[str] = ["http://localhost:3100", "http://127.0.0.1:3100"]
     max_live_sessions: int = Field(default=2, ge=1, le=64)
@@ -58,6 +64,16 @@ class Settings(BaseSettings):
     # Private and emptied at every start, so give each server its own. Default: the system's
     # temporary folder.
     upload_dir: Path | None = None
+
+    @field_validator("congestion", mode="before")
+    @classmethod
+    def known_names(cls, value: Any) -> Any:
+        """A misspelt name would otherwise be ignored in silence."""
+        if isinstance(value, dict):
+            unknown = value.keys() - {f.name for f in dataclasses.fields(CongestionSettings)}
+            if unknown:
+                raise ValueError(f"unknown congestion settings: {', '.join(sorted(unknown))}")
+        return value
 
     @property
     def upload_folder(self) -> Path:

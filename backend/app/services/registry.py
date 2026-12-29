@@ -12,11 +12,16 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
 
+from app.analytics.alerts import AlertSettings
+from app.analytics.congestion import CongestionSettings
 from app.analytics.counting.counter import Crossing, LineCounter, observe
 from app.analytics.counting.geometry import Line, Region, in_regions
+from app.analytics.intelligence import TrafficIntelligence
+from app.analytics.speed import Calibration
 from app.analytics.traffic import TrafficAnalytics
 from app.services.processor import ProcessedFrame
 from app.tracking.tracker import SessionTracker
+from app.vision.stability import CameraWatch
 
 MAX_WORKSPACES = 1000
 MAX_SESSIONS_PER_WORKSPACE = 100
@@ -71,6 +76,9 @@ class Session:
     dead_band: float = 0.01
     source: Source = Source.CAMERA
     max_fps: int = MAX_FPS
+    calibration: Calibration | None = None  # part of the setup, because it names two lines
+    alerts: AlertSettings = field(default_factory=AlertSettings)
+    congestion: CongestionSettings = field(default_factory=CongestionSettings)
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     status: SessionStatus = SessionStatus.CREATED
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
@@ -83,9 +91,12 @@ class Session:
     # Every total refers to one setup. Changing lines or regions, or resetting, starts again.
     revision: int = 0
     analytics: TrafficAnalytics = field(default_factory=TrafficAnalytics)
+    traffic: TrafficIntelligence = field(default_factory=TrafficIntelligence)
 
     # Live state, never exposed or stored.
     tracker: SessionTracker | None = None
+    camera: CameraWatch | None = None
+    recorded_at: float | None = None  # server clock, to notice figures that have become old
     counter: LineCounter | None = None
     first_captured_ms: float | None = None
     last_frame_id: int = -1
@@ -95,18 +106,32 @@ class Session:
     visible: int = 0  # confirmed vehicles in the latest frame
     inside: set[int] = field(default_factory=set)  # IDs of those whose ground point is in a region
 
-    def start_counting(self, setup: tuple[Sequence[Line], Sequence[Region]] | None = None) -> None:
+    def start_counting(
+        self,
+        setup: tuple[Sequence[Line], Sequence[Region]] | None = None,
+        calibration: Calibration | None = None,
+    ) -> None:
         """Begin a new counting period from zero. Without a setup, keep the current one."""
         if setup is not None:
             self.lines, self.regions = tuple(setup[0]), tuple(setup[1])
+            self.calibration = calibration
         self.revision += 1
         self.counter = LineCounter(self.lines, self.dead_band, self.regions)
         self.analytics = TrafficAnalytics()
+        self.traffic = TrafficIntelligence(
+            self.regions, self.calibration, self.congestion, self.alerts
+        )
+
+    def set_alerts(self, alerts: AlertSettings) -> None:
+        """Unlike a change of setup, this keeps all counts."""
+        self.alerts = alerts
+        self.traffic.alerts.configure(alerts)
 
     def begin(self) -> None:
         self.status = SessionStatus.RUNNING
         self.started_at = datetime.now(UTC)
         self.tracker = SessionTracker()
+        self.camera = CameraWatch()
         self.start_counting()
 
     def record(self, captured_ms: float, frame: ProcessedFrame) -> list[Crossing]:
@@ -120,12 +145,26 @@ class Session:
         self.duration_ms = max(self.duration_ms, captured_ms - self.first_captured_ms)
         if self.counter is None:
             return []
+        self.recorded_at = time.monotonic()
         seen = observe(frame.vehicles, frame.width, frame.height)
-        crossings = self.counter.update(captured_ms, seen, frame.width / frame.height)
+        aspect = frame.width / frame.height
+        crossings = self.counter.update(captured_ms, seen, aspect)
         self.visible = len(seen)
         self.inside = {v.track_id for v in seen if in_regions(self.regions, v.ground)}
         self.analytics.update(captured_ms, len(self.inside), crossings)
+        self.traffic.update(captured_ms, seen, crossings, aspect, frame.pose)
         return crossings
+
+    def record_failure(self, captured_ms: float) -> None:
+        if self.counter is not None:
+            self.traffic.failed(captured_ms)
+
+    @property
+    def age_s(self) -> float | None:
+        """Time since the latest analysed frame of a running session."""
+        if self.status is not SessionStatus.RUNNING or self.recorded_at is None:
+            return None
+        return time.monotonic() - self.recorded_at
 
 
 @dataclass(eq=False)
@@ -145,11 +184,13 @@ class SessionRegistry:
         grace_s: float,
         dead_band: float = 0.01,
         clock: Callable[[], float] = time.monotonic,
+        congestion: CongestionSettings | None = None,
     ) -> None:
         self._max_live = max_live
         self._grace_s = grace_s
         self._dead_band = dead_band
         self._clock = clock
+        self._congestion = congestion or CongestionSettings()
         self._workspaces: dict[bytes, Workspace] = {}  # keyed by token hash, oldest first
 
     # Workspaces
@@ -191,6 +232,8 @@ class SessionRegistry:
         regions: Sequence[Region] = (),
         source: Source = Source.CAMERA,
         max_fps: int = MAX_FPS,
+        calibration: Calibration | None = None,
+        alerts: AlertSettings | None = None,
     ) -> Session:
         if len(workspace.sessions) >= MAX_SESSIONS_PER_WORKSPACE:
             oldest = next(
@@ -209,6 +252,9 @@ class SessionRegistry:
             self._dead_band,
             source,
             max_fps,
+            calibration,
+            alerts or AlertSettings(),
+            self._congestion,
         )
         workspace.sessions[session.id] = session
         return session
@@ -263,7 +309,8 @@ class SessionRegistry:
             return
         session.status = status
         session.ended_at = datetime.now(UTC)
-        session.tracker = None
+        session.tracker = session.camera = None
+        session.traffic.forget_vehicles()
         session.visible, session.inside = 0, set()
         session.counter = None  # holds temporary vehicle IDs; the totals are kept
         session.disconnected_at = None

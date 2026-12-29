@@ -11,7 +11,9 @@ footage can contain faces and number plates, so rules on filming depend on the c
 | Image sent to `/detections` | Detection, for development | Server memory | When the result is sent (**built and tested**) |
 | Uploaded video | Analysis | Temporary private file under a random name; the original name is never sent | As soon as analysis finishes, fails or is cancelled; also when the server starts or stops; 1 hour at most (**built and tested**) |
 | Boxes and temporary IDs | Drawing and counting | Memory | When the session ends |
-| Minute totals and settings | History and export | Server memory now; PostgreSQL from Phase 06 | On request, on a server restart, or after 30 days |
+| Small grey copy of a frame, 240 rows | Noticing camera movement | Server memory, one or two per session | Replaced about once a minute; when the session ends (**built and tested**) |
+| Traffic conditions and alerts | Display | Server memory. They contain no vehicle ID or position | With the session |
+| Minute totals and settings | History and export | Server memory now; PostgreSQL from Phase 07 | On request, on a server restart, or after 30 days |
 | Workspace token | Access | Browser; only its hash on the server | With the workspace |
 | IP address | Rate limiting | Memory; the host may keep its own logs | Not written to application logs |
 

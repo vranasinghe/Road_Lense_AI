@@ -79,6 +79,8 @@ erDiagram
   `vehicle_ms / observed_ms`.
 - **Provenance.** Model hash, software version and settings are saved with every session, so results
   from different models are not compared by mistake.
+- **Not yet planned here:** congestion, speed and alerts from Phase 06 live in memory. Decide in Phase 07 which totals
+  to store, with their settings and the `validated` mark.
 - **Never stored:** frames, video, boxes, track IDs, IP addresses, or location.
 
 Evaluation results are versioned files, not tables. MLflow tracks experiments during development only.

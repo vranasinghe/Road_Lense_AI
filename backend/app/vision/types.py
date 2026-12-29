@@ -7,6 +7,16 @@ from enum import StrEnum
 MAX_GAP_MS = 2000.0
 
 
+# How the background has moved since a session began: a 2x3 affine transform, in picture heights.
+Transform = tuple[float, float, float, float, float, float]
+
+
+@dataclass(frozen=True, slots=True)
+class CameraPose:
+    transform: Transform
+    known: bool  # False when there was too little background to compare
+
+
 class VehicleClass(StrEnum):
     BICYCLE = "bicycle"
     CAR = "car"

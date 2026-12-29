@@ -308,7 +308,7 @@ class VideoService:
                     if session.tracker is None:  # cancelled
                         return
                     result = await processor.process_frame(
-                        frame, time_ms, session.tracker, session.image_size
+                        frame, time_ms, session.tracker, session.image_size, session.camera
                     )
                     if not job.active:
                         return

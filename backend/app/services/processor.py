@@ -11,7 +11,8 @@ from functools import partial
 from app.services.frames import FramePacket, decode_jpeg
 from app.tracking.tracker import SessionTracker
 from app.vision.interface import Detector, Frame, Inference
-from app.vision.types import TrackedVehicle, VehicleClass
+from app.vision.stability import CameraWatch
+from app.vision.types import CameraPose, TrackedVehicle, VehicleClass
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +21,7 @@ class ProcessedFrame:
     width: int
     height: int
     inference_ms: float
+    pose: CameraPose | None = None  # only on frames where the background was checked
 
 
 class FrameProcessor:
@@ -36,18 +38,27 @@ class FrameProcessor:
         self._inference = ThreadPoolExecutor(max_workers=1, thread_name_prefix="inference")
 
     async def process(
-        self, packet: FramePacket, tracker: SessionTracker, image_size: int
+        self,
+        packet: FramePacket,
+        tracker: SessionTracker,
+        image_size: int,
+        camera: CameraWatch | None = None,
     ) -> ProcessedFrame:
         self._last_live = time.monotonic()
         frame = await asyncio.to_thread(decode_jpeg, packet)
-        return await self.process_frame(frame, packet.captured_ms, tracker, image_size)
+        return await self.process_frame(frame, packet.captured_ms, tracker, image_size, camera)
 
     async def process_frame(
-        self, frame: Frame, captured_ms: float, tracker: SessionTracker, image_size: int
+        self,
+        frame: Frame,
+        captured_ms: float,
+        tracker: SessionTracker,
+        image_size: int,
+        camera: CameraWatch | None = None,
     ) -> ProcessedFrame:
         """The one path for live and uploaded video."""
         return await asyncio.get_running_loop().run_in_executor(
-            self._inference, self._infer, frame, captured_ms, tracker, image_size
+            self._inference, self._infer, frame, captured_ms, tracker, image_size, camera
         )
 
     @property
@@ -69,14 +80,22 @@ class FrameProcessor:
         )
 
     def _infer(
-        self, frame: Frame, captured_ms: float, tracker: SessionTracker, image_size: int
+        self,
+        frame: Frame,
+        captured_ms: float,
+        tracker: SessionTracker,
+        image_size: int,
+        camera: CameraWatch | None,
     ) -> ProcessedFrame:
         started = time.perf_counter()
         detections = self._detector.detect(frame, image_size)
         inference_ms = (time.perf_counter() - started) * 1e3
         height, width = frame.shape[:2]
         vehicles = tracker.update(detections, (height, width), captured_ms)
-        return ProcessedFrame(vehicles, width, height, inference_ms)
+        pose = None
+        if camera is not None:
+            pose = camera.check(frame, captured_ms, [d.box for d in detections])
+        return ProcessedFrame(vehicles, width, height, inference_ms, pose)
 
     def close(self) -> None:
         self._inference.shutdown(wait=True, cancel_futures=True)

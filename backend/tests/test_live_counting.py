@@ -120,8 +120,9 @@ def test_metrics_endpoint_matches_the_stream(api, detector, counting):
     assert metrics["totals"] == ended["counting"]["totals"]
     assert sum(row["count"] for m in metrics["minutes"] for row in m["crossings"]) == 2
     assert metrics["duration_ms"] == ended["duration_ms"]
-    assert metrics["congestion"] == {"value": None, "reason": "not_validated"}
-    assert metrics["speed_kmh"] == {"value": None, "reason": "not_calibrated"}
+    assert metrics["traffic"]["congestion"]["reason"] == "no_region"
+    assert metrics["traffic"]["speed"]["reason"] == "not_calibrated"
+    assert (metrics["age_ms"], metrics["stale"]) == (None, False)
     session = api.registry.get(api.registry.authenticate(token), session_id)
     assert (session.status, session.counter, session.tracker) == (
         SessionStatus.COMPLETED,

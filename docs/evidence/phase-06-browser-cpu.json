@@ -1,0 +1,58 @@
+{
+  "measured_at": "2026-12-29T00:46:35.509Z",
+  "input": "SYNTHETIC 1280x720 30 FPS fake camera, 1 counting lines; localhost; speed only, not accuracy",
+  "device": "cpu",
+  "results": [
+    {
+      "image_size": 320,
+      "seconds": 12,
+      "results": 273,
+      "fps": 22.8,
+      "displayed_fps_median": 24.8,
+      "camera_to_drawn_ms": {
+        "p50": 60.1,
+        "p95": 86.1,
+        "max": 113.1
+      },
+      "inference_ms": {
+        "p50": 15.66,
+        "p95": 26.09
+      },
+      "mean_frame_kb": 138
+    },
+    {
+      "image_size": 480,
+      "seconds": 12,
+      "results": 212,
+      "fps": 17.7,
+      "displayed_fps_median": 17.5,
+      "camera_to_drawn_ms": {
+        "p50": 78.4,
+        "p95": 92.1,
+        "max": 107.7
+      },
+      "inference_ms": {
+        "p50": 27.85,
+        "p95": 32.38
+      },
+      "mean_frame_kb": 137.8
+    },
+    {
+      "image_size": 640,
+      "seconds": 12,
+      "results": 173,
+      "fps": 14.4,
+      "displayed_fps_median": 14.4,
+      "camera_to_drawn_ms": {
+        "p50": 90.5,
+        "p95": 108.9,
+        "max": 114.9
+      },
+      "inference_ms": {
+        "p50": 40.54,
+        "p95": 47.64
+      },
+      "mean_frame_kb": 137.8
+    }
+  ]
+}

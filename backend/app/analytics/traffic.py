@@ -47,18 +47,25 @@ class Flow:
 
     crossings: int
     window_ms: float  # observed time only
+    forward: int = 0  # of the crossings; the rest were in reverse
 
     @property
     def per_hour(self) -> float | None:
-        if self.window_ms < MIN_FLOW_MS:
-            return None
-        return self.crossings * 3_600_000 / self.window_ms
+        return self._hourly(self.crossings)
+
+    def per_hour_in(self, direction: Direction) -> float | None:
+        forward = direction is Direction.FORWARD
+        return self._hourly(self.forward if forward else self.crossings - self.forward)
+
+    def _hourly(self, crossings: int) -> float | None:
+        return crossings * 3_600_000 / self.window_ms if self.window_ms >= MIN_FLOW_MS else None
 
 
 @dataclass(slots=True)
 class _Second:
     observed_ms: float = 0.0
     crossings: int = 0
+    forward: int = 0
 
 
 class TrafficAnalytics:
@@ -98,7 +105,9 @@ class TrafficAnalytics:
             if crossing.number <= self._last_crossing:
                 continue
             self._last_crossing = crossing.number
-            self._second(math.floor((captured_ms - self._origin) / SECOND_MS)).crossings += 1
+            second = self._second(math.floor((captured_ms - self._origin) / SECOND_MS))
+            second.crossings += 1
+            second.forward += crossing.direction is Direction.FORWARD
             key = (crossing.line, crossing.direction, crossing.vehicle_class)
             self.totals[key] += 1
             minute.crossings[key] += 1
@@ -129,7 +138,11 @@ class TrafficAnalytics:
             return Flow(0, 0.0)
         first = math.floor((self._last_ms - self._origin) / SECOND_MS) - seconds + 1
         window = [s for index, s in self._seconds.items() if index >= first]
-        return Flow(sum(s.crossings for s in window), sum(s.observed_ms for s in window))
+        return Flow(
+            sum(s.crossings for s in window),
+            sum(s.observed_ms for s in window),
+            sum(s.forward for s in window),
+        )
 
     def _observe(self, start: float, end: float) -> None:
         """Share the time between two frames among the minutes it covers."""

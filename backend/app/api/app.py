@@ -101,7 +101,10 @@ def create_app(
     app = FastAPI(title="RoadLens AI", version=__version__, lifespan=lifespan)
     app.state.settings = config
     app.state.registry = SessionRegistry(
-        config.max_live_sessions, config.reconnect_grace_s, config.counting_dead_band
+        config.max_live_sessions,
+        config.reconnect_grace_s,
+        config.counting_dead_band,
+        congestion=config.congestion,
     )
     app.state.videos = VideoService(
         app.state.registry, config.upload_folder, config.max_videos, config.video_time_limit_s

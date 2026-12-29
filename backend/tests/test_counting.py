@@ -54,9 +54,23 @@ def test_one_vehicle_in_each_direction():
     scene = Scene().drive([0.3, 0.4, 0.48, 0.52, 0.6], track_id=1)
     scene.drive([0.7, 0.6, 0.52, 0.48, 0.4], track_id=2)
     assert scene.crossings == [
-        Crossing(1, 400, 0, FORWARD, CAR, 1.0),
-        Crossing(2, 900, 0, REVERSE, CAR, 1.0),
+        Crossing(1, 400, 0, FORWARD, CAR, 1.0, pytest.approx(350), 100, 1),
+        Crossing(2, 900, 0, REVERSE, CAR, 1.0, pytest.approx(850), 100, 2),
     ]
+
+
+def test_the_crossing_time_is_estimated_between_frames():
+    """A quarter of the way from 0.49 to 0.53 is the line, whenever the count is confirmed."""
+    scene = Scene().drive([0.4, 0.49])
+    scene.frame(see(1, 0.5, 0.53), after=200)
+    assert scene.crossings[0].crossed_ms == pytest.approx(200 + 50)
+    assert scene.crossings[0].within_ms == 200
+
+
+def test_the_crossing_time_is_when_it_met_the_line_not_when_it_was_confirmed():
+    scene = Scene().drive([0.4, 0.499, 0.501, 0.502, 0.6])
+    assert scene.crossings[0].captured_ms == 500
+    assert scene.crossings[0].crossed_ms == pytest.approx(250)
 
 
 def test_swapping_the_ends_swaps_the_direction():

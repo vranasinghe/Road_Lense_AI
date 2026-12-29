@@ -3,11 +3,13 @@
 import { useRef, useState } from "react";
 import { FileVideoIcon, PlayIcon, SquareIcon, TriangleAlertIcon } from "lucide-react";
 import { AppHeader } from "@/components/app-header";
+import { TrafficConditions } from "@/components/live/conditions";
 import { LineControls, type Editing } from "@/components/live/line-controls";
 import { LineEditor, LineOverlay } from "@/components/live/line-overlay";
 import { Field, Reading, VideoCrossings } from "@/components/live/readings";
 import { RegionControls, type RegionDraft } from "@/components/live/region-controls";
 import { RegionEditor, RegionOverlay } from "@/components/live/region-overlay";
+import { SpeedControls } from "@/components/live/speed-controls";
 import { TrafficCounts } from "@/components/live/traffic-counts";
 import { VehicleOverlay } from "@/components/live/vehicle-overlay";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -16,8 +18,9 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Slider } from "@/components/ui/slider";
 import { NO_SETUP } from "@/hooks/use-live-session";
 import { useVideoAnalysis, type VideoSettings } from "@/hooks/use-video-analysis";
+import { changeLines, DEFAULT_ALERTS } from "@/lib/conditions";
 import { formatDuration } from "@/lib/counting";
-import type { Setup } from "@/lib/protocol";
+import type { AlertSettings, Setup } from "@/lib/protocol";
 import { ACCEPT, type VideoState } from "@/lib/video";
 
 export function VideoAnalysis() {
@@ -28,6 +31,7 @@ export function VideoAnalysis() {
   const [setup, setSetup] = useState<Setup>(NO_SETUP);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [region, setRegion] = useState<RegionDraft | null>(null);
+  const [alerts, setAlerts] = useState<AlertSettings>(DEFAULT_ALERTS);
   const [position, setPosition] = useState(0);
 
   const { phase, state, size, boxes } = video;
@@ -162,7 +166,7 @@ export function VideoAnalysis() {
                   <Button
                     className="h-11 w-full px-5 sm:w-auto"
                     disabled={lines.length === 0 || drawing}
-                    onClick={() => void video.analyse(settings, setup)}
+                    onClick={() => void video.analyse(settings, setup, alerts)}
                   >
                     <PlayIcon aria-hidden="true" />
                     {phase === "finished" ? "Analyse again" : "Analyse"}
@@ -222,7 +226,7 @@ export function VideoAnalysis() {
             editing={editing}
             onEdit={setEditing}
             onSave={(next) => {
-              setSetup({ lines: next, regions });
+              setSetup(changeLines(setup, next));
               setEditing(null);
             }}
             live={drawable}
@@ -236,10 +240,16 @@ export function VideoAnalysis() {
             draft={region}
             onDraft={setRegion}
             onSave={(next) => {
-              setSetup({ lines, regions: next });
+              setSetup({ ...setup, regions: next });
               setRegion(null);
             }}
             disabled={!drawable || editing !== null}
+            total={0}
+          />
+          <SpeedControls
+            setup={setup}
+            onSave={(speed) => setSetup({ ...setup, speed })}
+            disabled={!drawable || drawing}
             total={0}
           />
         </section>
@@ -265,6 +275,14 @@ export function VideoAnalysis() {
           )}
         </aside>
 
+        <TrafficConditions
+          traffic={state?.counting.traffic ?? null}
+          freshness={!state ? "none" : phase === "finished" ? "final" : "current"}
+          alerts={alerts}
+          onAlerts={setAlerts}
+          disabled={working}
+          upload
+        />
         <TrafficCounts
           counting={state?.counting ?? null}
           phase={phase === "finished" ? "ended" : "idle"}

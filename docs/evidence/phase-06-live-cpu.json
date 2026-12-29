@@ -1,0 +1,162 @@
+{
+  "measured_at": "2026-12-29T00:32:55+00:00",
+  "input": "SYNTHETIC pan, 1280x720 JPEG at 30 FPS, 4 lines; localhost; not real-world accuracy",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "logical_cpus": 32,
+    "torch": "2.16.0+cpu",
+    "ultralytics": "8.4.264",
+    "opencv-python": "5.1.0.95",
+    "numpy": "2.5.5"
+  },
+  "device": "cpu",
+  "model_load_and_warmup_ms": 3643,
+  "process_start_to_ready_ms": 5856,
+  "server_peak_rss_mb": 419,
+  "results": [
+    {
+      "image_size": 320,
+      "sessions": 1,
+      "seconds": 6.0,
+      "frames": 179,
+      "fps_per_session": [
+        29.8
+      ],
+      "fps_total": 29.8,
+      "inference_ms": {
+        "p50": 14.5,
+        "p95": 23.6
+      },
+      "server_processing_ms": {
+        "p50": 22.0,
+        "p95": 33.3
+      },
+      "round_trip_ms": {
+        "p50": 23.5,
+        "p95": 36.2
+      },
+      "server_cpu_percent_of_machine": 23.9,
+      "server_rss_mb_max": 372,
+      "unique_ids_per_session": [
+        1
+      ]
+    },
+    {
+      "image_size": 480,
+      "sessions": 1,
+      "seconds": 6.0,
+      "frames": 158,
+      "fps_per_session": [
+        26.3
+      ],
+      "fps_total": 26.3,
+      "inference_ms": {
+        "p50": 27.4,
+        "p95": 32.7
+      },
+      "server_processing_ms": {
+        "p50": 35.5,
+        "p95": 41.2
+      },
+      "round_trip_ms": {
+        "p50": 36.7,
+        "p95": 42.5
+      },
+      "server_cpu_percent_of_machine": 24.5,
+      "server_rss_mb_max": 386,
+      "unique_ids_per_session": [
+        1
+      ]
+    },
+    {
+      "image_size": 640,
+      "sessions": 1,
+      "seconds": 6.0,
+      "frames": 131,
+      "fps_per_session": [
+        21.8
+      ],
+      "fps_total": 21.8,
+      "inference_ms": {
+        "p50": 35.9,
+        "p95": 41.8
+      },
+      "server_processing_ms": {
+        "p50": 44.0,
+        "p95": 50.0
+      },
+      "round_trip_ms": {
+        "p50": 45.3,
+        "p95": 51.3
+      },
+      "server_cpu_percent_of_machine": 24.8,
+      "server_rss_mb_max": 400,
+      "unique_ids_per_session": [
+        1
+      ]
+    },
+    {
+      "image_size": 640,
+      "sessions": 2,
+      "seconds": 6.0,
+      "frames": 148,
+      "fps_per_session": [
+        12.3,
+        12.3
+      ],
+      "fps_total": 24.7,
+      "inference_ms": {
+        "p50": 38.4,
+        "p95": 46.8
+      },
+      "server_processing_ms": {
+        "p50": 78.0,
+        "p95": 93.4
+      },
+      "round_trip_ms": {
+        "p50": 79.6,
+        "p95": 94.9
+      },
+      "server_cpu_percent_of_machine": 25.0,
+      "server_rss_mb_max": 405,
+      "unique_ids_per_session": [
+        1,
+        1
+      ]
+    },
+    {
+      "image_size": 640,
+      "sessions": 4,
+      "seconds": 6.0,
+      "frames": 156,
+      "fps_per_session": [
+        6.5,
+        6.5,
+        6.5,
+        6.5
+      ],
+      "fps_total": 26.0,
+      "inference_ms": {
+        "p50": 36.8,
+        "p95": 41.1
+      },
+      "server_processing_ms": {
+        "p50": 152.9,
+        "p95": 166.9
+      },
+      "round_trip_ms": {
+        "p50": 154.4,
+        "p95": 168.5
+      },
+      "server_cpu_percent_of_machine": 25.4,
+      "server_rss_mb_max": 413,
+      "unique_ids_per_session": [
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -89,6 +89,17 @@ def test_flow_uses_the_latest_minutes_and_only_observed_time():
     assert (flow.crossings, flow.window_ms) == (4, 120_500)
 
 
+def test_flow_in_each_direction_adds_up_to_the_flow():
+    analytics = TrafficAnalytics()
+    run(analytics, 0, 120_000)
+    analytics.update(120_500, 1, [*(crossing() for _ in range(3)), crossing(Direction.REVERSE)])
+    flow = analytics.flow()
+    ways = [flow.per_hour_in(d) for d in Direction]
+    assert sorted(ways) == pytest.approx([3600 / 120.5, 3 * 3600 / 120.5])
+    assert sum(ways) == pytest.approx(flow.per_hour)
+    assert TrafficAnalytics().flow().per_hour_in(FORWARD) is None
+
+
 def test_uncertain_types_are_separate_from_the_count():
     analytics = TrafficAnalytics()
     analytics.update(0, 1, [crossing(share=0.59), crossing(share=0.6)])

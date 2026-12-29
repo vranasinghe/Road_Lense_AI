@@ -3,6 +3,7 @@ import type { ProblemCode } from "./problems";
 import {
   encodeFrame,
   parseMessage,
+  type AlertSettings,
   type CountingState,
   type ReadyMessage,
   type ResultMessage,
@@ -27,7 +28,8 @@ export interface LiveClientOptions {
   reconnectForMs?: number;
 }
 
-type Change = ({ type: "configure" } & Setup) | { type: "reset" };
+type Change =
+  ({ type: "configure" } & Setup) | { type: "reset" } | ({ type: "alerts" } & AlertSettings);
 
 /** From opening the socket to the server's "ready". */
 const READY_TIMEOUT_MS = 10_000;
@@ -93,8 +95,13 @@ export class LiveClient {
   }
 
   /** Replace all lines and regions, which starts counting from zero. */
-  configure({ lines, regions }: Setup) {
-    this.request({ type: "configure", lines, regions });
+  configure({ lines, regions, speed }: Setup) {
+    this.request({ type: "configure", lines, regions, speed });
+  }
+
+  /** Change when alerts are raised. Counting goes on. */
+  setAlerts({ level, confirm_s }: AlertSettings) {
+    this.request({ type: "alerts", level, confirm_s });
   }
 
   resetCounts() {

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { createSession } from "@/lib/api";
 import { problem, ProblemError, isProblemCode, type Problem } from "@/lib/problems";
-import type { Setup, Vehicle } from "@/lib/protocol";
+import type { AlertSettings, Setup, Vehicle } from "@/lib/protocol";
 import {
   cancelVideo,
   checkFile,
@@ -109,7 +109,7 @@ export function useVideoAnalysis(videoRef: RefObject<HTMLVideoElement | null>) {
   );
 
   const analyse = useCallback(
-    async (settings: VideoSettings, setup: Setup) => {
+    async (settings: VideoSettings, setup: Setup, alerts: AlertSettings) => {
       if (!file) return;
       await abandon();
       const id = run.current;
@@ -123,6 +123,7 @@ export function useVideoAnalysis(videoRef: RefObject<HTMLVideoElement | null>) {
         const created = await createSession(
           { source: "upload", image_size: settings.imageSize, max_fps: settings.maxFps },
           setup,
+          alerts,
         );
         if (!current()) return;
         session.current = created;

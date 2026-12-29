@@ -1,5 +1,5 @@
 import { ProblemError } from "./problems";
-import type { Setup, VehicleClass } from "./protocol";
+import type { AlertSettings, Setup, VehicleClass } from "./protocol";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(
   /\/$/,
@@ -43,12 +43,13 @@ async function newToken(): Promise<string> {
 export async function createSession(
   options: { source: "camera" | "upload"; image_size: number; max_fps: number },
   setup: Setup,
+  alerts: AlertSettings,
 ): Promise<{ id: string; token: string }> {
   const create = (token: string) =>
     request("/api/v1/sessions", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ ...options, ...setup }),
+      body: JSON.stringify({ ...options, ...setup, alerts }),
     });
   let token = localStorage.getItem(TOKEN_KEY) ?? (await newToken());
   let response = await create(token);

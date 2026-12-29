@@ -18,6 +18,7 @@ Run these from `backend/`:
 | Uploads: speed, effect on live use, and anything left behind (about 1 minute) | `uv run python ../scripts/check_uploads.py load --output ../docs/evidence/my-uploads.json` |
 | Uploaded counts against the evaluation's (needs the clips) | `uv run python ../scripts/check_uploads.py compare --output ../docs/evidence/my-comparison.json` |
 | Counts against labelled clips (about 3 minutes on the CPU) | `uv run python ../ml/evaluation/evaluate_clips.py --output ../docs/evidence/my-clips.json`. Add `--sizes 960` or `--device cuda` to vary it |
+| Congestion against labelled windows, and whether supervised models may be compared | `uv run python ../ml/evaluation/evaluate_congestion.py --output ../docs/evidence/my-congestion.json`. Add `--device cuda` on a GPU |
 | Counting under simulated faults | `uv run python ../ml/evaluation/simulate_counting.py --output ../docs/evidence/my-simulation.json` |
 
 Start the server with `python -m app`, not the `uvicorn` command: it sets message limits and keeps

@@ -43,7 +43,7 @@ class FakeSocket {
     return this.sent
       .filter((data) => typeof data === "string")
       .map((data) => JSON.parse(data as string))
-      .filter(({ type }) => type === "configure" || type === "reset");
+      .filter(({ type }) => ["configure", "reset", "alerts"].includes(type));
   }
   get frames() {
     return this.sent
@@ -204,21 +204,21 @@ describe("counting changes", () => {
   it("sends one change at a time and reports the confirmation", () => {
     last().ready();
     client.resetCounts();
-    client.configure({ lines: [], regions: [] }); // ignored: the first change is not confirmed yet
+    client.configure({ lines: [], regions: [], speed: null }); // ignored: the first change is not confirmed yet
     expect(last().changes).toEqual([{ type: "reset" }]);
     last().say({ type: "counting", counting: { revision: 2 } });
-    client.configure({ lines: [], regions: [] });
+    client.configure({ lines: [], regions: [], speed: null });
     expect(last().changes).toHaveLength(2);
     expect(events.revisions).toEqual([1, 2]);
   });
 
   it("sends a lost change again after reconnecting", async () => {
     last().ready();
-    client.configure({ lines: [], regions: [] });
+    client.configure({ lines: [], regions: [], speed: null });
     last().drop();
     await vi.advanceTimersByTimeAsync(250);
     last().ready(1, 1); // the server never saw it
-    expect(last().changes).toEqual([{ type: "configure", lines: [], regions: [] }]);
+    expect(last().changes).toEqual([{ type: "configure", lines: [], regions: [], speed: null }]);
   });
 
   it("does not repeat a change whose confirmation was lost", async () => {
@@ -231,9 +231,18 @@ describe("counting changes", () => {
     expect(events.revisions.at(-1)).toBe(2);
   });
 
+  it("sends alert settings again when the confirmation was lost", async () => {
+    last().ready();
+    client.setAlerts({ level: "moderate", confirm_s: 60 });
+    last().drop();
+    await vi.advanceTimersByTimeAsync(250);
+    last().ready(1, 1);
+    expect(last().changes).toEqual([{ type: "alerts", level: "moderate", confirm_s: 60 }]);
+  });
+
   it("keeps running after a refused change", () => {
     last().ready();
-    client.configure({ lines: [], regions: [] });
+    client.configure({ lines: [], regions: [], speed: null });
     last().say({ type: "config_error", code: "invalid_lines", detail: "" });
     expect(events.refused).toBe(1);
     client.resetCounts();

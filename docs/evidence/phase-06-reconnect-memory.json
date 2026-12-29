@@ -1,0 +1,39 @@
+{
+  "measured_at": "2026-12-29T00:47:14+00:00",
+  "input": "SYNTHETIC pan, 1280x720 JPEG at 30 FPS, 4 lines; localhost; not real-world accuracy",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "logical_cpus": 32,
+    "torch": "2.16.0+cpu",
+    "ultralytics": "8.4.264",
+    "opencv-python": "5.1.0.95",
+    "numpy": "2.5.5"
+  },
+  "device": "cpu",
+  "model_load_and_warmup_ms": 5100,
+  "process_start_to_ready_ms": 7448,
+  "server_peak_rss_mb": 394,
+  "results": [
+    {
+      "cycles": 12,
+      "frames_per_cycle": 30,
+      "rss_mb_after_first_connection": 383.2,
+      "rss_mb_after_each_cycle": [
+        383.8,
+        385.0,
+        385.6,
+        385.6,
+        386.3,
+        386.3,
+        386.3,
+        387.8,
+        387.8,
+        387.8,
+        388.6,
+        388.6
+      ],
+      "growth_percent": 1.4
+    }
+  ]
+}

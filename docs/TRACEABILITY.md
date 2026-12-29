@@ -1,6 +1,6 @@
 # Requirement traceability
 
-State after Phase 05. **Met** means the full SRS criterion has evidence. **Partial** names what is missing.
+State after Phase 06. **Met** means the full SRS criterion has evidence. **Partial** names what is missing.
 Requirements for later phases are listed at the end.
 
 Browser evidence uses real inference with a **synthetic camera** in desktop Chrome, except where a real camera is named.
@@ -19,7 +19,7 @@ Browser evidence uses real inference with a **synthetic camera** in desktop Chro
 | FR-DET-03 | Met | `live-monitor.tsx`, `lib/protocol.ts` | `live.spec`, `lib.test`. The setting is never sent to the server, which counts | |
 | FR-TRK-01 | Met | `tracking/tracker.py` | `test_tracker.py` | |
 | FR-TRK-02 | Met | `services/registry.py`, `processor.py` | `test_two_sessions_have_separate_ids`, `test_sessions_have_separate_lines_and_totals`, `live.spec` two visitors | |
-| FR-TRK-03 | Partial | `tracking/tracker.py` | `test_new_tracker_starts_again_at_one`; nothing is stored | Recheck with the database and CSV (Phase 06) |
+| FR-TRK-03 | Partial | `tracking/tracker.py` | `test_new_tracker_starts_again_at_one`; nothing is stored | Recheck with the database and CSV (Phase 07) |
 | FR-CNT-01 | Met in desktop Chrome | `line-overlay.tsx`, `line-controls.tsx` | `counting.spec`: mouse, touch emulation, keyboard; `counting.test` | A real touch screen |
 | FR-CNT-02 | Met | `analytics/counting/`, `api/stream.py` | `test_counting.py`, `test_live_counting.py`, `counting.spec` | |
 | FR-CNT-03 | Met | `analytics/counting/counter.py` | `test_one_track_counts_once_per_line_even_if_it_returns`, `test_jitter_on_the_line_counts_once` | A vehicle that gets a new ID can count again or be missed, as seen in a real clip; see [COUNTING.md](COUNTING.md) |
@@ -28,6 +28,13 @@ Browser evidence uses real inference with a **synthetic camera** in desktop Chro
 | FR-MET-01 | Met | `live-monitor.tsx`, `traffic-counts.tsx` | `live.spec`, `counting.spec`; the screen updates twice a second and on every crossing | |
 | FR-MET-02 | Met | `analytics/traffic.py`, `live-monitor.tsx` | `test_flow_needs_a_minute_and_states_its_window` | |
 | FR-MET-03 | Met | `live-monitor.tsx`, `lib/stats.ts` | `frame-source.test`, `lib.test`, `live.spec` and `counting.spec` slow warnings | |
+| FR-CON-01 | Partial | `analytics/congestion.py`, `conditions.tsx` | `test_congestion.py`, `test_live_traffic.py`, `conditions.spec` | Validation. A first check agreed with 2 of 6 labels ([ANALYTICS.md](ANALYTICS.md#evaluation)) |
+| FR-CON-02 | Met | `analytics/congestion.py`, `conditions.tsx` | `test_congestion.py`, `conditions.spec` | |
+| FR-CON-03 | Met | `analytics/features.py`, `conditions.tsx` | `test_features.py`; labels in the page | |
+| FR-SPD-01 | Met on synthetic input | `analytics/speed.py`, `speed-controls.tsx` | `test_speed.py`; `conditions.spec`: a synthetic video of known speed | Reference speeds on a real road |
+| FR-SPD-02 | Met | `analytics/speed.py`, `lib/conditions.ts` | `test_speed.py`, `conditions.test` | |
+| FR-QUA-01 | Met | `analytics/quality.py`, `vision/stability.py`, `conditions.tsx` | `test_quality.py`, `test_live_traffic.py`, `conditions.spec` (old figures) | |
+| FR-ALR-01 | Met | `analytics/alerts.py`, `conditions.tsx` | `test_alerts.py`, `conditions.spec` | |
 | FR-SES-01 | Partial | `api/http.py` | `test_http_api.py`, `live.spec` | No screen to view or delete sessions |
 | FR-SES-02 | Met | `registry.py`, `lib/live-client.ts` | `test_registry.py`, `test_stream.py`, `live.spec` | |
 | FR-SES-03 | Met | `api/http.py` | `test_another_workspace_gets_404`, `test_sessions_have_separate_lines_and_totals` (metrics) | Repeat for each new endpoint |
@@ -47,4 +54,4 @@ Browser evidence uses real inference with a **synthetic camera** in desktop Chro
 | NFR-OBS-01 | Partial | `api/stream.py` | JSON events with session ID, frames and drops | A metrics endpoint |
 
 **Not started:** FR-HIS-01 and 02, FR-EXP-01,
-FR-LBL-01, FR-EVL-01, FR-DEM-01, FR-DEM-03, FR-CON-01, NFR-PER-04, NFR-PER-05, NFR-REL-02, NFR-PRI-02.
+FR-LBL-01, FR-EVL-01, FR-DEM-01, FR-DEM-03, NFR-PER-04, NFR-PER-05, NFR-REL-02, NFR-PRI-02.

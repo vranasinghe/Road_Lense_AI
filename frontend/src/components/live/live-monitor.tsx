@@ -14,12 +14,15 @@ import {
   type LiveStatus,
 } from "@/hooks/use-live-session";
 import { clampConfidence, MAX_CONFIDENCE, MIN_CONFIDENCE, type Setup } from "@/lib/protocol";
+import { changeLines } from "@/lib/conditions";
 import { slowAdvice } from "@/lib/stats";
+import { AlertNotice, CongestionSummary, TrafficConditions } from "./conditions";
 import { LineControls, type Editing } from "./line-controls";
 import { LineEditor, LineOverlay } from "./line-overlay";
 import { Crossings, Field, InView, Reading } from "./readings";
 import { RegionControls, type RegionDraft } from "./region-controls";
 import { RegionEditor, RegionOverlay } from "./region-overlay";
+import { SpeedControls } from "./speed-controls";
 import { TrafficCounts } from "./traffic-counts";
 import { VehicleOverlay } from "./vehicle-overlay";
 
@@ -53,10 +56,18 @@ export function LiveMonitor() {
   const visible = live.vehicles.filter((vehicle) => vehicle.confidence >= confidence);
   const ratio = live.videoSize ? live.videoSize.width / live.videoSize.height : 16 / 9;
 
+  const freshness = !counting
+    ? "none"
+    : !running
+      ? "final"
+      : live.status === "live" && !live.stale
+        ? "current"
+        : "stale";
+
   const start = (next: LiveSettings, setup: Setup) => {
     setEditing(null);
     setRegion(null);
-    void live.start(next, setup);
+    void live.start(next, setup, live.alerts);
   };
   const change = (patch: Partial<LiveSettings>) => {
     const next = { ...settings, ...patch };
@@ -136,6 +147,7 @@ export function LiveMonitor() {
             </div>
           </div>
 
+          <AlertNotice traffic={counting?.traffic ?? null} live={live.status === "live"} />
           {live.error && (
             <Alert variant="destructive" className="mt-4" role="alert">
               <TriangleAlertIcon aria-hidden="true" />
@@ -217,7 +229,7 @@ export function LiveMonitor() {
             editing={editing}
             onEdit={setEditing}
             onSave={(next) => {
-              live.configure({ lines: next, regions });
+              live.configure(changeLines(live.setup, next));
               setEditing(null);
             }}
             onReset={live.resetCounts}
@@ -232,10 +244,18 @@ export function LiveMonitor() {
             draft={region}
             onDraft={setRegion}
             onSave={(next) => {
-              live.configure({ lines, regions: next });
+              live.configure({ ...live.setup, regions: next });
               setRegion(null);
             }}
             disabled={live.status !== "live" || live.changing || editing !== null}
+            total={counting?.total ?? 0}
+          />
+          <SpeedControls
+            setup={live.setup}
+            onSave={(speed) => live.configure({ ...live.setup, speed })}
+            disabled={
+              live.status !== "live" || live.changing || editing !== null || region !== null
+            }
             total={counting?.total ?? 0}
           />
         </section>
@@ -258,6 +278,7 @@ export function LiveMonitor() {
           </p>
 
           <Crossings traffic={live.traffic} latest={live.latest} />
+          <CongestionSummary traffic={counting?.traffic ?? null} freshness={freshness} />
           <InView vehicles={visible} live={live.status === "live"} regions={regions.length} />
 
           <dl className="mt-5 grid gap-2 border-t pt-4 text-sm">
@@ -303,6 +324,13 @@ export function LiveMonitor() {
           </div>
         </aside>
 
+        <TrafficConditions
+          traffic={counting?.traffic ?? null}
+          freshness={freshness}
+          alerts={live.alerts}
+          onAlerts={live.configureAlerts}
+          disabled={(running && live.status !== "live") || live.changing}
+        />
         <TrafficCounts
           counting={counting}
           phase={

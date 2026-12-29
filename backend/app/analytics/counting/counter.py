@@ -36,6 +36,7 @@ class Observation:
     vehicle_class: VehicleClass
     confidence: float
     ground: Point
+    box: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)  # the model's, 0 to 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +49,10 @@ class Crossing:
     direction: Direction
     vehicle_class: VehicleClass
     class_share: float  # part of the track's weighted class votes that agreed, 0 to 1
+    # Only for measuring speed between two lines. Never sent, logged or kept.
+    crossed_ms: float = 0.0  # when the path met the line, estimated between two frames
+    within_ms: float = 0.0  # time between those frames
+    track_id: int = 0
 
 
 @dataclass(slots=True)
@@ -55,6 +60,8 @@ class _LineState:
     side: int = 0  # last side the vehicle was clearly on; 0 means not known yet
     sign: int = 0  # side of its last position, however close to the line
     valid_place: bool = False  # last change of sign was between a and b, and in a region
+    crossed_ms: float = 0.0  # when that change happened
+    within_ms: float = 0.0
     counted: bool = False
 
 
@@ -70,19 +77,26 @@ def observe(vehicles: Iterable[TrackedVehicle], width: int, height: int) -> list
     """Take each vehicle's ground point, the bottom centre of its smoothed box, held inside."""
     observations = []
     for vehicle in vehicles:
+        left, top, right, bottom = vehicle.detection.box
+        shown = (left / width, top / height, right / width, bottom / height)
         left, _, right, bottom = vehicle.path_box
         x, y = (left + right) / 2 / width, bottom / height
-        if not (math.isfinite(x) and math.isfinite(y)):
+        if not all(map(math.isfinite, (x, y, *shown))):
             continue
         observations.append(
             Observation(
                 vehicle.track_id,
                 vehicle.detection.vehicle_class,
                 vehicle.detection.confidence,
-                Point(min(max(x, 0.0), 1.0), min(max(y, 0.0), 1.0)),
+                Point(_unit(x), _unit(y)),
+                (_unit(shown[0]), _unit(shown[1]), _unit(shown[2]), _unit(shown[3])),
             )
         )
     return observations
+
+
+def _unit(value: float) -> float:
+    return min(max(value, 0.0), 1.0)
 
 
 class LineCounter:
@@ -137,13 +151,33 @@ class LineCounter:
         track.votes[seen.vehicle_class] = track.votes.get(seen.vehicle_class, 0.0) + seen.confidence
         crossings = []
         for index, (line, state) in enumerate(zip(self.lines, track.lines, strict=True)):
-            if not state.counted and self._crossed(line, state, track.ground, seen.ground, aspect):
+            if state.counted:
+                continue
+            sign = state.sign
+            crossed = self._crossed(line, state, track.ground, seen.ground, aspect)
+            if state.sign != sign and sign:
+                before = abs(signed_distance(line, track.ground, aspect))
+                after = abs(signed_distance(line, seen.ground, aspect))
+                part = before / (before + after) if before + after else 1.0
+                state.within_ms = now - track.seen_ms
+                state.crossed_ms = track.seen_ms + part * state.within_ms
+            if crossed:
                 state.counted = True
                 vehicle_class, share = _elect(track.votes)
                 direction = Direction.FORWARD if state.sign > 0 else Direction.REVERSE
                 self._confirmed += 1
                 crossings.append(
-                    Crossing(self._confirmed, now, index, direction, vehicle_class, share)
+                    Crossing(
+                        self._confirmed,
+                        now,
+                        index,
+                        direction,
+                        vehicle_class,
+                        share,
+                        state.crossed_ms,
+                        state.within_ms,
+                        seen.track_id,
+                    )
                 )
         track.seen_ms, track.ground = now, seen.ground
         return crossings

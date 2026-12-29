@@ -40,6 +40,20 @@ LINES = [
     for i, x in enumerate((0.5, 0.3, 0.6, 0.7), start=1)
 ]
 
+# Two of the lines and a region, so that every traffic calculation runs.
+SETUP = {
+    "lines": LINES,
+    "regions": [
+        {
+            "points": [
+                {"x": x, "y": y}
+                for x, y in ((0.02, 0.05), (0.98, 0.05), (0.98, 0.98), (0.02, 0.98))
+            ]
+        }
+    ],
+    "speed": {"first": 1, "second": 3, "distance_m": 20},
+}
+
 
 def post(path: str, token: str = "", body: dict | None = None) -> dict:
     request = urllib.request.Request(  # noqa: S310
@@ -54,7 +68,7 @@ def post(path: str, token: str = "", body: dict | None = None) -> dict:
 
 async def visitor(jpegs: list[bytes], size: int, seconds: float, warmup: float) -> dict:
     token = post("/api/v1/workspaces")["token"]
-    session = post("/api/v1/sessions", token, {"image_size": size, "lines": LINES})["id"]
+    session = post("/api/v1/sessions", token, {"image_size": size, **SETUP})["id"]
     round_trip, inference, processing, finished = [], [], [], []
     ids: set[int] = set()
     async with connect(f"ws://{BASE}/api/v1/ws/live/{session}", compression=None) as ws:
@@ -99,7 +113,7 @@ async def cycle_memory(process: psutil.Process, jpegs: list[bytes], cycles: int)
     token = post("/api/v1/workspaces")["token"]
     rss = []
     for _ in range(cycles + 1):
-        session = post("/api/v1/sessions", token, {"image_size": 640, "lines": LINES})["id"]
+        session = post("/api/v1/sessions", token, {"image_size": 640, **SETUP})["id"]
         ws = await connect(f"ws://{BASE}/api/v1/ws/live/{session}", compression=None)
         await ws.send(json.dumps({"type": "start", "version": 2, "token": token}))
         await ws.recv()

@@ -29,7 +29,10 @@ test("shows tracked vehicles, live readings, and releases the camera on stop", a
   ]) {
     await expect(page.getByTestId(id)).toHaveText(new RegExp(`^\\d+(\\.\\d)? ${unit}$`));
   }
-  await expect(page.locator("body")).not.toContainText(/congestion|km\/h|forecast|per hour/i);
+  // Without a region or a measured distance, no level, speed or rate may be claimed.
+  await expect(page.locator("body")).not.toContainText(/km\/h|forecast|per hour/i);
+  await expect(page.getByTestId("congestion-level")).toHaveText("Insufficient data");
+  await expect(page.getByTestId("speed")).toHaveText("Unavailable");
 
   await page.evaluate(() => {
     const stream = document.querySelector("video")!.srcObject as MediaStream;

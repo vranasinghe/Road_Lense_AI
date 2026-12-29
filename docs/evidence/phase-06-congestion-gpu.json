@@ -1,0 +1,161 @@
+{
+ "input": "REAL road clips, ml/evaluation/clips.json. Labelled by one AI assistant from stills, not checked by a person",
+ "claim": "None. There are far too few windows to measure accuracy",
+ "measured_at": "2026-12-29T00:31:52Z",
+ "model": "yolo26n, weights sha256 9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef",
+ "device": "cuda",
+ "machine": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+ "result": {
+  "windows": 6,
+  "without_estimate": 1,
+  "same_level": 2,
+  "within_one_level": 4,
+  "macro_f1": 0.167,
+  "confusion": [
+   {
+    "label": "free_flow",
+    "estimate": "free_flow",
+    "windows": 2
+   },
+   {
+    "label": "free_flow",
+    "estimate": "insufficient_data",
+    "windows": 1
+   },
+   {
+    "label": "light",
+    "estimate": "free_flow",
+    "windows": 2
+   },
+   {
+    "label": "moderate",
+    "estimate": "free_flow",
+    "windows": 1
+   }
+  ]
+ },
+ "windows": [
+  {
+   "file": "lysaker.ogv",
+   "from_ms": 0,
+   "to_ms": 29967,
+   "label": "moderate",
+   "estimate": "free_flow",
+   "reason": null,
+   "score": 10.6,
+   "support": 1.0,
+   "factors": {
+    "occupancy": 0.206,
+    "stopped_ratio": 0.005,
+    "relative_motion": 1.111
+   },
+   "issues": [
+    "camera_drifted",
+    "not_calibrated"
+   ]
+  },
+  {
+   "file": "berlin-1.webm",
+   "from_ms": 0,
+   "to_ms": 17880,
+   "label": "light",
+   "estimate": "free_flow",
+   "reason": null,
+   "score": 9.5,
+   "support": 1.0,
+   "factors": {
+    "occupancy": 0.192,
+    "stopped_ratio": 0.0,
+    "relative_motion": 1.41
+   },
+   "issues": [
+    "not_calibrated"
+   ]
+  },
+  {
+   "file": "bischofsheim.webm",
+   "from_ms": 0,
+   "to_ms": 29967,
+   "label": "free_flow",
+   "estimate": "insufficient_data",
+   "reason": "not_enough_observed",
+   "score": null,
+   "support": null,
+   "factors": {},
+   "issues": [
+    "camera_drifted",
+    "camera_unchecked",
+    "not_calibrated"
+   ]
+  },
+  {
+   "file": "bischofsheim.webm",
+   "from_ms": 30000,
+   "to_ms": 59967,
+   "label": "light",
+   "estimate": "free_flow",
+   "reason": null,
+   "score": 1.7,
+   "support": 0.46,
+   "factors": {
+    "occupancy": 0.062,
+    "stopped_ratio": 0.038,
+    "relative_motion": 1.597
+   },
+   "issues": [
+    "not_calibrated"
+   ]
+  },
+  {
+   "file": "vestfold.webm",
+   "from_ms": 0,
+   "to_ms": 29967,
+   "label": "free_flow",
+   "estimate": "free_flow",
+   "reason": null,
+   "score": 0.0,
+   "support": 0.31,
+   "factors": {
+    "occupancy": 0.031,
+    "stopped_ratio": 0.0,
+    "relative_motion": 2.461
+   },
+   "issues": [
+    "camera_drifted",
+    "not_calibrated"
+   ]
+  },
+  {
+   "file": "vestfold.webm",
+   "from_ms": 30000,
+   "to_ms": 48367,
+   "label": "free_flow",
+   "estimate": "free_flow",
+   "reason": null,
+   "score": 0.0,
+   "support": 0.23,
+   "factors": {
+    "occupancy": 0.023,
+    "stopped_ratio": 0.0,
+    "relative_motion": 2.158
+   },
+   "issues": [
+    "not_calibrated"
+   ]
+  }
+ ],
+ "supervised_models": {
+  "trained": false,
+  "reason": "Not enough labels",
+  "missing": [
+   "6 of 100 labelled windows",
+   "4 of 5 sites",
+   "1 of 2 independent labellers",
+   "3 of 15 windows of free_flow",
+   "2 of 15 windows of light",
+   "1 of 15 windows of moderate",
+   "0 of 15 windows of heavy",
+   "0 of 15 windows of severe"
+  ]
+ }
+}

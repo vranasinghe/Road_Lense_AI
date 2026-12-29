@@ -97,7 +97,14 @@ async def create_session(
         # Say so now, not after the visitor has sent a large file.
         request.app.state.videos.check_room(workspace)
     session = registry.create_session(
-        workspace, body.name, body.image_size, *body.to_setup(), body.source, body.max_fps
+        workspace,
+        body.name,
+        body.image_size,
+        *body.to_setup(),
+        body.source,
+        body.max_fps,
+        body.to_calibration(),
+        body.alerts.to_settings(),
     )
     return SessionOut.model_validate(session)
 

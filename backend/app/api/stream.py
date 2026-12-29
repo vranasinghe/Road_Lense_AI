@@ -11,6 +11,7 @@ from pydantic import BaseModel, ValidationError
 from app.api.schemas import (
     CLIENT_MESSAGE,
     PROTOCOL_VERSION,
+    AlertsMessage,
     ConfigErrorMessage,
     ConfigureMessage,
     ControlMessage,
@@ -167,8 +168,10 @@ class LiveConnection:
         if isinstance(message, PingMessage):
             await self.send(PongMessage(session_id=session.id, sent_ms=message.sent_ms))
             return False
-        if isinstance(message, ConfigureMessage):
-            session.start_counting(message.to_setup())
+        if isinstance(message, AlertsMessage):
+            session.set_alerts(message.to_settings())
+        elif isinstance(message, ConfigureMessage):
+            session.start_counting(message.to_setup(), message.to_calibration())
         else:
             session.start_counting()
         await self.send(CountingMessage(session_id=session.id, counting=CountingState.of(session)))
@@ -201,10 +204,12 @@ class LiveConnection:
                 await self._process(packet, received)
                 failures = 0
             except FrameError as error:
+                self._session.record_failure(packet.captured_ms)
                 await self._reject(error.frame_id, error.code)
             except (WebSocketDisconnect, TimeoutError):
                 raise
             except Exception:
+                self._session.record_failure(packet.captured_ms)
                 failures += 1
                 log.exception("inference_failed", session_id=self._session.id)
                 if failures >= MAX_CONSECUTIVE_FAILURES:
@@ -215,8 +220,12 @@ class LiveConnection:
         session = self._session
         if session.tracker is None:  # the session ended while this frame was waiting
             return
-        result = await self._processor.process(packet, session.tracker, session.image_size)
+        result = await self._processor.process(
+            packet, session.tracker, session.image_size, session.camera
+        )
+        sample = (session.revision, session.traffic.samples)
         crossings = session.record(packet.captured_ms, result)
+        sampled = sample != (session.revision, session.traffic.samples)
 
         await self.send(
             ResultMessage(
@@ -231,7 +240,7 @@ class LiveConnection:
                 in_region=len(session.inside),
                 vehicles=vehicles_out(session, result),
                 duration_ms=round(session.duration_ms),
-                counting=CountingUpdate.of(session, crossings),
+                counting=CountingUpdate.of(session, crossings, sampled),
             )
         )
 
@@ -244,7 +253,9 @@ class LiveConnection:
 class InvalidSetupError(Exception):
     """A readable "configure" message with an unusable setup. The connection stays open."""
 
-    def __init__(self, detail: str, code: Literal["invalid_lines", "invalid_regions"]) -> None:
+    def __init__(
+        self, detail: str, code: Literal["invalid_lines", "invalid_regions", "invalid_speed"]
+    ) -> None:
         super().__init__(detail)
         self.code = code
 
@@ -257,11 +268,18 @@ def parse_control(text: str) -> ControlMessage:
     except ValidationError as error:
         problems = error.errors(include_url=False, include_context=False, include_input=False)
         location = problems[0]["loc"]
-        if location[:2] in (("configure",), ("configure", "lines"), ("configure", "regions")):
-            field = ".".join(str(part) for part in location[1:]) or "lines"
+        if location[:1] == ("configure",) and (
+            len(location) == 1 or location[1] in ("lines", "regions", "speed")
+        ):
+            speed = problems[0]["type"] == "invalid_speed"
+            field = ".".join(str(part) for part in location[1:]) or ("speed" if speed else "lines")
             raise InvalidSetupError(
                 f"{field}: {problems[0]['msg']}",
-                "invalid_regions" if field.startswith("regions") else "invalid_lines",
+                "invalid_speed"
+                if field.startswith("speed")
+                else "invalid_regions"
+                if field.startswith("regions")
+                else "invalid_lines",
             ) from error
         raise ProtocolError(4400, "unknown message") from error
 

@@ -24,6 +24,8 @@ weights. All browser input is untrusted, including frames, times and names.
 | T-13 | Errors reveal internal details | Low | Generic messages; cause only in logs | **Built and tested** |
 | T-14 | Fake counts from a modified client | Low | Accepted: it affects only that visitor's workspace. Public claims come only from evaluation files | None |
 | T-16 | Crafted counting input: bad coordinates, tangled polygons, too many lines, endless tracks or time | Medium | Strict validation, 4 lines and 4 regions of 12 points at most, 8 KB messages inside the message rate limit, bounded tracks and minutes, capped capture time | **Built and tested** |
+| T-17 | An estimate is taken for a fact: a congestion level or speed is used for a safety or legal decision | Medium | Labelled as an untested estimate in the page and `validated: false` in the API; withheld with a reason when data is poor; no speed of a single vehicle; enforcement is out of scope (**built and tested**) | Validation in SRS section 6 |
+| T-18 | Crafted speed or alert settings | Low | Strict types and limits, unknown fields refused, bounded records and alerts | **Built and tested** |
 | T-15 | Demo data mistaken for real traffic | Medium | `synthetic` source set by the server and shown everywhere | Label test |
 
 ## Accepted risks

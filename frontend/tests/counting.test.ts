@@ -14,7 +14,13 @@ import {
   regionProblem,
   swapDirections,
 } from "@/lib/counting";
-import type { CountingLine, CountingState, CountingUpdate, Minute } from "@/lib/protocol";
+import type {
+  Conditions,
+  CountingLine,
+  CountingState,
+  CountingUpdate,
+  Minute,
+} from "@/lib/protocol";
 
 const line: CountingLine = newLine({ x: 0.2, y: 0.5 }, { x: 0.8, y: 0.5 }, []);
 const minute = (n: number, forward: number): Minute => ({
@@ -23,6 +29,7 @@ const minute = (n: number, forward: number): Minute => ({
   forward,
   reverse: 0,
 });
+const conditions = (captured_ms: number) => ({ captured_ms }) as Conditions;
 const state = (patch: Partial<CountingState> = {}): CountingState => ({
   revision: 1,
   total: 3,
@@ -32,13 +39,28 @@ const state = (patch: Partial<CountingState> = {}): CountingState => ({
   ],
   uncertain_types: 0,
   observed_ms: 0,
-  flow: { value: null, per_minute: null, window_ms: 0 },
+  flow: { value: null, per_minute: null, by_direction: null, window_ms: 0 },
   rate: { per_minute: null, crossings: 0, observed_ms: 0 },
   earlier_crossings: 0,
   minutes: [minute(0, 1), minute(1, 2), minute(2, 0)],
   lines: [line],
   regions: [],
+  speed: null,
+  traffic: conditions(0),
   ...patch,
+});
+
+describe("traffic conditions", () => {
+  it("keeps the last ones when an update has none", () => {
+    const update = (traffic: Conditions | null): CountingUpdate => ({
+      ...state(),
+      events: [],
+      traffic,
+    });
+    const merged = mergeCounting(state(), update(conditions(500)));
+    expect(merged.traffic.captured_ms).toBe(500);
+    expect(mergeCounting(merged, update(null)).traffic.captured_ms).toBe(500);
+  });
 });
 
 describe("totals", () => {

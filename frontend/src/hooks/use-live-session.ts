@@ -9,7 +9,8 @@ import { sameShape } from "@/lib/geometry";
 import { LiveClient } from "@/lib/live-client";
 import { problem, ProblemError, type Problem, type ProblemCode } from "@/lib/problems";
 import { mergeCounting } from "@/lib/counting";
-import type { CountingState, CountingUpdate, Setup, Vehicle } from "@/lib/protocol";
+import { DEFAULT_ALERTS } from "@/lib/conditions";
+import type { AlertSettings, CountingState, CountingUpdate, Setup, Vehicle } from "@/lib/protocol";
 import { RollingStats } from "@/lib/stats";
 
 export type LiveStatus =
@@ -34,7 +35,7 @@ export interface Traffic {
   durationMs: number;
 }
 
-export const NO_SETUP: Setup = { lines: [], regions: [] };
+export const NO_SETUP: Setup = { lines: [], regions: [], speed: null };
 
 export interface Readings {
   fps: number;
@@ -71,6 +72,10 @@ export function useLiveSession(
   /** The lines and regions last confirmed by the server, kept for the next start. */
   const [setup, setSetup] = useState<Setup>(NO_SETUP);
   const [latest, setLatest] = useState<CountingUpdate["events"][number] | null>(null);
+  const [alerts, setAlerts] = useState<AlertSettings>(DEFAULT_ALERTS);
+  /** Live, but without results for a while, so the readings may no longer be true. */
+  const [stale, setStale] = useState(false);
+  const heardAt = useRef(0);
   const [changing, setChanging] = useState(false);
   const [changeRefused, setChangeRefused] = useState(false);
   const newest = useRef<Traffic | null>(null);
@@ -107,6 +112,7 @@ export function useLiveSession(
       hideResults();
       setReadings(null);
       setVideoSize(null);
+      setStale(false);
       setChanging(false);
       setChangeRefused(false);
       setError(code && problem(code));
@@ -115,7 +121,7 @@ export function useLiveSession(
   );
 
   const start = useCallback(
-    async (settings: LiveSettings, setup: Setup) => {
+    async (settings: LiveSettings, setup: Setup, alerts: AlertSettings) => {
       stop();
       setSetup(setup);
       shownSession.current = null;
@@ -169,6 +175,7 @@ export function useLiveSession(
         const session = await createSession(
           { source: "camera", image_size: settings.imageSize, max_fps: settings.maxFps },
           setup,
+          alerts,
         );
         if (!current()) return;
         shownSession.current = session.id;
@@ -180,6 +187,7 @@ export function useLiveSession(
           onStatus: (next) => {
             if (!current() || next === "ended") return;
             setStatus(next);
+            if (next === "live") heardAt.current = performance.now();
             if (next === "reconnecting") {
               hideResults();
               setReadings(null);
@@ -193,7 +201,8 @@ export function useLiveSession(
             const durationMs = finalDurationMs ?? newest.current?.durationMs ?? 0;
             newest.current = { counting, durationMs };
             setTraffic(newest.current);
-            setSetup({ lines: counting.lines, regions: counting.regions });
+            setSetup({ lines: counting.lines, regions: counting.regions, speed: counting.speed });
+            setAlerts(counting.traffic.alerts.settings);
             setChanging(false);
           },
           onConfigError: () => {
@@ -204,6 +213,7 @@ export function useLiveSession(
           onResult: (result, frame) => {
             const [video, canvas] = [videoRef.current, canvasRef.current];
             if (!current() || !video || !canvas) return;
+            heardAt.current = performance.now();
             if (newest.current) {
               newest.current = {
                 counting: mergeCounting(newest.current.counting, result.counting),
@@ -259,6 +269,7 @@ export function useLiveSession(
         },
       );
       setTraffic(newest.current);
+      setStale(performance.now() - heardAt.current > STALE_MS);
       if (performance.now() - shownAt.current > STALE_MS) hideResults();
     }, 500);
     return () => clearInterval(timer);
@@ -299,6 +310,11 @@ export function useLiveSession(
     changeRefused,
     configure: (setup: Setup) => change((c) => c.configure(setup)),
     resetCounts: () => change((c) => c.resetCounts()),
+    alerts,
+    /** While no session runs, this is kept for the next one. */
+    configureAlerts: (next: AlertSettings) =>
+      client.current ? change((c) => c.setAlerts(next)) : setAlerts(next),
+    stale,
     status,
     error,
     vehicles: shown?.vehicles ?? NO_VEHICLES,

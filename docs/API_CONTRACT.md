@@ -101,12 +101,52 @@ screen. In the example, forward is toward the bottom of the picture. The default
 than 0.05, or both directions have the same name. A region is refused if its edges cross or touch, it is
 smaller than 0.002 of the picture, or a line lies outside every region. The rules are in [COUNTING.md](COUNTING.md).
 
+**Speed and alerts** are optional. `speed` names two of the `lines` by position, from 0, and the distance between them on the
+road. `alerts` sets the lowest level that raises one (`light`, `moderate`, `heavy`, `severe`, or `null` for none)
+and for how long it must last, 5 to 600 s.
+
+```json
+{"speed": {"first": 0, "second": 1, "distance_m": 24.5}, "alerts": {"level": "heavy", "confirm_s": 30}}
+```
+
+**Traffic conditions** (`traffic`) appear in the metrics, in every full counting state, and in a `result` about twice a
+second; there, `null` means no change. Meanings, limits and codes are in [ANALYTICS.md](ANALYTICS.md).
+
+```json
+{
+  "captured_ms": 61000,
+  "now": {"vehicles": 6, "measured": 5, "stopped": 4, "occupancy": 0.31, "relative_motion": 0.22},
+  "dwell": {"current_median_ms": 21500, "current_longest_ms": 40200, "completed_median_ms": 18900, "completed": 9},
+  "queue": {"vehicles": 4, "extent": 0.42},
+  "congestion": {
+    "level": "heavy", "reason": null, "score": 72.3, "support": 1.0,
+    "factors": [
+      {"name": "occupancy", "value": 0.31, "scaled": 0.578, "weight": 0.3, "points": 17.3},
+      {"name": "stopped_ratio", "value": 0.62, "scaled": 0.775, "weight": 0.4, "points": 31.0},
+      {"name": "relative_motion", "value": 0.28, "scaled": 0.8, "weight": 0.3, "points": 24.0}
+    ],
+    "observed_ms": 30000, "since_ms": 42500, "validated": false
+  },
+  "speed": {
+    "average_kmh": null, "reason": "not_enough_vehicles", "vehicles": 3, "rejected_timing": 0,
+    "rejected_implausible": 0, "calibration": {"first": 0, "second": 1, "distance_m": 24.5}, "validated": false
+  },
+  "quality": {"issues": [], "fps": 15.2, "failed_share": 0.0, "missed_share": 0.04, "camera_shift": 0.001},
+  "alerts": {
+    "settings": {"level": "heavy", "confirm_s": 30}, "confirming_since_ms": 42500, "items": []
+  }
+}
+```
+
+An item in `alerts.items` has `alert_id`, `raised_ms`, `began_ms`, `peak`, `ended_ms` and `end_reason`
+(`recovered`, `data_lost` or `settings_changed`; `null` while it lasts).
+
 **Metrics**
 
 ```json
 {
   "source": "camera", "revision": 1, "lines": [], "regions": [],
-  "duration_ms": 61200, "observed_ms": 61200,
+  "duration_ms": 61200, "observed_ms": 61200, "age_ms": 120, "stale": false,
   "total": 9,
   "totals": [{"line": 0, "direction": "forward", "vehicle_class": "car", "count": 9}],
   "current": {"visible": 5, "in_region": 3},
@@ -118,12 +158,13 @@ smaller than 0.002 of the picture, or a line lies outside every region. The rule
     "average_visible": 3.2, "max_visible": 7,
     "crossings": [{"line": 0, "direction": "forward", "vehicle_class": "car", "count": 9}]
   }],
-  "flow": {"value": 529.4, "per_minute": 8.82, "window_ms": 61200, "reason": null},
+  "flow": {"value": 529.4, "per_minute": 8.82, "by_direction": {"forward": 529.4, "reverse": 0}, "window_ms": 61200, "reason": null},
   "rate": {"per_minute": 9.0, "crossings": 9, "observed_ms": 60000},
-  "congestion": {"value": null, "reason": "not_validated"},
-  "speed_kmh": {"value": null, "reason": "not_calibrated"}
+  "traffic": {}
 }
 ```
+
+`age_ms` is the time since the latest result, and `stale` is true after 5 s in a running session.
 
 `current` describes the latest frame and is not a traffic count. `rate` covers the latest 60 s; its
 `per_minute` is `null` until 60 s were observed. `line` is the position in `lines`, from 0. `flow.value` is crossings per hour of observed time over the
@@ -150,10 +191,11 @@ the recording time is unknown. Observed minutes with no crossings are written wi
 | Server | `frame_error` (JSON) | `{"type":"frame_error","session_id":"…","frame_id":42,"code":"bad_image"}` |
 | Browser | `ping` (JSON) | `{"type":"ping","sent_ms":1234.5}`, every `heartbeat_ms` |
 | Server | `pong` (JSON) | `{"type":"pong","sent_ms":1234.5}`, the same value |
-| Browser | `configure` (JSON) | `{"type":"configure","lines":[…],"regions":[…]}` replaces both and starts counting from zero. A list left out is empty |
+| Browser | `configure` (JSON) | `{"type":"configure","lines":[…],"regions":[…],"speed":null}` replaces all three and starts counting from zero. What is left out is empty |
+| Browser | `alerts` (JSON) | `{"type":"alerts","level":"heavy","confirm_s":30}`. Counting goes on and `revision` stays; answered by `counting` |
 | Browser | `reset` (JSON) | `{"type":"reset"}` keeps the lines and regions and starts counting from zero |
 | Server | `counting` (JSON) | `{"type":"counting","session_id":"…","counting":{…}}` confirms either change |
-| Server | `config_error` (JSON) | `{"type":"config_error","session_id":"…","code":"invalid_lines","detail":"lines.0.a.x: …"}`, or `invalid_regions`. The previous setup keeps counting |
+| Server | `config_error` (JSON) | `{"type":"config_error","session_id":"…","code":"invalid_lines","detail":"lines.0.a.x: …"}`, `invalid_regions` or `invalid_speed`. The previous setup keeps counting |
 | Browser | `stop` (JSON) | `{"type":"stop","dropped_frames":120}` |
 | Server | `ended` (JSON) | `{"type":"ended","session_id":"…","status":"completed","duration_ms":61200,"counting":{…}}` |
 
@@ -168,8 +210,9 @@ the recording time is unknown. Observed minutes with no crossings are written wi
     "revision": 1, "total": 9,
     "totals": [{"line": 0, "direction": "forward", "vehicle_class": "car", "count": 9}],
     "uncertain_types": 0, "observed_ms": 61200, "earlier_crossings": 0,
-    "flow": {"value": 529.4, "per_minute": 8.82, "window_ms": 61200, "reason": null},
+    "flow": {"value": 529.4, "per_minute": 8.82, "by_direction": {"forward": 529.4, "reverse": 0}, "window_ms": 61200, "reason": null},
     "rate": {"per_minute": 9.0, "crossings": 9, "observed_ms": 60000},
+    "traffic": null,
     "minutes": [{"minute": 1, "observed_ms": 1200, "forward": 0, "reverse": 0}],
     "events": [{"event_id": "…:1:9", "captured_ms": 4210.5, "line": 0, "direction": "forward", "vehicle_class": "car", "class_share": 0.97}]
   }
@@ -183,7 +226,7 @@ disagree. The page keeps the picture it sent and draws the boxes on that picture
 `processing_ms` runs from receiving the frame to sending the result, including any wait for other
 sessions.
 
-**Counting state.** The full form, in `ready`, `counting` and `ended`, has every minute, the `lines` and the `regions`.
+**Counting state.** The full form, in `ready`, `counting` and `ended`, has every minute, the `lines`, the `regions` and the `speed` setup.
 In a `result` it has only the latest two minutes, plus `events`: the crossings confirmed by that frame.
 Events have no vehicle ID; `event_id` is session, revision and running number. Totals are absolute, so a client that misses or repeats a message is still
 right. `revision` increases on every change or reset; ignore a result with an older one. After a

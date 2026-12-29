@@ -3,7 +3,7 @@ import { expect, type Page } from "@playwright/test";
 
 export const FIXTURES = path.resolve("e2e/.fixtures");
 
-export function fakeCamera(file: "still" | "pan" | "cross") {
+export function fakeCamera(file: "still" | "pan" | "cross" | "queue") {
   return {
     permissions: ["camera"],
     launchOptions: {

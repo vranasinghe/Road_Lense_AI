@@ -23,18 +23,19 @@ between cameras, law enforcement, traffic-signal control, and any safety-critica
 | Tier | Features | Rule for release |
 |---|---|---|
 | **Essential MVP** | Camera, live detection, uploaded video, classification, tracking IDs, line counts, region of interest, live metrics, history, sessions, CSV export, model evaluation, public demo | Acceptance criteria below pass |
-| **Validated advanced** | Congestion assessment; speed in km/h; fine-tuned model; GPU deployment | Hidden from users until its validation in section 6 passes |
+| **Shown as an estimate** | Congestion level; average speed in km/h; congestion alerts | Labelled as unvalidated everywhere until the targets in section 6 pass. Changed in Phase 06 on the owner's instructions; before, they were to stay hidden |
+| **Validated advanced** | Fine-tuned model; trained congestion model; GPU deployment | Hidden from users until its validation in section 6 passes |
 | **Future research** | Traffic forecasting; three-wheeler and local vehicle classes; night and rain; anomaly detection; multiple cameras | Needs data that does not exist yet |
 
 - **Forecasting** needs real history: at least 8 weeks of regular counts at one site, and it must
   beat a "same time last week" baseline on held-out weeks. Synthetic data cannot satisfy this.
-- **Speed in km/h** needs a per-camera road-plane calibration and reference speeds. Until then the
-  product shows no speed, in any unit.
-- **Unavailable metrics** are shown as "Not available" with a reason, never as zero or an estimate.
+- **Speed in km/h** needs a distance measured on the road for each camera position. Without it the
+  product shows no speed, in any unit. Its accuracy needs reference speeds.
+- **Unavailable metrics** are shown as unavailable with a reason, never as zero or a guess.
 
 ## 3. Functional requirements
 
-Priority: **M** = Essential MVP, **A** = Validated advanced. Status: every requirement is *planned*
+Priority: **M** = Essential MVP, **A** = advanced. Status: every requirement is *planned*
 unless the last column says otherwise.
 
 ### Camera and input
@@ -82,7 +83,21 @@ unless the last column says otherwise.
 | FR-EXP-01 | M | Export a session as CSV | Export totals equal the on-screen totals; opens as UTF-8; text starting with `=`, `+`, `-` or `@` is neutralised | |
 | FR-LBL-01 | M | Label synthetic data | Synthetic sessions carry a visible label on every screen and a value in every CSV row | |
 
-### Sessions, evaluation, demo and congestion
+### Traffic conditions
+
+Definitions, formulas and limits are in [ANALYTICS.md](ANALYTICS.md).
+
+| ID | Pri | Requirement | Acceptance criterion | Status |
+|---|---|---|---|---|
+| FR-CON-01 | A | Estimate congestion as free flow, light, moderate, heavy or severe | Uses share covered, standing share and relative motion, never the vehicle count alone. Shows "insufficient data" with a reason until 15 s were observed. Labelled as unvalidated until section 6 passes | See [matrix](TRACEABILITY.md) |
+| FR-CON-02 | A | Explain the congestion level | The page and API give each factor's value, weight and points, which add up to the score | See [matrix](TRACEABILITY.md) |
+| FR-CON-03 | A | Tell picture measurements from road measurements | Everything measured in the picture is labelled so, with no unit of road length | See [matrix](TRACEABILITY.md) |
+| FR-SPD-01 | A | Estimate average speed from two lines and a measured distance | A scripted vehicle of known speed is measured within 1%. Without a valid calibration no speed appears | See [matrix](TRACEABILITY.md) |
+| FR-SPD-02 | A | Refuse bad calibrations and implausible speeds | Each documented limit is tested | See [matrix](TRACEABILITY.md) |
+| FR-QUA-01 | A | Report data problems | Too few frames, low rate, camera movement, missing calibration, failed detections and old figures each show a message, and withhold what they make unreliable | See [matrix](TRACEABILITY.md) |
+| FR-ALR-01 | A | Raise configurable congestion alerts in the page | One alert per episode, after the level has lasted the chosen time | See [matrix](TRACEABILITY.md) |
+
+### Sessions, evaluation and demo
 
 | ID | Pri | Requirement | Acceptance criterion | Status |
 |---|---|---|---|---|
@@ -94,7 +109,6 @@ unless the last column says otherwise.
 | FR-DEM-01 | M | Offer a public demo over HTTPS | A new visitor can complete a live session, and a sample-video session without a camera | |
 | FR-DEM-02 | M | Handle a full server | Beyond the session limit, visitors get a "busy" message; running sessions keep working | See [matrix](TRACEABILITY.md) |
 | FR-DEM-03 | M | Offer the source code | Every page links to the public source of the exact version running, as AGPL-3.0 section 13 requires | |
-| FR-CON-01 | A | Assess congestion as free, moderate or congested | Released only after CON validation in section 6. Shows "insufficient data" for the first 60 s | |
 
 ## 4. Non-functional requirements
 
@@ -127,8 +141,10 @@ results, except where a measurement is quoted.
   path meets the drawn segment.
 - **Observed time:** time covered by processed frames. A gap over 2 s is not observed.
 - **Flow (vehicles per hour):** crossings divided by observed hours in the stated window.
-- **Occupancy:** average number of vehicles visible in the region. It is not road density, which
-  would need calibration.
+- **Average visible:** average number of vehicles visible in the region.
+- **Share covered (occupancy):** part of the region's picture area under at least one vehicle box. It is
+  not road density, which would need calibration.
+- **Relative motion:** movement across the picture compared with the vehicle's own size on screen.
 
 ## 6. Evaluation methodology
 

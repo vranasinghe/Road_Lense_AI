@@ -86,6 +86,11 @@ export const TrafficCounts = memo(function TrafficCounts({
                 color: direction === "forward" ? "bg-dir-a" : "bg-dir-b",
                 label: names[direction],
               }))}
+              note={
+                counting.flow.by_direction
+                  ? `Flow: ${names.forward} ${Math.round(counting.flow.by_direction.forward)} per hour, ${names.reverse} ${Math.round(counting.flow.by_direction.reverse)} per hour.`
+                  : undefined
+              }
             />
             <Volume minutes={counting.minutes} names={names} />
           </div>

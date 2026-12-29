@@ -53,11 +53,11 @@ flowchart TB
 | Presentation | `frontend/` (separate app) | API contract only | Camera, drawing, charts |
 | Application | `api/` | All below | HTTP, WebSocket, message shapes, errors |
 | Services | `services/` | Vision, tracking, counting, analytics | Frame validation, processing, workspaces and lifecycle; no web imports |
-| Vision | `vision/` | Its own types | Frame to detected vehicles |
+| Vision | `vision/` | Its own types | Frame to detected vehicles; whether the camera moved |
 | Tracking | `tracking/` | Vision | Detections to tracked vehicles |
 | Counting | `analytics/counting/` | Vision types | Geometry, region filter, crossings, class vote |
-| Analytics | `analytics/` | Vision and counting types | Minute totals, flow, occupancy |
-| Persistence (Phase 06) | `models/`, `repositories/` | Counting and analytics types | SQLAlchemy models, queries, retention |
+| Analytics | `analytics/` | Vision and counting types | Minute totals, flow; measurements, data quality, congestion, speed and alerts ([ANALYTICS.md](ANALYTICS.md)) |
+| Persistence (Phase 07) | `models/`, `repositories/` | Counting and analytics types | SQLAlchemy models, queries, retention |
 | Evaluation | `ml/evaluation/` (top folder) | Vision, tracking, counting, analytics | Section 6 of the [SRS](SRS.md) |
 
 `analytics/`, including counting, is plain Python with no web, database or model imports. That makes it
@@ -99,9 +99,11 @@ sequenceDiagram
   IDs survive when a vehicle briefly leaves it ([decision 0009](adr/0009-regions-and-numbered-crossings.md)).
 - **Counting** runs on the event loop after inference, so it never races a change of lines, and needs no
   locks. See [COUNTING.md](COUNTING.md).
+- **Traffic conditions** are updated with every frame after counting, measured twice a second, and sent when they
+  change. The camera check needs the picture, so it runs once a second on the inference thread, taking about 10 ms.
 - **Tracker memory:** ByteTrack measures its memory in frames, so it is adjusted to about 1 second at the
   session's measured rate, between 3 and 60 frames. After a gap over 2 s, old tracks are dropped and
-  their IDs are not reused. Tracks are also dropped when the picture changes size. Until Phase 06, sessions and workspaces are kept in memory, not PostgreSQL.
+  their IDs are not reused. Tracks are also dropped when the picture changes size. Until Phase 07, sessions and workspaces are kept in memory, not PostgreSQL.
 - **Threads:** decoding uses the shared thread pool. One inference thread serves sessions in arrival
   order, and each session has at most one frame there.
 
@@ -109,7 +111,7 @@ sequenceDiagram
 
 | Shared by all sessions | Owned by one session |
 |---|---|
-| Detector (stateless between frames, protected by a lock) | Tracker, counter, class votes, totals, frame IDs, socket |
+| Detector (stateless between frames, protected by a lock) | Tracker, counter, class votes, totals, traffic conditions, camera check, alerts, frame IDs, socket |
 
 ```mermaid
 stateDiagram-v2
@@ -195,6 +197,7 @@ The host is not chosen. Requirements are in SRS section 7.
 - One process is a single point of failure, and a restart ends live sessions.
 - Accuracy on real traffic is unmeasured, and ByteTrack settings are untuned.
 - COCO classes have no three-wheeler, van or pickup class.
-- A steady camera is assumed but not checked. Movement will corrupt counts.
+- A steady camera is assumed. Movement is reported, and withholds speed and congestion, but counts are not corrected.
+- Congestion levels and speeds are unvalidated estimates. See [ANALYTICS.md](ANALYTICS.md#evaluation).
 - Counts need enough frames: in simulation, fast vehicles are missed below about 12 FPS. See
   [COUNTING.md](COUNTING.md).

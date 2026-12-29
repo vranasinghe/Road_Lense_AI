@@ -33,6 +33,8 @@ export function mergeCounting(state: CountingState, update: CountingUpdate): Cou
     earlier_crossings: update.earlier_crossings,
     lines: state.lines,
     regions: state.regions,
+    speed: state.speed,
+    traffic: update.traffic ?? state.traffic,
     minutes: [...kept, ...changed].slice(-MAX_MINUTES),
   };
 }
@@ -77,7 +79,7 @@ export function lineProblem(line: CountingLine, regions: Region[] = []): string 
 }
 
 /** A line outside every region would never count anything, so the server refuses it. */
-export function outsideProblem({ lines, regions }: Setup): string | null {
+export function outsideProblem({ lines, regions }: Pick<Setup, "lines" | "regions">) {
   const outside = lines.find((line) => !regions.some((region) => touches(region.points, line)));
   if (!regions.length || !outside) return null;
   return `${outside.name} is outside the region, so it would count nothing.`;
