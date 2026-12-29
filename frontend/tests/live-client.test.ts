@@ -309,6 +309,8 @@ describe("recovery", () => {
     [4429, "busy"],
     [4409, "replaced"],
     [4408, "idle"],
+    [4410, "time_limit"],
+    [4430, "visitor_limit"],
     [4400, "protocol"],
   ])("does not retry close code %i", async (code, problem) => {
     last().drop(code);

@@ -1,7 +1,6 @@
 # Requirement traceability
 
-State after Phase 06. **Met** means the full SRS criterion has evidence. **Partial** names what is missing.
-Requirements for later phases are listed at the end.
+State after Phase 09. **Met** means the full SRS criterion has evidence. **Partial** names what is missing.
 
 Browser evidence uses real inference with a **synthetic camera** in desktop Chrome, except where a real camera is named.
 
@@ -42,7 +41,9 @@ Browser evidence uses real inference with a **synthetic camera** in desktop Chro
 | FR-EVL-02 | Met | `api/http.py`, `live-monitor.tsx` | `test_model_reports_no_evaluation`, `test_the_chosen_version_runs_and_its_measured_result_is_public`; header text | |
 | FR-MDL-01 | Met | `core/config.py`, `api/app.py`, `vision/models.json` | `test_model_selection.py`; tried with a real server | |
 | FR-MDL-02 | Met | `ml/evaluation/promote.py`, `promotion.json` | `test_detection_metrics.py`, `test_model_selection.py`; both trained models were refused | |
-| FR-DEM-02 | Met | `registry.py` | `test_server_full`, `live.spec` third visitor | |
+| FR-DEM-01 | Partial | `infrastructure/`, `video-analysis.tsx` | HTTPS and a live session on `https://localhost`, `phase-09-deploy.json`; sample video in three browsers, `about.spec` | A public address |
+| FR-DEM-02 | Met | `registry.py`, `api/guard.py` | `test_server_full`, `test_guard.py`, `live.spec` third visitor | |
+| FR-DEM-03 | Partial | `app-footer.tsx`, `core/production.py` | `about.spec` on every page; production refuses to start without a commit | The link opened from a deployed version |
 | NFR-PER-01 | Met | | 20.5 FPS over 10 minutes with a simulated visitor; 15.8 in Chrome over 12 s | In poor light the camera itself can fall below 10 |
 | NFR-PER-02 | Met | | 103 ms at the 95th percentile, CPU, 640, measured again in Phase 05 from the camera's own time | A phone over a real network |
 | NFR-PER-03 | Met | `api/stream.py`, `lib/live-client.ts` | Median round trip 48.3 ms in the first minute and 48.0 in the tenth; `test_stream.py` | |
@@ -52,15 +53,15 @@ Browser evidence uses real inference with a **synthetic camera** in desktop Chro
 | FR-EXP-01 | Met | `services/export.py` | `test_export.py`, `history.spec` | Not opened in Excel itself |
 | FR-LBL-01 | Met | `services/sample.py`, `components/history/` | `test_history_api.py`, `test_export.py`, `history.spec` | |
 | NFR-PER-05 | Met on the development computer | `repositories/reads.py` | Slowest 95th percentile 42.1 ms, `phase-07-history-cpu.json` | Repeat on the host |
-| NFR-REL-02 | Met | `services/recorder.py` | 4.5 s lost when the server was killed; `test_history_store.py`, `test_history_api.py` | |
-| NFR-PRI-02 | Met | `services/recorder.py` | `test_history_store.py` | Host backups |
+| NFR-REL-02 | Met | `services/recorder.py` | Killed container: 16 of 394 frames lost, `phase-09-stack.json`; `test_history_store.py` | |
+| NFR-PRI-02 | Met | `services/recorder.py`, `infrastructure/postgres/backup.sh` | `test_history_store.py`; backups without vehicle numbers in `phase-09-stack.json` | |
 | NFR-SEC-01 | Met | `services/frames.py`, `services/videos.py` | `test_frames.py`, `test_stream.py`, `test_server.py`, `test_videos.py` | |
-| NFR-SEC-02 | Partial | `.github/workflows/` | Audits pass locally | CI has never run |
+| NFR-SEC-02 | Met, with dated exceptions | `.github/workflows/ci.yml`, `.trivyignore.yaml` | pip-audit, npm audit and Trivy; [VULNERABILITIES.md](security/VULNERABILITIES.md) | Four flaws without a fix |
 | NFR-PRI-01 | Met | `services/videos.py` | `test_frames_and_tokens_are_never_logged_or_written`, `test_server.py`, `test_videos.py`; no file left after each measured run | |
 | NFR-ACC-01 | Partial | `live-monitor.tsx` | axe finds nothing in light and dark | Manual keyboard and screen-reader pass |
 | NFR-RSP-01 | Met for all three screens | `live-monitor.tsx` | `alignment.spec` from 360 px, no sideways scrolling | |
-| NFR-CMP-01 | Partial | | Runs on CPU | Linux and CI |
+| NFR-CMP-01 | Partial | `backend/Dockerfile`, `.github/workflows/ci.yml` | Linux containers: `phase-09-stack.json`; Chromium, Firefox and WebKit | A run on GitHub; see the [phase report](phases/PHASE-09-REPORT.md) |
 | NFR-MNT-01 | Met | `analytics/counting/`, `analytics/` | Strict mypy, TypeScript, lint; `test_layers.py` | |
-| NFR-OBS-01 | Partial | `api/stream.py` | JSON events with session ID, frames and drops | A metrics endpoint |
+| NFR-OBS-01 | Met | `core/metrics.py`, `core/logging.py` | `test_guard.py`, `check_stack.py` | |
 
-**Not started:** FR-DEM-01, FR-DEM-03, NFR-PER-04.
+**Not started:** NFR-PER-04, speed on the chosen host. In a container with 2 processors of the development computer it was 25 frames a second ([BENCHMARKS.md](BENCHMARKS.md)).

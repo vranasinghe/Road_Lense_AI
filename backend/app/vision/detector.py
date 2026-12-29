@@ -9,6 +9,7 @@ from typing import Any, Literal
 import numpy as np
 import structlog
 
+from app.core.resources import cpu_limit
 from app.vision.interface import DETECTION_FLOOR, Frame, Inference, StageTimes
 from app.vision.models import DEFAULT_CLASSES, ClassMappingError, describe, map_classes
 from app.vision.types import Detection, VehicleClass
@@ -57,7 +58,13 @@ class VehicleDetector:
         self.details = describe(weights, sha256, map_classes(self._model.names, classes))
         self._vehicle = {c.class_id: c.vehicle_class for c in self.details.classes}
         self._lock = threading.Lock()  # the ultralytics predictor is not thread-safe
-        self.detect(np.zeros((image_size, image_size, 3), dtype=np.uint8))  # warm up
+        empty = np.zeros((image_size, image_size, 3), dtype=np.uint8)
+        self.detect(empty)  # warm up
+        if self.device == "cpu" and (threads := cpu_limit()) is not None:
+            import torch
+
+            torch.set_num_threads(threads)  # after the first use, because ultralytics resets it
+            self.detect(empty)
 
     def infer(
         self,

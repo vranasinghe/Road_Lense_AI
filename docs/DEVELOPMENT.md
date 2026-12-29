@@ -40,8 +40,13 @@ Run these from `frontend/`:
 | Install | `npm ci` |
 | Run on <http://localhost:3100> | `npm run dev` |
 | Unit tests, types, lint | `npm test`, `npm run typecheck`, `npm run lint` |
-| Browser tests with the real model and a fake camera | `npm run e2e` (uses your installed Chrome and PostgreSQL's programs; ports 3100 and 8000 must be free) |
+| Browser tests with the real model and a fake camera | `npm run e2e -- --project chromium` (uses your installed Chrome and PostgreSQL's programs; ports 3100 and 8000 must be free) |
 | Try this computer's real camera, with both servers running; saves numbers, never pictures | `node e2e/real-camera.mjs ../docs/evidence/my-camera.json` |
+
+Firefox and WebKit run the main paths: `npx playwright install firefox webkit`, then `--project firefox` or `--project webkit`. Playwright's WebKit for **Windows** has no camera
+or video support, and Windows may block its Firefox, so rely on the Linux run in CI. To test the containers instead, set `ROADLENS_URL=http://localhost:8080`.
+
+Check the containers from outside with `uv run python ../scripts/check_stack.py` in `backend/`. It restarts and kills them, and replaces their database by a backup.
 
 Browsers only allow cameras on HTTPS or localhost. A phone on your network therefore can't use the
 development address; it needs an HTTPS address for both frontend and backend.

@@ -111,7 +111,11 @@ def detector():
 @pytest.fixture
 def settings(tmp_path):
     return Settings(
-        reconnect_grace_s=30, workspaces_per_minute=1000, upload_dir=tmp_path / "uploads"
+        reconnect_grace_s=30,
+        workspaces_per_minute=1000,
+        connections_per_minute=1000,
+        requests_per_minute=100_000,
+        upload_dir=tmp_path / "uploads",
     )
 
 

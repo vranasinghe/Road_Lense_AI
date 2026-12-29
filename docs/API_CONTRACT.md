@@ -1,7 +1,7 @@
 # API contract
 
 Status: the rows marked **built** and the live WebSocket exist. The rest is planned. For built
-HTTP endpoints, the generated OpenAPI file (`/openapi.json`) is the source of truth.
+HTTP endpoints, the generated OpenAPI file (`/openapi.json`, in development only) is the source of truth.
 
 ## Conventions
 
@@ -16,6 +16,8 @@ HTTP endpoints, the generated OpenAPI file (`/openapi.json`) is the source of tr
 |---|---|---|---|
 | `GET /health/live` | Process is up (public, **built**) | 200 | |
 | `GET /health/ready` | Model is loaded, with its version; if not, a `reason`. `unavailable_model` names a chosen version that could not be loaded, when the baseline runs instead. `history` is `available`, `unavailable` or `off` (public, **built**) | 200 | 503 |
+| `GET /metrics` | Prometheus format. Exists only with `ROADLENS_METRICS_TOKEN`, which must be the bearer token (**built**) | 200 | 401, 404 |
+| `GET /api/v1/about` | `version`, `commit`, `source_url`, `max_live_sessions`, `live_time_limit_s` (0 is none) (public, **built**) | 200 | |
 | `GET /api/v1/model` | Name, version, checksum, source, training dataset, licence, device, class map, and evaluation or `null` (public, **built**) | 200 | 503 |
 | `POST /api/v1/workspaces` | Create an anonymous workspace; token shown once (public, **built**) | 201 | 429 |
 | `DELETE /api/v1/workspaces/current` | Delete everything in it, including saved history (**built**) | 204 | 503 |
@@ -271,8 +273,10 @@ filter. A new vehicle appears on its second frame, once the tracker has confirme
 | 4404 | No such session | Return to the list |
 | 4408 | No frame for 30 s | Explain that the tab must stay visible |
 | 4409 | Taken over by another connection, or finished | Do not retry |
+| 4410 | The time for one session is over. Counts are kept | Show the summary; do not retry |
 | 4413 | Message too large | Reduce quality, then retry |
 | 4429 | Server full, or 32 connections already open | Show "busy" and offer the sample |
+| 4430 | This visitor already has a session open | Explain; do not retry |
 | 1011, 1006 | Server error, connection lost | Retry with increasing waits for 30 s |
 
 ## Uploaded video (built)
@@ -373,5 +377,10 @@ The API layer converts pixels to 0 to 1. Any replacement model must keep this in
 | Kept per session | 24 hours of minutes; older ones are folded into `earlier_crossings`. 2,000 tracks, each forgotten 10 s after it was last seen |
 | Names | 80 characters |
 | Live sessions | 2, to be reset from a measurement on the host |
+| Requests, for each visitor | 600 a minute, then 429 |
+| New live connections, for each visitor | 60 a minute |
+| Live sessions, and uploads, for each visitor | 1 of each on a public server; 429 `visitor_limit` or close code 4430 |
+| Length of a live session | 10 minutes on a public server |
+| Body of any request but an upload or picture | 64 KB, with a `Content-Length` |
 | Open live connections | 32 |
 | Videos held at once | 3 on the server, including the one being analysed; 1 per workspace |

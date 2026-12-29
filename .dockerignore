@@ -1,0 +1,26 @@
+# Nothing goes into an image build unless it is named here. Weights, datasets, footage, settings
+# and training records stay out, whatever is added to the folder later.
+*
+!LICENSE
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/alembic.ini
+!backend/app
+!backend/migrations
+!scripts/fetch_weights.py
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/next.config.ts
+!frontend/postcss.config.mjs
+!frontend/tsconfig.json
+!frontend/components.json
+!frontend/public
+!frontend/src
+!frontend/scripts
+!infrastructure/Caddyfile
+!infrastructure/caddy
+**/__pycache__
+**/.env*
+**/*.pt
+frontend/public/third-party.txt
+frontend/public/LICENSE.txt

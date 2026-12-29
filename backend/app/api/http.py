@@ -1,14 +1,14 @@
 """Workspace, session and model endpoints."""
 
 import re
-import time
 import uuid
-from collections import OrderedDict, deque
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from starlette.requests import HTTPConnection
 
+from app.api.guard import VisitorLimiter, visitor
 from app.api.schemas import (
     MetricsOut,
     ModelInfo,
@@ -42,25 +42,8 @@ def is_uuid(text: str) -> bool:
         return False
 
 
-class WorkspaceLimiter:
-    """Limit new workspaces per client address. Addresses stay in memory and are never logged."""
-
-    def __init__(self, per_minute: int) -> None:
-        self._limit = per_minute
-        self._recent: OrderedDict[str, deque[float]] = OrderedDict()
-
-    def allow(self, address: str) -> bool:
-        now = time.monotonic()
-        times = self._recent.setdefault(address, deque())
-        self._recent.move_to_end(address)
-        while times and now - times[0] > 60:
-            times.popleft()
-        while len(self._recent) > 10_000:
-            self._recent.popitem(last=False)
-        if len(times) >= self._limit:
-            return False
-        times.append(now)
-        return True
+def get_visitor(connection: HTTPConnection) -> str:
+    return visitor(connection.client.host if connection.client else None)
 
 
 def get_registry(request: Request) -> SessionRegistry:
@@ -121,8 +104,9 @@ async def model(request: Request) -> ModelInfo:
 
 @router.post("/workspaces", status_code=201)
 async def create_workspace(request: Request, registry: Registry) -> WorkspaceCreated:
-    limiter: WorkspaceLimiter = request.app.state.workspace_limiter
-    if not limiter.allow(request.client.host if request.client else "unknown"):
+    limiter: VisitorLimiter = request.app.state.workspace_limiter
+    if not limiter.allow(get_visitor(request)):
+        request.app.state.metrics.refused.labels("workspaces").inc()
         raise HTTPException(429, "Too many new workspaces. Try again in a minute")
     workspace, token = registry.create_workspace()
     return WorkspaceCreated(id=workspace.id, token=token)
@@ -143,7 +127,7 @@ async def create_session(
 ) -> SessionOut:
     if body.source is Source.UPLOAD:
         # Say so now, not after the visitor has sent a large file.
-        request.app.state.videos.check_room(workspace)
+        request.app.state.videos.check_room(workspace, get_visitor(request))
     session = registry.create_session(
         workspace,
         body.name,

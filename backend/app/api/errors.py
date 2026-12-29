@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from app.api.detections import InferenceFailedError
+from app.api.problem import problem
 from app.repositories.reads import NoClockError, TooManyBucketsError
 from app.services.recorder import HistoryUnavailableError
 from app.services.registry import (
@@ -15,25 +16,10 @@ from app.services.registry import (
     SessionNotFoundError,
     SessionRunningError,
     UnauthorizedError,
+    VisitorLimitError,
 )
 from app.services.videos import VideoError, VideoStateError
 from app.vision.preprocessing import ImageError
-
-
-def problem(status: int, code: str, detail: str) -> JSONResponse:
-    return JSONResponse(
-        {
-            "type": "about:blank",
-            "title": HTTPStatus(status).phrase,
-            "status": status,
-            "code": code,
-            "detail": detail,
-        },
-        status_code=status,
-        media_type="application/problem+json",
-        headers={"WWW-Authenticate": "Bearer"} if status == 401 else None,
-    )
-
 
 DOMAIN_ERRORS: dict[type[Exception], tuple[int, str, str]] = {
     UnauthorizedError: (401, "unauthorized", "A valid workspace token is required"),
@@ -41,6 +27,7 @@ DOMAIN_ERRORS: dict[type[Exception], tuple[int, str, str]] = {
     SessionRunningError: (409, "session_running", "Stop the session before deleting it"),
     VideoStateError: (409, "video_state", "The session is not in a state that allows this"),
     ServerFullError: (429, "server_full", "The server is busy. Try again soon"),
+    VisitorLimitError: (429, "visitor_limit", "Another session from your network is still open"),
     HistoryUnavailableError: (503, "history_unavailable", "Saved history is not available now"),
     TooManyBucketsError: (422, "range_too_long", "Choose a longer interval or a shorter range"),
     NoClockError: (422, "no_clock_time", "The recording time of a video file is unknown"),
@@ -74,6 +61,11 @@ def install_error_handlers(app: FastAPI) -> None:
 
     for kind in DOMAIN_ERRORS:
         app.add_exception_handler(kind, domain)
+
+    @app.exception_handler(Exception)
+    async def unexpected(_: Request, error: Exception) -> JSONResponse:
+        # The server's own error log reports the traceback.
+        return problem(500, "server_error", "Something went wrong on the server")
 
     @app.exception_handler(ImageError)
     async def image(_: Request, error: ImageError) -> JSONResponse:

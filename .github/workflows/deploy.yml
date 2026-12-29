@@ -1,0 +1,52 @@
+# Puts one commit on the public server, or returns to an earlier one. It never starts by itself.
+#
+# It needs an environment named "production" in the repository's settings, with a required reviewer,
+# the variables DEPLOY_HOST and DEPLOY_USER, and the secrets DEPLOY_KEY and DEPLOY_KNOWN_HOSTS.
+# Until a person has set those up, it stops at the first step. See docs/DEPLOYMENT.md.
+name: deploy
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit ID on main. For a rollback, the earlier one.
+        required: true
+permissions:
+  contents: read
+  checks: read
+concurrency:
+  group: production
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    environment: production
+    steps:
+      - name: Accept only a commit whose checks have passed
+        env:
+          COMMIT: ${{ inputs.commit }}
+          HOST: ${{ vars.DEPLOY_HOST }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Give the full commit ID"; exit 1; }
+          [[ -n "$HOST" ]] || { echo "::error::No server is set up"; exit 1; }
+          where=$(gh api "repos/$GITHUB_REPOSITORY/compare/$COMMIT...main" --jq .status)
+          [[ "$where" == ahead || "$where" == identical ]] || { echo "::error::Not on main"; exit 1; }
+          gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$COMMIT/check-runs?app_id=15368&per_page=100" \
+            --jq '.check_runs[] | select(.name != "deploy") | "\(.conclusion) \(.name)"' | tee checks
+          grep -q "^success Containers$" checks
+          ! grep -v "^success " checks
+      - name: Deploy over SSH
+        env:
+          COMMIT: ${{ inputs.commit }}
+          TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known"
+          ssh -i "$RUNNER_TEMP/key" -o UserKnownHostsFile="$RUNNER_TEMP/known" \
+            -o StrictHostKeyChecking=yes "$TARGET" "cd roadlens && ./infrastructure/deploy.sh $COMMIT"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/key"

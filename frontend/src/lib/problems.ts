@@ -37,6 +37,14 @@ const PROBLEMS = {
     "The server is running without its model. Check the server log, then try again.",
   ],
   busy: ["The server is full", "Other sessions are using it. Try again in a minute."],
+  visitor_limit: [
+    "A session from your network is still open",
+    "This demo allows one at a time, so that others get a turn. Close the other tab or device, then try again.",
+  ],
+  time_limit: [
+    "This session reached its time limit",
+    "The demo ends sessions so that others get a turn. Your counts stay below. Press Start for a new session.",
+  ],
   replaced: [
     "This session was opened or ended elsewhere",
     "Press Start to begin a new session here.",
@@ -47,7 +55,7 @@ const PROBLEMS = {
   ],
   lost: [
     "The connection was lost",
-    "Reconnecting for 30 seconds didn't work. Press Start to begin a new session.",
+    "The server restarted, or could not be reached for 30 seconds. Press Start to begin a new session.",
   ],
   protocol: [
     "The server rejected the video",

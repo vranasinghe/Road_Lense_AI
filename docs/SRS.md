@@ -108,9 +108,9 @@ Definitions, formulas and limits are in [ANALYTICS.md](ANALYTICS.md).
 | FR-MDL-01 | S | Choose a recorded model version, and go back | One setting changes file, checksum and classes together; a version that cannot be loaded is replaced by the baseline, and this is reported | See [matrix](TRACEABILITY.md) |
 | FR-MDL-02 | S | Approve a trained model by evidence only | A version that fails any rule in `ml/evaluation/promotion.json` does not start without an explicit override | See [matrix](TRACEABILITY.md) |
 | FR-EVL-02 | M | Publish only measured accuracy | The model page shows "Not evaluated" until an evaluation record exists | See [matrix](TRACEABILITY.md) |
-| FR-DEM-01 | M | Offer a public demo over HTTPS | A new visitor can complete a live session, and a sample-video session without a camera | |
+| FR-DEM-01 | M | Offer a public demo over HTTPS | A new visitor can complete a live session, and a sample-video session without a camera | See [matrix](TRACEABILITY.md) |
 | FR-DEM-02 | M | Handle a full server | Beyond the session limit, visitors get a "busy" message; running sessions keep working | See [matrix](TRACEABILITY.md) |
-| FR-DEM-03 | M | Offer the source code | Every page links to the public source of the exact version running, as AGPL-3.0 section 13 requires | |
+| FR-DEM-03 | M | Offer the source code | Every page links to the public source of the exact version running, as AGPL-3.0 section 13 requires | See [matrix](TRACEABILITY.md) |
 
 ## 4. Non-functional requirements
 

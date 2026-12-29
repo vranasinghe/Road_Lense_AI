@@ -312,7 +312,7 @@ def main() -> None:
             "os": platform.platform(),
             "cpu": platform.processor(),
             "logical_cpus": os.cpu_count(),
-            **{p: version(p) for p in ("torch", "ultralytics", "opencv-python", "numpy")},
+            **{p: version(p) for p in ("torch", "ultralytics", "opencv-python-headless", "numpy")},
         },
         "device": loaded["device"],
         "model_load_and_warmup_ms": loaded["load_ms"],

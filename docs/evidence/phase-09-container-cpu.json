@@ -1,0 +1,352 @@
+{
+  "measured_at": "2026-12-29T06:52:03+00:00",
+  "input": "SYNTHETIC pan, 1280x720 JPEG at 30 FPS, analysed at 640 px; not accuracy",
+  "image": "sha256:b5db9467804a85b1b69b8c9cd0293f890638507bb40b876caf7682655330a2b4 1791902355",
+  "computer": {
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "logical_processors": 32,
+    "docker": "29.8.2"
+  },
+  "results": [
+    {
+      "processors": 1,
+      "memory_limit": "2g",
+      "threads": 1,
+      "start_to_ready_s": 2.9,
+      "memory_mb_idle": 315,
+      "sessions": [
+        {
+          "count": 1,
+          "fps_each": [
+            18.8
+          ],
+          "inference_ms": {
+            "p50": 45.0,
+            "p95": 59.1
+          },
+          "round_trip_ms": {
+            "p50": 53.4,
+            "p95": 68.3
+          },
+          "memory_mb_after": 345
+        },
+        {
+          "count": 2,
+          "fps_each": [
+            10.6,
+            10.6
+          ],
+          "inference_ms": {
+            "p50": 47.0,
+            "p95": 58.9
+          },
+          "round_trip_ms": {
+            "p50": 92.5,
+            "p95": 112.5
+          },
+          "memory_mb_after": 346
+        },
+        {
+          "count": 3,
+          "fps_each": [
+            6.5,
+            6.5,
+            6.4
+          ],
+          "inference_ms": {
+            "p50": 50.0,
+            "p95": 61.1
+          },
+          "round_trip_ms": {
+            "p50": 155.0,
+            "p95": 181.7
+          },
+          "memory_mb_after": 355
+        },
+        {
+          "count": 4,
+          "fps_each": [
+            5.0,
+            5.0,
+            5.0,
+            5.1
+          ],
+          "inference_ms": {
+            "p50": 48.7,
+            "p95": 60.5
+          },
+          "round_trip_ms": {
+            "p50": 195.8,
+            "p95": 232.6
+          },
+          "memory_mb_after": 360
+        }
+      ],
+      "upload": {
+        "clip_seconds": 17.9,
+        "analysis_seconds": 29.6,
+        "frames_per_second": 15.2,
+        "memory_mb_max": 400,
+        "crossings": 28,
+        "files_left": 0
+      },
+      "memory_mb_peak_with_file_cache": 401,
+      "killed_for_memory": 0
+    },
+    {
+      "processors": 2,
+      "memory_limit": "2g",
+      "threads": 2,
+      "start_to_ready_s": 2.4,
+      "memory_mb_idle": 308,
+      "sessions": [
+        {
+          "count": 1,
+          "fps_each": [
+            25.5
+          ],
+          "inference_ms": {
+            "p50": 28.9,
+            "p95": 33.1
+          },
+          "round_trip_ms": {
+            "p50": 37.8,
+            "p95": 46.6
+          },
+          "memory_mb_after": 325
+        },
+        {
+          "count": 2,
+          "fps_each": [
+            15.1,
+            15.1
+          ],
+          "inference_ms": {
+            "p50": 30.0,
+            "p95": 40.7
+          },
+          "round_trip_ms": {
+            "p50": 64.7,
+            "p95": 84.8
+          },
+          "memory_mb_after": 336
+        },
+        {
+          "count": 3,
+          "fps_each": [
+            10.4,
+            10.2,
+            10.2
+          ],
+          "inference_ms": {
+            "p50": 29.8,
+            "p95": 39.6
+          },
+          "round_trip_ms": {
+            "p50": 96.4,
+            "p95": 108.6
+          },
+          "memory_mb_after": 337
+        },
+        {
+          "count": 4,
+          "fps_each": [
+            7.8,
+            7.6,
+            7.8,
+            7.8
+          ],
+          "inference_ms": {
+            "p50": 29.7,
+            "p95": 38.5
+          },
+          "round_trip_ms": {
+            "p50": 128.6,
+            "p95": 144.5
+          },
+          "memory_mb_after": 345
+        }
+      ],
+      "upload": {
+        "clip_seconds": 17.9,
+        "analysis_seconds": 19.0,
+        "frames_per_second": 23.6,
+        "memory_mb_max": 383,
+        "crossings": 28,
+        "files_left": 0
+      },
+      "memory_mb_peak_with_file_cache": 387,
+      "killed_for_memory": 0
+    },
+    {
+      "processors": 2,
+      "memory_limit": "4g",
+      "threads": 2,
+      "start_to_ready_s": 2.4,
+      "memory_mb_idle": 325,
+      "sessions": [
+        {
+          "count": 1,
+          "fps_each": [
+            27.2
+          ],
+          "inference_ms": {
+            "p50": 27.3,
+            "p95": 30.0
+          },
+          "round_trip_ms": {
+            "p50": 35.9,
+            "p95": 45.2
+          },
+          "memory_mb_after": 335
+        },
+        {
+          "count": 2,
+          "fps_each": [
+            15.5,
+            15.5
+          ],
+          "inference_ms": {
+            "p50": 29.6,
+            "p95": 38.6
+          },
+          "round_trip_ms": {
+            "p50": 64.7,
+            "p95": 74.0
+          },
+          "memory_mb_after": 344
+        },
+        {
+          "count": 3,
+          "fps_each": [
+            9.8,
+            9.8,
+            9.8
+          ],
+          "inference_ms": {
+            "p50": 31.6,
+            "p95": 41.2
+          },
+          "round_trip_ms": {
+            "p50": 100.4,
+            "p95": 117.5
+          },
+          "memory_mb_after": 353
+        },
+        {
+          "count": 4,
+          "fps_each": [
+            7.6,
+            7.6,
+            7.6,
+            7.6
+          ],
+          "inference_ms": {
+            "p50": 30.5,
+            "p95": 38.4
+          },
+          "round_trip_ms": {
+            "p50": 130.9,
+            "p95": 140.7
+          },
+          "memory_mb_after": 354
+        }
+      ],
+      "upload": {
+        "clip_seconds": 17.9,
+        "analysis_seconds": 19.2,
+        "frames_per_second": 23.4,
+        "memory_mb_max": 387,
+        "crossings": 28,
+        "files_left": 0
+      },
+      "memory_mb_peak_with_file_cache": 395,
+      "killed_for_memory": 0
+    },
+    {
+      "processors": 4,
+      "memory_limit": "4g",
+      "threads": 4,
+      "start_to_ready_s": 2.3,
+      "memory_mb_idle": 325,
+      "sessions": [
+        {
+          "count": 1,
+          "fps_each": [
+            29.9
+          ],
+          "inference_ms": {
+            "p50": 19.6,
+            "p95": 24.5
+          },
+          "round_trip_ms": {
+            "p50": 28.4,
+            "p95": 42.4
+          },
+          "memory_mb_after": 347
+        },
+        {
+          "count": 2,
+          "fps_each": [
+            20.5,
+            20.4
+          ],
+          "inference_ms": {
+            "p50": 22.0,
+            "p95": 30.8
+          },
+          "round_trip_ms": {
+            "p50": 48.8,
+            "p95": 60.0
+          },
+          "memory_mb_after": 353
+        },
+        {
+          "count": 3,
+          "fps_each": [
+            13.1,
+            13.2,
+            13.1
+          ],
+          "inference_ms": {
+            "p50": 22.9,
+            "p95": 32.6
+          },
+          "round_trip_ms": {
+            "p50": 75.3,
+            "p95": 88.1
+          },
+          "memory_mb_after": 359
+        },
+        {
+          "count": 4,
+          "fps_each": [
+            9.8,
+            9.8,
+            9.9,
+            9.8
+          ],
+          "inference_ms": {
+            "p50": 22.9,
+            "p95": 32.5
+          },
+          "round_trip_ms": {
+            "p50": 100.0,
+            "p95": 117.3
+          },
+          "memory_mb_after": 361
+        }
+      ],
+      "upload": {
+        "clip_seconds": 17.9,
+        "analysis_seconds": 14.5,
+        "frames_per_second": 30.8,
+        "memory_mb_max": 402,
+        "crossings": 28,
+        "files_left": 0
+      },
+      "memory_mb_peak_with_file_cache": 403,
+      "killed_for_memory": 0
+    }
+  ]
+}

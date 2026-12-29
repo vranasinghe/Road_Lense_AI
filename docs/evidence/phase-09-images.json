@@ -1,0 +1,101 @@
+{
+  "scanned_at": "2026-12-29",
+  "tool": "Trivy, all severities, without exceptions",
+  "images": {
+    "backend": {
+      "id": "sha256:b1e8627eef386cfc16ed0c3926a500864f932970a5eab439b92b1583e04eafa7",
+      "packages_in_sbom": 155,
+      "secrets": 0,
+      "findings": {
+        "backend.tar (debian 13.8)": {
+          "by_severity": {
+            "LOW": 68,
+            "HIGH": 53,
+            "MEDIUM": 83,
+            "UNKNOWN": 31
+          },
+          "with_a_fix": 0,
+          "high": [
+            "CVE-2025-69720 libncursesw6",
+            "CVE-2025-69720 libtinfo6",
+            "CVE-2025-69720 ncurses-base",
+            "CVE-2025-69720 ncurses-bin",
+            "CVE-2026-119373 libsqlite3-0",
+            "CVE-2026-119374 libsqlite3-0",
+            "CVE-2026-119379 libsqlite3-0",
+            "CVE-2026-119586 libsqlite3-0",
+            "CVE-2026-146838 libc-bin",
+            "CVE-2026-146838 libc6",
+            "CVE-2026-154739 libsqlite3-0",
+            "CVE-2026-154740 libsqlite3-0",
+            "CVE-2026-16742 libsystemd0",
+            "CVE-2026-16742 libudev1",
+            "CVE-2026-54369 libacl1",
+            "CVE-2026-76642 bsdutils",
+            "CVE-2026-76642 libblkid1",
+            "CVE-2026-76642 liblastlog2-2",
+            "CVE-2026-76642 libmount1",
+            "CVE-2026-76642 libsmartcols1",
+            "CVE-2026-76642 libuuid1",
+            "CVE-2026-76642 login",
+            "CVE-2026-76642 mount",
+            "CVE-2026-76642 util-linux",
+            "CVE-2026-78408 bsdutils",
+            "CVE-2026-78408 libblkid1",
+            "CVE-2026-78408 liblastlog2-2",
+            "CVE-2026-78408 libmount1",
+            "CVE-2026-78408 libsmartcols1",
+            "CVE-2026-78408 libuuid1",
+            "CVE-2026-78408 login",
+            "CVE-2026-78408 mount",
+            "CVE-2026-78408 util-linux",
+            "CVE-2026-78409 bsdutils",
+            "CVE-2026-78409 libblkid1",
+            "CVE-2026-78409 liblastlog2-2",
+            "CVE-2026-78409 libmount1",
+            "CVE-2026-78409 libsmartcols1",
+            "CVE-2026-78409 libuuid1",
+            "CVE-2026-78409 login",
+            "CVE-2026-78409 mount",
+            "CVE-2026-78409 util-linux",
+            "CVE-2026-78410 bsdutils",
+            "CVE-2026-78410 libblkid1",
+            "CVE-2026-78410 liblastlog2-2",
+            "CVE-2026-78410 libmount1",
+            "CVE-2026-78410 libsmartcols1",
+            "CVE-2026-78410 libuuid1",
+            "CVE-2026-78410 login",
+            "CVE-2026-78410 mount",
+            "CVE-2026-78410 util-linux",
+            "CVE-2026-91094 dpkg",
+            "CVE-2026-9538 perl-base"
+          ]
+        },
+        "Python": {
+          "by_severity": {
+            "MEDIUM": 1
+          },
+          "with_a_fix": 0,
+          "high": []
+        }
+      }
+    },
+    "web": {
+      "id": "sha256:95511c883796f4523e02cc3d3c44aac8205d19e0f298ee6fc7addfd5a2e149a5",
+      "packages_in_sbom": 181,
+      "secrets": 0,
+      "findings": {
+        "caddy": {
+          "by_severity": {
+            "HIGH": 1,
+            "MEDIUM": 2
+          },
+          "with_a_fix": 0,
+          "high": [
+            "CVE-2026-116587 github.com/go-jose/go-jose/v3"
+          ]
+        }
+      }
+    }
+  }
+}

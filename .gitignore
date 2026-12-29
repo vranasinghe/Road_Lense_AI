@@ -17,6 +17,8 @@
 # except the tiny FFmpeg test patterns, which are synthetic
 !backend/tests/fixtures/*.mp4
 !backend/tests/fixtures/*.mov
+# and the sample clip of the demo: CC0, without readable plates
+!frontend/public/demo/road.webm
 /data/
 backend/models/
 mlruns/
@@ -37,3 +39,8 @@ test-results/
 
 .DS_Store
 Thumbs.db
+
+# Built by frontend/scripts/notices.mjs and copied from the repository
+frontend/public/third-party.txt
+frontend/public/LICENSE.txt
+frontend/out/

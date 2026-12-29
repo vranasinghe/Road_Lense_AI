@@ -6,6 +6,8 @@ import type { NextConfig } from "next";
 const shared = existsSync("../.env") ? parseEnv(readFileSync("../.env", "utf8")) : {};
 const api =
   process.env.NEXT_PUBLIC_API_URL ?? shared.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+/** For the containers: plain files, which need no Node.js server. Their headers come from Caddy. */
+const files = process.env.ROADLENS_STATIC === "1";
 const dev = process.env.NODE_ENV === "development";
 
 const contentSecurityPolicy = [
@@ -23,25 +25,33 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
-  env: { NEXT_PUBLIC_API_URL: api },
+  env: {
+    NEXT_PUBLIC_API_URL: api,
+    NEXT_PUBLIC_SOURCE_URL:
+      process.env.NEXT_PUBLIC_SOURCE_URL ?? "https://github.com/vranasinghe/Road-Lense-AI",
+    NEXT_PUBLIC_COMMIT: process.env.NEXT_PUBLIC_COMMIT ?? "",
+  },
+  ...(files && { output: "export" }),
   poweredByHeader: false,
   allowedDevOrigins: ["127.0.0.1"],
   turbopack: {
     rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },
   },
-  async headers() {
-    return [
-      {
-        source: "/:path*",
-        headers: [
-          { key: "Content-Security-Policy", value: contentSecurityPolicy },
-          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
-          { key: "Referrer-Policy", value: "no-referrer" },
-          { key: "X-Content-Type-Options", value: "nosniff" },
-        ],
-      },
-    ];
-  },
+  headers: files
+    ? undefined
+    : async () => [
+        {
+          source: "/:path*",
+          headers: [
+            { key: "Content-Security-Policy", value: contentSecurityPolicy },
+            { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+            { key: "Referrer-Policy", value: "no-referrer" },
+            { key: "X-Content-Type-Options", value: "nosniff" },
+            { key: "X-Frame-Options", value: "DENY" },
+            { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          ],
+        },
+      ],
 };
 
 export default nextConfig;

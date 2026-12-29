@@ -43,6 +43,7 @@ ANALYSED_SIDE = 1280  # the same as live video, and as the accuracy measurements
 MAX_DURATION_MS = 5 * 60 * 1000
 MAX_DECODED = 5 * 60 * 240  # stops files whose timestamps barely move
 THREADS = 2
+MAX_MEMORY = 1536 * 1024 * 1024  # address space, of which far less is really used
 
 
 class FrameSampler:
@@ -114,7 +115,18 @@ def frames(
     yield (END if last >= 0 else DAMAGED), last, decoded, b""
 
 
+def confine() -> None:
+    """On Linux, bound this process, and make it the first to go if memory runs out."""
+    if sys.platform == "linux":
+        import resource
+
+        resource.setrlimit(resource.RLIMIT_AS, (MAX_MEMORY, MAX_MEMORY))
+        with open("/proc/self/oom_score_adj", "w") as score:
+            score.write("1000")
+
+
 def main() -> None:
+    confine()
     path, max_fps = sys.argv[1], float(sys.argv[2])
     output = sys.stdout.buffer
     capture = cv2.VideoCapture(path, cv2.CAP_FFMPEG, [cv2.CAP_PROP_N_THREADS, THREADS])

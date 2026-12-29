@@ -41,13 +41,16 @@ export function VideoAnalysis() {
   const ratio = size ? size.width / size.height : 16 / 9;
   const { lines, regions } = setup;
 
-  const choose = (file: File | undefined) => {
-    if (!file) return;
+  const forget = () => {
     // Another video shows another road.
     setSetup(NO_SETUP);
     setEditing(null);
     setRegion(null);
     setPosition(0);
+  };
+  const choose = (file: File | undefined) => {
+    if (!file) return;
+    forget();
     video.choose(file);
   };
 
@@ -180,6 +183,18 @@ export function VideoAnalysis() {
                   <FileVideoIcon aria-hidden="true" />
                   {video.url ? "Choose another video" : "Choose video"}
                 </Button>
+                {!video.url && (
+                  <Button
+                    variant="outline"
+                    className="h-11 w-full px-5 sm:w-auto"
+                    onClick={() => {
+                      forget();
+                      void video.chooseSample();
+                    }}
+                  >
+                    Use the sample video
+                  </Button>
+                )}
               </>
             )}
             <Field id="image-size" label="Analysis detail">

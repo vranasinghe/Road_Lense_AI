@@ -8,7 +8,8 @@ import structlog
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ValidationError
 
-from app.api.http import find_workspace
+from app.api.guard import VisitorLimiter
+from app.api.http import find_workspace, get_visitor
 from app.api.schemas import (
     CLIENT_MESSAGE,
     PROTOCOL_VERSION,
@@ -30,6 +31,7 @@ from app.api.schemas import (
     vehicles_out,
 )
 from app.core.config import Settings
+from app.core.metrics import Metrics
 from app.services.frames import (
     MAX_JPEG_BYTES,
     MAX_SIDE,
@@ -49,6 +51,7 @@ from app.services.registry import (
     SessionStatus,
     Source,
     UnauthorizedError,
+    VisitorLimitError,
 )
 
 router = APIRouter()
@@ -58,6 +61,7 @@ MAX_TEXT = 8192
 SEND_TIMEOUT_S = 10
 MAX_CONSECUTIVE_FAILURES = 5
 FRAME_BURST_S = 1.0
+KNOWN_CODES = {1000, 1001, 1006, 1009, 1011, 1012} | set(range(4400, 4431))
 HEARTBEAT_MS = 5000  # how often clients should send "ping"
 
 
@@ -81,12 +85,18 @@ class RateLimiter:
 
 class LiveConnection:
     def __init__(
-        self, socket: WebSocket, session: Session, processor: FrameProcessor, settings: Settings
+        self,
+        socket: WebSocket,
+        session: Session,
+        processor: FrameProcessor,
+        settings: Settings,
+        metrics: Metrics | None = None,
     ) -> None:
         self._socket = socket
         self._session = session
         self._processor = processor
         self._settings = settings
+        self._metrics = metrics or Metrics()
         self._waiting: tuple[FramePacket, float] | None = None
         self._frame_ready = asyncio.Event()
         self._closed_by_server = asyncio.Event()
@@ -149,6 +159,7 @@ class LiveConnection:
                 packet = parse_packet(message.get("bytes") or b"")
                 if not self._frames.allow():
                     self._session.dropped_frames += 1
+                    self._metrics.dropped.labels("rate_limited").inc()
                     raise FrameError(packet.frame_id, "rate_limited")
                 await self._accept(packet)
             except FrameError as error:
@@ -192,6 +203,7 @@ class LiveConnection:
         self._frame_ready.set()
         if replaced is not None:
             session.dropped_frames += 1
+            self._metrics.dropped.labels("superseded").inc()
             await self._reject(replaced[0].frame_id, "superseded")
 
     async def _work(self) -> None:
@@ -213,6 +225,7 @@ class LiveConnection:
             except Exception:
                 self._session.record_failure(packet.captured_ms)
                 failures += 1
+                self._metrics.errors.labels("inference").inc()
                 log.exception("inference_failed", session_id=self._session.id)
                 if failures >= MAX_CONSECUTIVE_FAILURES:
                     raise
@@ -228,6 +241,8 @@ class LiveConnection:
         sample = (session.revision, session.traffic.samples)
         crossings = session.record(packet.captured_ms, result)
         sampled = sample != (session.revision, session.traffic.samples)
+        processing_ms = (time.perf_counter() - received) * 1e3
+        self._metrics.frame_ms.observe(processing_ms)
 
         await self.send(
             ResultMessage(
@@ -235,7 +250,7 @@ class LiveConnection:
                 frame_id=packet.frame_id,
                 captured_ms=packet.captured_ms,
                 inference_ms=round(result.inference_ms, 2),
-                processing_ms=round((time.perf_counter() - received) * 1e3, 2),
+                processing_ms=round(processing_ms, 2),
                 width=result.width,
                 height=result.height,
                 visible=session.visible,
@@ -320,11 +335,16 @@ async def stream(socket: WebSocket, session_id: str) -> None:
     registry: SessionRegistry = socket.app.state.registry
     # Browsers always send Origin. Tools without it still need a valid token.
     origin = socket.headers.get("origin")
+    metrics: Metrics = socket.app.state.metrics
     if origin is not None and origin not in settings.allowed_origins:
+        metrics.refused.labels("origin").inc()
         await socket.close(4403)  # before accept, so the browser sees HTTP 403
         return
+    visitor = get_visitor(socket)
+    limiter: VisitorLimiter = socket.app.state.connection_limiter
     await socket.accept()
-    if not admit(socket, settings.max_live_connections):
+    if not limiter.allow(visitor) or not admit(socket, settings.max_live_connections):
+        metrics.refused.labels("connections").inc()
         await socket.close(4429, "server full")
         return
 
@@ -341,8 +361,8 @@ async def stream(socket: WebSocket, session_id: str) -> None:
         if session.source is not Source.CAMERA:
             session = None
             raise SessionNotFoundError
-        connection = LiveConnection(socket, session, processor, settings)
-        resumed = registry.attach(workspace, session_id, connection.disconnect)
+        connection = LiveConnection(socket, session, processor, settings, metrics)
+        resumed = registry.attach(workspace, session_id, connection.disconnect, visitor)
         log.info("stream_connected", session_id=session.id, resumed=resumed)
         await connection.send(
             ReadyMessage(
@@ -369,6 +389,8 @@ async def stream(socket: WebSocket, session_id: str) -> None:
                     counting=CountingState.of(session),
                 )
             )
+        elif session.timed_out:
+            close_code, reason = 4410, "time limit"
         else:
             close_code, reason = 4409, "replaced or ended"
     except ProtocolError as error:
@@ -381,6 +403,10 @@ async def stream(socket: WebSocket, session_id: str) -> None:
         close_code, reason = 4409, "session finished"
     except ServerFullError:
         close_code, reason = 4429, "server full"
+        metrics.refused.labels("live_sessions").inc()
+    except VisitorLimitError:
+        close_code, reason = 4430, "one session at a time"
+        metrics.refused.labels("visitor").inc()
     except HistoryUnavailableError:
         close_code, reason = 1011, "history unavailable"
     except WebSocketDisconnect as gone:
@@ -397,10 +423,13 @@ async def stream(socket: WebSocket, session_id: str) -> None:
     except TimeoutError:
         close_code = 1006  # too slow to receive results
     except Exception:
-        log.exception("stream_failed", session_id=session_id)
+        # The address is whatever the caller typed, so only a real session is named.
+        log.exception("stream_failed", session_id=session.id if session else None)
+        metrics.errors.labels("stream").inc()
         close_code, reason = 1011, "server error"
     finally:
         socket.app.state.live_connections -= 1
+        metrics.closed.labels(str(close_code) if close_code in KNOWN_CODES else "other").inc()
         if session is not None and connection is not None:
             registry.detach(session, connection.disconnect)
             log.info(

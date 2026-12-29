@@ -16,7 +16,8 @@ footage can contain faces and number plates, so rules on filming depend on the c
 | Crossing events: time, line, direction, vehicle type | History | PostgreSQL | On request, or 30 days after the session ended (**built and tested**) |
 | Minute totals, congestion, alerts, session name and settings | History and export | PostgreSQL | As above |
 | Workspace token | Access | Browser; only its hash on the server | With the workspace |
-| IP address | Rate limiting | Memory; the host may keep its own logs | Not written to application logs |
+| IP address | Limits for each visitor | Memory, as a code made with a key that changes at every start | After a few minutes without a request. Not in any log of RoadLens (**built and tested**); the host may keep its own |
+| Backups | Recovery | On the server | After 14 days. They hold no pictures and no temporary vehicle IDs (**built and tested**) |
 
 ## Commitments
 
@@ -40,16 +41,15 @@ Use footage we recorded lawfully or whose licence allows this use. Keep it out o
 blur faces and plates in anything published, and record its source in
 [LICENSING.md](LICENSING.md).
 
-Five public clips are used so far. They show number plates and some faces, so they stay in the Git-ignored `data/`
+One of them, *berlin-1* (CC0), was reduced to 640x360 without sound as the sample video. In 14 checked frames no plate or face is readable.
+The rest of this section is about the originals. Five public clips are used so far. They show number plates and some faces, so they stay in the Git-ignored `data/`
 folder. Only times, directions and vehicle types taken from them are committed.
 
 ## Gaps to close before public release
 
-- Client addresses are no longer logged when the server runs with `python -m app`, which a test
-  checks. Starting it through the `uvicorn` command instead would log them again.
-- Write a visitor-facing privacy notice naming the chosen hosts and their log retention.
-- Turn off the image endpoint (`ROADLENS_IMAGE_ENDPOINT=false`) on a public server.
+- Name the chosen host and how long it keeps logs in the visitors' privacy text on the About page.
+- A restored backup brings back sessions that were deleted after it was made. [DEPLOYMENT.md](DEPLOYMENT.md#backup-and-restore) says what to do.
 - Deleting a file does not overwrite the disk. Use encrypted storage on the host.
-- Database backups made by a host can keep deleted data for longer than 30 days. Choose and state their retention.
+- If the host makes copies of the whole server, those keep deleted data too. Choose and state their retention.
 - A saved event has an exact time. Someone who already knows when a particular vehicle passed could recognise its row, so do not publish
   events; the CSV holds only totals by interval.

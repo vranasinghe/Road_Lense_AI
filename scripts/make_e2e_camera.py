@@ -80,6 +80,7 @@ def main() -> None:
     frames = panned_jpegs(150)
     (output / "pan.mjpeg").write_bytes(b"".join(frames))
     (output / "still.mjpeg").write_bytes(frames[0] * 30)
+    (output / "photo.jpg").write_bytes(frames[0])
 
     crossing = crossing_jpegs()
     (output / "cross.mjpeg").write_bytes(b"".join(crossing))

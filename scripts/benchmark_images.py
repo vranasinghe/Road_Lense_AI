@@ -95,7 +95,7 @@ def main() -> None:
             "os": platform.platform(),
             "cpu": platform.processor(),
             "python": platform.python_version(),
-            **{p: version(p) for p in ("torch", "ultralytics", "opencv-python", "pillow")},
+            **{p: version(p) for p in ("torch", "ultralytics", "opencv-python-headless", "pillow")},
         },
         "results": results,
     }

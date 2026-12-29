@@ -1,0 +1,19 @@
+# Known flaws that are accepted for now. Each needs a reason and an end date, after which the scan
+# fails again. docs/security/VULNERABILITIES.md has the full assessment.
+vulnerabilities:
+  - id: CVE-2026-137940
+    paths: ["backend/uv.lock"]
+    statement: Pillow ImageMath crash. No fix is released. RoadLens never uses ImageMath, and its code is deleted from the image.
+    expired_at: 2027-03-31
+  - id: CVE-2026-116587
+    paths: ["infrastructure/caddy/go.mod", "usr/bin/caddy"]
+    statement: &jose go-jose v3 has no fix. Caddy uses it only in its private certificate authority, which visitors cannot reach.
+    expired_at: 2027-03-31
+  - id: CVE-2026-116585
+    paths: ["infrastructure/caddy/go.mod", "usr/bin/caddy"]
+    statement: *jose
+    expired_at: 2027-03-31
+  - id: CVE-2026-116586
+    paths: ["infrastructure/caddy/go.mod", "usr/bin/caddy"]
+    statement: *jose
+    expired_at: 2027-03-31

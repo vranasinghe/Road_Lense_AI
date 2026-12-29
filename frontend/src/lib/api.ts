@@ -1,6 +1,7 @@
 import { ProblemError } from "./problems";
 import type { AlertSettings, Setup, VehicleClass } from "./protocol";
 
+/** Empty when the website and the server share one address, as in the containers. */
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(
   /\/$/,
   "",
@@ -29,6 +30,19 @@ function check(response: Response): Response {
   if (response.status === 429) throw new ProblemError("busy");
   if (response.status === 503) throw new ProblemError("model");
   throw new ProblemError("protocol");
+}
+
+/** What the server runs and allows. */
+export interface About {
+  version: string;
+  commit: string | null;
+  source_url: string | null;
+  max_live_sessions: number;
+  live_time_limit_s: number | null;
+}
+
+export async function fetchAbout(): Promise<About> {
+  return check(await request("/api/v1/about")).json();
 }
 
 /** Whether sessions are being saved. Answers even while the model is missing. */
@@ -69,5 +83,6 @@ export async function createSession(
 }
 
 export function streamUrl(sessionId: string): string {
-  return `${API_URL.replace(/^http/, "ws")}/api/v1/ws/live/${sessionId}`;
+  const base = API_URL || window.location.origin;
+  return `${base.replace(/^http/, "ws")}/api/v1/ws/live/${sessionId}`;
 }

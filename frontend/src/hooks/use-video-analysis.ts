@@ -75,6 +75,17 @@ export function useVideoAnalysis(videoRef: RefObject<HTMLVideoElement | null>) {
     [abandon, fail],
   );
 
+  /** The clip that comes with the website, for visitors without a video of their own. */
+  const chooseSample = useCallback(async () => {
+    try {
+      const response = await fetch("/demo/road.webm");
+      if (!response.ok) throw new ProblemError("offline");
+      choose(new File([await response.blob()], "road.webm", { type: "video/webm" }));
+    } catch {
+      fail(new ProblemError("offline"));
+    }
+  }, [choose, fail]);
+
   useEffect(() => () => void (file && URL.revokeObjectURL(file.url)), [file]);
 
   useEffect(() => {
@@ -205,6 +216,7 @@ export function useVideoAnalysis(videoRef: RefObject<HTMLVideoElement | null>) {
     error,
     boxes,
     choose,
+    chooseSample,
     analyse,
     cancel,
     measure,

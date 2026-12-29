@@ -43,8 +43,10 @@ const CLOSE_PROBLEMS: Record<number, ProblemCode> = {
   4404: "lost",
   4408: "idle",
   4409: "replaced",
+  4410: "time_limit",
   4413: "protocol",
   4429: "busy",
+  4430: "visitor_limit",
 };
 
 /**

@@ -68,6 +68,10 @@ class ServerFullError(Exception):
     pass
 
 
+class VisitorLimitError(Exception):
+    """The server has room, but this visitor already uses their share."""
+
+
 @dataclass(eq=False)
 class Session:
     workspace_id: str
@@ -107,6 +111,9 @@ class Session:
     last_captured_ms: float = -1.0
     disconnect: Callable[[], None] | None = None  # closes the connection, or stops the video job
     disconnected_at: float | None = None
+    visitor: str = ""  # from app.api.guard, never an address
+    deadline: float | None = None  # when a time limit ends it
+    timed_out: bool = False
     visible: int = 0  # confirmed vehicles in the latest frame
     inside: set[int] = field(default_factory=set)  # IDs of those whose ground point is in a region
 
@@ -200,13 +207,18 @@ class SessionRegistry:
         clock: Callable[[], float] = time.monotonic,
         congestion: CongestionSettings | None = None,
         observer: SessionObserver | None = None,
+        time_limit_s: float = 0,
+        max_per_visitor: int = 0,
     ) -> None:
         self._observer = observer
         self._max_live = max_live
+        self._time_limit_s = time_limit_s  # for cameras. 0 is no limit, also below
+        self._max_per_visitor = max_per_visitor
         self._grace_s = grace_s
         self._dead_band = dead_band
         self._clock = clock
         self._congestion = congestion or CongestionSettings()
+        self.memory_full = False  # set from outside. Sessions in progress go on
         self._workspaces: dict[bytes, Workspace] = {}  # keyed by token hash, oldest first
 
     # Workspaces
@@ -304,7 +316,13 @@ class SessionRegistry:
         if self._observer is not None:
             self._observer.begun(session, token_hash)
 
-    def attach(self, workspace: Workspace, session_id: str, disconnect: Callable[[], None]) -> bool:
+    def attach(
+        self,
+        workspace: Workspace,
+        session_id: str,
+        disconnect: Callable[[], None],
+        visitor: str = "",
+    ) -> bool:
         """Connect to a session. Returns True when it resumes an earlier connection.
 
         A second connection replaces the first: after a network change the server may not yet know
@@ -320,8 +338,13 @@ class SessionRegistry:
             for other in self._active(workspace):
                 if other.source is Source.CAMERA and other.disconnect is None:
                     self.finish(other, SessionStatus.INTERRUPTED)
-            if self.live_count >= self._max_live:
+            if self.memory_full or self.live_count >= self._max_live:
                 raise ServerFullError
+            if self._max_per_visitor and self._visiting(visitor) >= self._max_per_visitor:
+                raise VisitorLimitError
+            session.visitor = visitor
+            if self._time_limit_s:
+                session.deadline = self._clock() + self._time_limit_s
             self.begin(session, workspace.token_hash)
         elif session.disconnect is not None:
             session.disconnect()
@@ -353,13 +376,16 @@ class SessionRegistry:
             self._observer.ended(session)
 
     def sweep(self) -> None:
-        """End sessions whose reconnect period has passed."""
+        """End sessions whose reconnect period or time limit has passed."""
         now = self._clock()
         for workspace in self._workspaces.values():
             for session in self._active(workspace):
                 since = session.disconnected_at
                 if since is not None and now - since >= self._grace_s:
                     self.finish(session, SessionStatus.INTERRUPTED)
+                elif session.deadline is not None and now >= session.deadline:
+                    session.timed_out = True
+                    self.finish(session, SessionStatus.COMPLETED)
 
     def close(self) -> None:
         for workspace in self._workspaces.values():
@@ -371,6 +397,13 @@ class SessionRegistry:
         """Camera sessions holding a tracker, including those waiting for a reconnect."""
         return sum(
             s.source is Source.CAMERA for w in self._workspaces.values() for s in self._active(w)
+        )
+
+    def _visiting(self, visitor: str) -> int:
+        return sum(
+            s.source is Source.CAMERA and s.visitor == visitor
+            for w in self._workspaces.values()
+            for s in self._active(w)
         )
 
     @staticmethod

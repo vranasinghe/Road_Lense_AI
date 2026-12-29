@@ -1,0 +1,200 @@
+# Checks only: nothing here publishes or deploys, and no job has a secret or can write to GitHub.
+# Every action and tool is fixed to one exact version, by commit or by digest.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1" # new advisories appear without a change here
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  UV_VERSION: "0.13.9"
+  TRIVY: aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+  GITLEAKS: zricethezav/gitleaks:v8.30.0@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9
+  ACTIONLINT: rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+
+jobs:
+  backend-static:
+    name: Backend lint and types
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - &uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --locked
+      - run: uv run --locked ruff check --config pyproject.toml . ../scripts ../ml
+      - run: uv run --locked ruff format --check --config pyproject.toml . ../scripts ../ml
+      - run: uv run --locked mypy
+
+  backend-tests:
+    name: Backend tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - *checkout
+      - *uv
+      - run: uv sync --locked
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/samples
+          key: samples-${{ hashFiles('backend/tests/samples.json') }}
+      - run: uv run --locked python ../scripts/fetch_weights.py
+      - run: uv run --locked python ../scripts/fetch_samples.py
+      # Uses the runner's own PostgreSQL programs to start a temporary database.
+      - run: uv run --locked pytest --junitxml=results.xml
+      - uses: &upload actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with: { name: backend-tests, path: backend/results.xml, retention-days: 14 }
+
+  frontend-static:
+    name: Frontend lint and types
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - *checkout
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx prettier --check .
+      - run: npm run lint
+      - run: npm run typecheck
+
+  frontend-tests:
+    name: Frontend unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - *checkout
+      - *node
+      - run: npm ci
+      - run: npm test
+
+  browser-tests:
+    name: Browser tests (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - *checkout
+      - *node
+      - *uv
+      - run: npm ci
+      - name: Prepare the real server
+        working-directory: backend
+        run: uv sync --locked && uv run --locked python ../scripts/fetch_weights.py
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run e2e -- --project ${{ matrix.browser }}
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: results.xml
+      - uses: *upload
+        if: ${{ !cancelled() }}
+        with: { name: "browser-${{ matrix.browser }}", path: frontend/results.xml, retention-days: 14 }
+
+  dependencies:
+    name: Known vulnerabilities and licences
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *node
+      - *uv
+      - run: npm ci
+        working-directory: frontend
+      - run: npm audit --audit-level=low
+        working-directory: frontend
+      - run: uv sync --locked
+        working-directory: backend
+      # The only exception. docs/security/VULNERABILITIES.md says why and when it ends. Trivy reads
+      # the same exception with its end date from .trivyignore.yaml, and fails when that has passed.
+      - run: uv run --locked pip-audit --skip-editable --ignore-vuln CVE-2026-137940
+        working-directory: backend
+      - run: uv run --locked python ../scripts/check_licences.py
+        working-directory: backend
+      # Reads the lock files, so it also covers the CPU builds of PyTorch that pip-audit skips.
+      - name: Trivy on lock files and configuration
+        run: >
+          docker run --rm -v "$PWD:/src:ro" "$TRIVY" fs --quiet --scanners vuln,misconfig
+          --ignorefile /src/.trivyignore.yaml --exit-code 1 /src
+
+  secrets:
+    name: Secrets in the whole history
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: docker run --rm -v "$PWD:/src:ro" "$GITLEAKS" git /src --redact --no-banner
+
+  documents:
+    name: Documents and workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - *checkout
+      - run: python3 scripts/check_docs.py
+      - run: docker run --rm -v "$PWD:/src:ro" -w /src "$ACTIONLINT" -color
+
+  containers:
+    name: Containers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      ROADLENS_COMMIT: ${{ github.sha }}
+    steps:
+      - *checkout
+      - *uv
+      - run: docker compose build
+      - name: Scan the images
+        run: |
+          for image in backend web; do
+            docker save "roadlens-$image:local" -o "$image.tar"
+            docker run --rm -v "$PWD:/src:ro" -v trivy:/root/.cache "$TRIVY" image --quiet \
+              --input "/src/$image.tar" --scanners vuln,secret --ignore-unfixed \
+              --severity HIGH,CRITICAL --ignorefile /src/.trivyignore.yaml --exit-code 1
+            docker run --rm -v "$PWD:/src:ro" -v trivy:/root/.cache "$TRIVY" image --quiet \
+              --input "/src/$image.tar" --format cyclonedx > "sbom-$image.json"
+            rm "$image.tar"
+          done
+      - run: python3 scripts/release_manifest.py | tee manifest.json
+      - run: docker compose up --no-build --wait --wait-timeout 180
+      - run: uv sync --locked
+        working-directory: backend
+      - run: uv run --locked python ../scripts/check_stack.py --output ../stack.json
+        working-directory: backend
+      - name: Logs of the containers
+        if: failure()
+        run: docker compose logs --tail 200
+      - uses: *upload
+        if: ${{ !cancelled() }}
+        with:
+          name: containers
+          path: |
+            stack.json
+            manifest.json
+            sbom-*.json
+          retention-days: 30

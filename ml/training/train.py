@@ -17,6 +17,7 @@ import subprocess
 import sys
 import time
 from datetime import UTC, datetime
+from importlib.metadata import distributions
 from importlib.metadata import version as package_version
 from pathlib import Path
 from typing import Any
@@ -34,7 +35,9 @@ from ml.datasets.taxonomy import CLASSES  # noqa: E402
 MODELS = ROOT / "backend" / "models"
 RUNS = ROOT / "data" / "runs"
 EXPERIMENTS = ROOT / "ml" / "experiments"
-PACKAGES = ("ultralytics", "torch", "torchvision", "numpy", "opencv-python")
+# The training computer may have either build of OpenCV.
+OPENCV = {"opencv-python", "opencv-python-headless"}
+PACKAGES = ("ultralytics", "torch", "torchvision", "numpy")
 REQUIRED = {"name", "base", "base_sha256", "dataset", "arguments"}
 
 
@@ -123,6 +126,7 @@ def train(config: dict[str, Any], device: str, resume: bool) -> dict[str, Any]:
             "python": platform.python_version(),
             "device": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu",
             **{p: package_version(p) for p in PACKAGES},
+            **{d.name: d.version for d in distributions() if d.name in OPENCV},
             **git_state(),
         },
         "epochs_run": len(epochs),

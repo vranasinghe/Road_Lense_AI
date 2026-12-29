@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request
 from starlette.requests import ClientDisconnect
 
-from app.api.http import CurrentWorkspace, Registry
+from app.api.http import CurrentWorkspace, Registry, get_visitor
 from app.api.schemas import VideoOut
 from app.services.videos import (
     CONTENT_TYPES,
@@ -55,7 +55,7 @@ async def upload(
     declared = request.headers.get("content-length", "")
     if declared.isdigit() and int(declared) > MAX_VIDEO_BYTES:
         raise VideoError("video_too_large")
-    job = videos.reserve(workspace, session)
+    job = videos.reserve(workspace, session, get_visitor(request))
     try:
         await videos.receive(job, aiter(request.stream()), CONTENT_TYPES[kind])
     except ClientDisconnect as error:

@@ -146,7 +146,7 @@ def main() -> None:
             # Read after loading: ultralytics overrides the thread count when it picks a device.
             "torch_threads": torch.get_num_threads(),
             "python": platform.python_version(),
-            **{p: version(p) for p in ("torch", "ultralytics", "opencv-python", "numpy")},
+            **{p: version(p) for p in ("torch", "ultralytics", "opencv-python-headless", "numpy")},
         },
         "results": results,
     }

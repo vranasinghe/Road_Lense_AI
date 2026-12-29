@@ -1,0 +1,20 @@
+# What a public server changes. Needs a .env file: see infrastructure/production.env.example
+services:
+  migrate: &production
+    environment:
+      ROADLENS_ENVIRONMENT: production
+      ROADLENS_ALLOWED_ORIGINS: '["https://${ROADLENS_DOMAIN:?Set the domain, such as roadlens.example.org}"]'
+    build:
+      args:
+        ROADLENS_COMMIT: ${ROADLENS_COMMIT:?Set the full commit ID, from git rev-parse HEAD}
+  backend:
+    <<: *production
+  web:
+    environment:
+      ROADLENS_SITE: ${ROADLENS_DOMAIN}
+    build:
+      args:
+        ROADLENS_COMMIT: ${ROADLENS_COMMIT}
+    ports: !override
+      - "${ROADLENS_HTTP_PORT:-80}:8080"
+      - "${ROADLENS_HTTPS_PORT:-443}:8443"

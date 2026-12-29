@@ -3,7 +3,7 @@
 import asyncio
 import math
 import time
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import partial
@@ -30,10 +30,13 @@ class FrameProcessor:
     Each session has at most one frame here, so the queue cannot exceed the session limit.
     """
 
-    def __init__(self, detector: Detector) -> None:
+    def __init__(
+        self, detector: Detector, measured: Callable[[float], object] = lambda _: None
+    ) -> None:
         self.device = detector.device
         self.details = detector.details
         self._detector = detector
+        self._measured = measured  # told the milliseconds of every inference
         self._last_live = -math.inf
         self._inference = ThreadPoolExecutor(max_workers=1, thread_name_prefix="inference")
 
@@ -90,6 +93,7 @@ class FrameProcessor:
         started = time.perf_counter()
         detections = self._detector.detect(frame, image_size)
         inference_ms = (time.perf_counter() - started) * 1e3
+        self._measured(inference_ms)
         height, width = frame.shape[:2]
         vehicles = tracker.update(detections, (height, width), captured_ms)
         pose = None

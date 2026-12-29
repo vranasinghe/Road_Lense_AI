@@ -1,0 +1,14 @@
+{
+  "measured_at": "2026-12-29",
+  "how": "infrastructure/deploy.sh with docker-compose.production.yml, in a separate clone on the development computer. Address https://localhost, with a certificate from Caddy's private authority. SYNTHETIC camera. Three commits made for this test: A, B with another version number, C that cannot start.",
+  "http_answer": "308 to https",
+  "strict_transport_security": "max-age=31536000",
+  "live_session_over_wss_crossings": 1,
+  "steps": [
+    {"deploy": "A", "result": "running", "version": "0.9.0", "saved_sessions": 1},
+    {"deploy": "B", "result": "running", "backup_first": true, "version": "0.9.1", "saved_sessions": 1},
+    {"deploy": "C", "result": "not healthy, returned to B by itself", "backup_first": true, "version": "0.9.1", "saved_sessions": 1},
+    {"deploy": "A", "result": "running (rollback)", "backup_first": true, "version": "0.9.0", "saved_sessions": 1}
+  ],
+  "seconds_first_time": {"B": 35, "C_and_return": 37, "rollback_to_A": 15}
+}

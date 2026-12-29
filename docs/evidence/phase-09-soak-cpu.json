@@ -1,0 +1,35 @@
+{
+  "measured_at": "2026-12-29T07:03:16+00:00",
+  "input": "SYNTHETIC pan, 1280x720 JPEG at 30 FPS, analysed at 640 px; not accuracy",
+  "image": "sha256:b5db9467804a85b1b69b8c9cd0293f890638507bb40b876caf7682655330a2b4 1791902355",
+  "computer": {
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "logical_processors": 32,
+    "docker": "29.8.2"
+  },
+  "results": [
+    {
+      "minutes": 10.0,
+      "frames": 14307,
+      "dropped_connections": 143,
+      "memory_mb": [
+        311,
+        352,
+        360,
+        365,
+        367,
+        369,
+        368,
+        370,
+        371,
+        372,
+        374,
+        370,
+        374,
+        378,
+        376,
+        377
+      ]
+    }
+  ]
+}

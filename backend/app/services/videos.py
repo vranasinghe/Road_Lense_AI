@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from io import BufferedReader
 from pathlib import Path
@@ -29,6 +29,7 @@ from app.services.registry import (
     SessionRegistry,
     SessionStatus,
     Source,
+    VisitorLimitError,
     Workspace,
 )
 from app.vision.interface import Frame
@@ -177,29 +178,42 @@ class VideoService:
         folder: Path,
         max_videos: int,
         time_limit_s: float,
+        max_per_visitor: int = 0,
     ) -> None:
         self._registry = registry
         self._folder = folder
         self._max_videos = max_videos
         self._time_limit_s = time_limit_s
+        self._max_per_visitor = max_per_visitor  # 0 is no limit
+        self.on_finished: Callable[[SessionStatus], None] = lambda _: None
         self._jobs: WeakKeyDictionary[Session, VideoJob] = WeakKeyDictionary()
         self._queue: asyncio.Queue[VideoJob] = asyncio.Queue()
         self._swept = time.monotonic()
 
     # Requests
 
-    def check_room(self, workspace: Workspace) -> None:
+    @property
+    def active_count(self) -> int:
+        return sum(job.active for job in self._jobs.values())
+
+    def check_room(self, workspace: Workspace, visitor: str = "") -> None:
         active = [job for job in self._jobs.values() if job.active]
-        if len(active) >= self._max_videos or any(
-            job.session.workspace_id == workspace.id for job in active
+        if (
+            self._registry.memory_full
+            or len(active) >= self._max_videos
+            or any(job.session.workspace_id == workspace.id for job in active)
         ):
             raise ServerFullError
+        theirs = sum(job.session.visitor == visitor for job in active)
+        if self._max_per_visitor and theirs >= self._max_per_visitor:
+            raise VisitorLimitError
 
-    def reserve(self, workspace: Workspace, session: Session) -> VideoJob:
+    def reserve(self, workspace: Workspace, session: Session, visitor: str = "") -> VideoJob:
         """Take a place before any data is stored, which bounds the disk space used."""
         if session.source is not Source.UPLOAD or session.status is not SessionStatus.CREATED:
             raise VideoStateError
-        self.check_room(workspace)
+        self.check_room(workspace, visitor)
+        session.visitor = visitor
         self._folder.mkdir(parents=True, exist_ok=True)
         # The name is ours alone. The client's file name is never sent or used.
         handle, name = tempfile.mkstemp(prefix="video-", dir=self._folder)
@@ -340,6 +354,7 @@ class VideoService:
                 job.reader.close()
                 job.reader = None
             job.delete_file()
+            self.on_finished(session.status)
             log.info(
                 "video_finished",
                 session_id=session.id,

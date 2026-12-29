@@ -1,12 +1,13 @@
 # Architecture
 
-A modular monolith: one FastAPI process, one PostgreSQL database, one Next.js frontend. Inference is
+A modular monolith: one FastAPI process, one PostgreSQL database, one Next.js frontend, exported as static files. Inference is
 a separate component inside the process, behind a small interface, so it can move out later.
 Reasons are in the [decision records](adr/).
 
 **Built:** the live path from camera to counts, and uploaded video: `frontend/`, `api/`, `services/`, `vision/`, `tracking/`
 and `analytics/`, saved history: `models/` and `repositories/`, and clip evaluation in `ml/evaluation/`.
-**Planned:** the rest of the evaluation tools, and deployment.
+Containers and deployment: `infrastructure/`.
+**Planned:** the rest of the evaluation tools.
 
 ## Components
 
@@ -137,7 +138,7 @@ A session runs once. Changing its lines, or a reset, starts a new counting perio
 total refers to one known setup. The tracker keeps running. State lives in process memory, so the server must run as **one worker process**. All
 sessions share its throughput. Measured on the reference machine at 640: two sessions get 12.5 FPS each on
 CPU and about 26 on GPU; four on CPU get 6.4. The default limit is therefore two, and must be set again
-from a measurement on the real host. See the [Phase 01 report](phases/PHASE-01-REPORT.md).
+from a measurement on the real host. For containers, see [BENCHMARKS.md](BENCHMARKS.md).
 
 ## Live and uploaded video
 
@@ -186,13 +187,28 @@ Only the persistence layer writes to the database. See [DATA_MODEL.md](DATA_MODE
 
 ```mermaid
 flowchart LR
-  U[Phone or laptop] -->|HTTPS| F[Frontend host]
-  U -->|HTTPS and WSS| B[Backend container, one process, 2 GB or more]
-  B --> P[(Managed PostgreSQL)]
-  G[Pinned model release] -->|checksum verified at build| B
+  U[Phone or laptop] -->|HTTPS and WSS, ports 80 and 443| W
+  subgraph H["One Linux server, Docker Compose"]
+    W["web: Caddy with the finished pages"] -->|"/api and /health only"| B["backend: one process, 2 CPU, 1.5 GB"]
+    B --> P[("db: PostgreSQL")]
+    M["secrets, migrate: once at every start"] --> P
+    K["backup, restore: when asked"] --> P
+  end
+  B -.- X["No way to the internet"]
+  P -.- X
 ```
 
-The host is not chosen. Requirements are in SRS section 7.
+- Only `web` has open ports. `backend` and `db` are on networks that lead nowhere else.
+- Every container has a read-only disk, no special rights, and limits on memory and processes. None runs its service as root.
+- The approved weights are inside the image, and their SHA-256 is checked at build and at start.
+- `/metrics` needs a token, and `web` never passes it on.
+- When the server is down, `web` still serves the pages, which then say so.
+- Decisions: [0015](adr/0015-containers-and-static-frontend.md), [0016](adr/0016-fair-use-without-accounts.md). Steps: [DEPLOYMENT.md](DEPLOYMENT.md).
+
+**Admission.** New work passes these gates in order: requests per minute for the visitor, body size, token, memory below 90%, sessions for the visitor, sessions for the server. A refusal
+names its reason, and running work is never harmed by it.
+
+The host is not chosen; see [HOSTING.md](HOSTING.md).
 
 ## Known limitations
 

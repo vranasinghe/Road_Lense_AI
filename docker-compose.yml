@@ -1,0 +1,168 @@
+# The whole of RoadLens on one computer: docker compose up --build --wait
+# Then open http://localhost:8080
+#
+# On a public server, add the second file. docs/DEPLOYMENT.md has the steps:
+#   docker compose -f docker-compose.yml -f docker-compose.production.yml up -d --wait
+
+name: roadlens
+
+x-safe: &safe
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+x-postgres: &postgres postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+
+x-server: &server
+  image: ${ROADLENS_IMAGES:-roadlens}-backend:${ROADLENS_TAG:-local}
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+    args:
+      ROADLENS_COMMIT: ${ROADLENS_COMMIT:-}
+
+x-server-environment: &server-environment
+  # testing has the rules of production, but accepts http on this computer.
+  ROADLENS_ENVIRONMENT: ${ROADLENS_ENVIRONMENT:-testing}
+  ROADLENS_ALLOWED_ORIGINS: ${ROADLENS_ALLOWED_ORIGINS:-["http://localhost:8080","http://127.0.0.1:8080"]}
+  ROADLENS_TRUSTED_PROXIES: '["${ROADLENS_EDGE_SUBNET:-10.203.57.0/24}"]'
+  ROADLENS_DATABASE_URL: postgresql://roadlens@db:5432/roadlens
+  ROADLENS_DATABASE_PASSWORD_FILE: /run/roadlens/app
+  ROADLENS_MAX_LIVE_SESSIONS: ${ROADLENS_MAX_LIVE_SESSIONS:-2}
+  ROADLENS_MAX_VIDEOS: ${ROADLENS_MAX_VIDEOS:-2}
+  ROADLENS_MAX_SESSIONS_PER_VISITOR: ${ROADLENS_MAX_SESSIONS_PER_VISITOR:-1}
+  ROADLENS_LIVE_TIME_LIMIT_S: ${ROADLENS_LIVE_TIME_LIMIT_S:-600}
+  ROADLENS_RETENTION_DAYS: ${ROADLENS_RETENTION_DAYS:-30}
+  ROADLENS_LOG_LEVEL: ${ROADLENS_LOG_LEVEL:-INFO}
+  ROADLENS_METRICS_TOKEN: # passed on only if .env has it
+
+services:
+  # Two that run once: make the passwords, then create or update the tables.
+  secrets:
+    <<: *safe
+    image: *postgres
+    restart: "no"
+    network_mode: none
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    entrypoint: [sh, /roadlens/secrets.sh]
+    volumes:
+      - secrets:/run/roadlens
+      - backups:/backups
+      - ./infrastructure/postgres:/roadlens:ro
+
+  migrate:
+    <<: [*safe, *server]
+    restart: "no"
+    command: [python, -m, alembic, upgrade, head]
+    environment: *server-environment
+    networks: [data]
+    tmpfs: [/tmp]
+    volumes: [secrets:/run/roadlens:ro]
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    <<: *safe
+    image: *postgres
+    user: postgres
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/roadlens/admin
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    command: [postgres, -c, shared_buffers=64MB, -c, max_connections=30]
+    networks: [data] # no port is opened, and this network leads nowhere else
+    tmpfs: ["/tmp", "/var/run/postgresql:uid=70,gid=70"]
+    volumes:
+      - database:/var/lib/postgresql
+      - secrets:/run/roadlens:ro
+      - ./infrastructure/postgres/10-roadlens.sh:/docker-entrypoint-initdb.d/10-roadlens.sh:ro
+    healthcheck:
+      # By network, because during the first start PostgreSQL answers only on its socket.
+      test: [CMD, pg_isready, -q, -h, 127.0.0.1, -U, roadlens]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+    mem_limit: 256m
+    pids_limit: 100
+    stop_grace_period: 30s
+    stop_signal: SIGINT # a quick, clean stop
+    depends_on:
+      secrets: { condition: service_completed_successfully }
+
+  backend:
+    <<: [*safe, *server]
+    environment: *server-environment
+    networks: [data, edge]
+    tmpfs: ["/tmp:size=64m"]
+    volumes:
+      - uploads:/uploads # emptied at every start and stop
+      - secrets:/run/roadlens:ro
+    cpus: ${ROADLENS_CPUS:-2}
+    mem_limit: ${ROADLENS_MEMORY:-1536m}
+    memswap_limit: ${ROADLENS_MEMORY:-1536m}
+    pids_limit: 200
+    # 10 s for requests, then up to 15 s to save what is left.
+    stop_grace_period: 40s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  web:
+    <<: *safe
+    image: ${ROADLENS_IMAGES:-roadlens}-web:${ROADLENS_TAG:-local}
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        ROADLENS_COMMIT: ${ROADLENS_COMMIT:-}
+    networks: [edge, public]
+    ports: ["127.0.0.1:${ROADLENS_LOCAL_PORT:-8080}:8080"]
+    tmpfs: [/tmp]
+    volumes: [certificates:/data]
+    mem_limit: 128m
+    pids_limit: 100
+    stop_grace_period: 15s
+    # Not "healthy": without the server, visitors should still get a page that says so.
+    depends_on:
+      backend: { condition: service_started }
+
+  # Only when asked: docker compose run --rm backup
+  backup: &backup
+    <<: *safe
+    image: *postgres
+    profiles: [tools]
+    restart: "no"
+    user: postgres
+    group_add: ["70"]
+    environment:
+      KEEP_DAYS: ${ROADLENS_BACKUP_DAYS:-14}
+    entrypoint: [sh, /roadlens/backup.sh]
+    networks: [data]
+    volumes:
+      - backups:/backups
+      - secrets:/run/roadlens:ro
+      - ./infrastructure/postgres:/roadlens:ro
+    depends_on:
+      db: { condition: service_healthy }
+
+  # docker compose run --rm restore roadlens-....sql.gz
+  restore:
+    <<: *backup
+    entrypoint: [sh, /roadlens/restore.sh]
+
+networks:
+  data: { internal: true }
+  edge:
+    internal: true
+    ipam:
+      config: [{ subnet: "${ROADLENS_EDGE_SUBNET:-10.203.57.0/24}" }]
+  public:
+
+volumes:
+  database:
+  secrets:
+  uploads:
+  certificates:
+  backups:

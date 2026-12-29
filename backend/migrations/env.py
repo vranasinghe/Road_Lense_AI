@@ -16,10 +16,10 @@ def run(connection) -> None:  # type: ignore[no-untyped-def]
 if (given := context.config.attributes.get("connection")) is not None:  # from tests
     run(given)
 else:
-    url = get_settings().database_url
+    url = get_settings().connection_url
     if url is None:
         raise SystemExit("Set ROADLENS_DATABASE_URL first")
-    engine = make_engine(url.get_secret_value())
+    engine = make_engine(url)
     with engine.connect() as connection:
         run(connection)
     engine.dispose()

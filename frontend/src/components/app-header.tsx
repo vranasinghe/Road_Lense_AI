@@ -9,6 +9,7 @@ const PAGES = [
   ["/", "Live camera"],
   ["/video", "Video file"],
   ["/history", "History"],
+  ["/about", "About"],
 ] as const;
 
 export function AppHeader({ title }: { title: string }) {
