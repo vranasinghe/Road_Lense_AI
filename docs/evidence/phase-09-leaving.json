@@ -1,0 +1,6 @@
+{
+  "measured_at": "2026-12-29",
+  "how": "Installed Chrome with a SYNTHETIC camera starts live monitoring and leaves the page, again and again, on the development computer. A place counts as held if the session still runs 0.6 s later.",
+  "before": [{"departures": 40, "held": 1, "held_for_s": 30.4}, {"departures": 65, "held": 1}],
+  "after": {"departures": 508, "held": 0, "goodbye_lost_on_the_stream": 8}
+}

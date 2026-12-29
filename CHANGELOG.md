@@ -12,6 +12,7 @@ Versions follow [Semantic Versioning](https://semver.org). Nothing has been rele
 - Backup and restore, deployment and rollback scripts
 - An About page with the running version, the model's limits, and links to its source and licences
 - A sample video, for visitors without a camera
+- Leaving the page always frees the place at once; about one time in 50 it was held for 30 seconds
 - Metrics for operators, checks on GitHub, and tests in Firefox and WebKit
 
 **Changed**

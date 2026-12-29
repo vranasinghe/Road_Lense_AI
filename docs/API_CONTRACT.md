@@ -26,6 +26,7 @@ HTTP endpoints, the generated OpenAPI file (`/openapi.json`, in development only
 | `GET /api/v1/sessions` | Sessions in memory, newest first, 100 at most (**built**). For saved ones, see [History](#history-built) | 200 | |
 | `GET /api/v1/sessions/{id}` | Details and status (**built**) | 200 | 404 |
 | `DELETE /api/v1/sessions/{id}` | Delete it, including saved history (**built**) | 204 | 404, 409 if running, 503 |
+| `POST /api/v1/sessions/{id}/end` | End a camera session, sent when its page closes. Repeating it is harmless (**built**) | 204 | 404 |
 | `POST /api/v1/sessions/{id}/video` | Send a video file and queue it (**built**) | 202 | 404, 408, 409, 413, 415, 422, 429, 503 |
 | `GET /api/v1/sessions/{id}/video` | Its progress and counts so far (**built**) | 200 | 404, 409 |
 | `POST /api/v1/sessions/{id}/cancel` | Stop a queued or running video and delete the file (**built**) | 202 | 404, 409 |
@@ -257,7 +258,7 @@ camera sends nothing. It does not count as activity: a session without frames st
 **Client timeouts:** 10 s each for `ready`, `pong` and a result, after which the page reconnects; 2 s for `ended`.
 
 **Reconnecting.** A dropped session keeps its tracker for 30 s. If the browser closes with code 1001
-(the page was closed or left), the session ends at once and frees its slot. A valid new connection to a running
+(the page was closed or left), the session ends at once and frees its slot. That code can get lost, so the page also sends `POST …/end`. A valid new connection to a running
 session takes over from the old one, because after a network change the server may not yet know that the
 old one is dead. Starting a new session ends the same visitor's disconnected ones.
 

@@ -218,6 +218,24 @@ def test_disconnected_session_is_released_after_grace(api, opened):
     assert session.tracker is None
 
 
+def test_a_closing_page_can_end_its_lost_session(api, opened):
+    token, session_id = opened
+    with api.stream(*opened) as socket:
+        socket.receive_json()
+    session = session_of(api, *opened)
+    wait_until(lambda: session.disconnect is None)  # lost, so its place is still held
+    assert api.registry.live_count == 1
+    url = f"/api/v1/sessions/{session_id}/end"
+    stranger = {"Authorization": f"Bearer {api.workspace()}"}
+    assert api.client.post(url, headers=stranger).status_code == 404
+    assert session.status is SessionStatus.RUNNING
+    for _ in range(2):  # the stream may have ended it already
+        answer = api.client.post(url, headers={"Authorization": f"Bearer {token}"})
+        assert answer.status_code == 204
+    assert session.status is SessionStatus.COMPLETED
+    assert api.registry.live_count == 0
+
+
 def test_disconnect_during_inference_leaves_nothing_behind(api, detector, opened):
     detector.gate.clear()
     with api.stream(*opened) as socket:

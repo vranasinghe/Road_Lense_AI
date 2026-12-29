@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import { createSession, streamUrl } from "@/lib/api";
+import { createSession, endSession, streamUrl } from "@/lib/api";
 import { closeCamera, listCameras, openCamera } from "@/lib/camera";
 import { VideoFrameSource } from "@/lib/frame-source";
 import { sameShape } from "@/lib/geometry";
@@ -84,6 +84,7 @@ export function useLiveSession(
   /** Changes on every start and stop, so late async work from an old run is ignored. */
   const run = useRef(0);
   const stream = useRef<MediaStream | null>(null);
+  const open = useRef<{ id: string; token: string } | null>(null);
   const client = useRef<LiveClient | null>(null);
   const source = useRef<VideoFrameSource | null>(null);
   const [stats] = useState(() => new RollingStats());
@@ -97,6 +98,7 @@ export function useLiveSession(
     run.current += 1;
     client.current?.stop();
     client.current = null;
+    open.current = null;
     source.current?.close();
     source.current = null;
     closeCamera(stream.current);
@@ -179,6 +181,7 @@ export function useLiveSession(
         );
         if (!current()) return;
         shownSession.current = session.id;
+        open.current = session;
         source.current = new VideoFrameSource(videoRef.current!, settings.maxFps);
         client.current = new LiveClient({
           url: streamUrl(session.id),
@@ -279,7 +282,10 @@ export function useLiveSession(
     const refresh = () => void listCameras().then(setCameras);
     refresh();
     navigator.mediaDevices?.addEventListener?.("devicechange", refresh);
-    const leave = () => stop();
+    const leave = () => {
+      if (open.current) endSession(open.current);
+      stop();
+    };
     window.addEventListener("pagehide", leave);
     return () => {
       navigator.mediaDevices?.removeEventListener?.("devicechange", refresh);

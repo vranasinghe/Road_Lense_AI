@@ -82,6 +82,15 @@ export async function createSession(
   return { id, token };
 }
 
+/** Also works while the page is closing, when a goodbye on the stream can get lost. */
+export function endSession({ id, token }: { id: string; token: string }): void {
+  void fetch(`${API_URL}/api/v1/sessions/${id}/end`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    keepalive: true,
+  }).catch(() => {}); // the server then ends it after the reconnect period
+}
+
 export function streamUrl(sessionId: string): string {
   const base = API_URL || window.location.origin;
   return `${base.replace(/^http/, "ws")}/api/v1/ws/live/${sessionId}`;

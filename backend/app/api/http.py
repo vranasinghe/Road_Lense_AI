@@ -24,6 +24,7 @@ from app.services.registry import (
     SessionNotFoundError,
     SessionRegistry,
     SessionRunningError,
+    SessionStatus,
     Source,
     UnauthorizedError,
     Workspace,
@@ -160,6 +161,19 @@ async def get_metrics(
     session_id: str, registry: Registry, workspace: CurrentWorkspace
 ) -> MetricsOut:
     return MetricsOut.of(registry.get(workspace, session_id))
+
+
+@router.post("/sessions/{session_id}/end", status_code=204)
+async def end_session(session_id: str, registry: Registry, workspace: CurrentWorkspace) -> None:
+    """End a camera session whose page is closing. Its totals are kept.
+
+    The page also says goodbye on the stream. But if a result arrives just after the browser closed
+    that connection, the network drops everything unread, and leaving looks like a lost connection.
+    """
+    session = registry.get(workspace, session_id)
+    if session.source is not Source.CAMERA:
+        raise SessionNotFoundError
+    registry.finish(session, SessionStatus.COMPLETED)
 
 
 @router.delete("/sessions/{session_id}", status_code=204)

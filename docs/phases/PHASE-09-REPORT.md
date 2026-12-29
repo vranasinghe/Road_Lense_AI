@@ -52,8 +52,8 @@ Downloaded: base images for Python, Node.js, Go, Caddy, Alpine and PostgreSQL; t
 
 | Check | Result |
 |---|---|
-| Backend tests, lint, types | **818 passed**, 0 failed; ruff and mypy clean |
-| Frontend unit tests, lint, types, format | **116 passed**; clean |
+| Backend tests, lint, types | **819 passed**, 0 failed; ruff and mypy clean |
+| Frontend unit tests, lint, types, format | **117 passed**; clean |
 | Browser tests, Chromium on Windows | **66 passed** |
 | Browser tests, Firefox and WebKit on Linux, against the containers | **16 passed** (8 each), simulated camera |
 | Running containers from outside | **17 of 17 passed** |
@@ -68,7 +68,7 @@ Failures on the way, all looked into:
 - **One full backend run had 3 failures** while the containers and all other checks ran at once. Windows had run out of memory: one test said so, the other two passed when repeated alone. The next full run, with the containers stopped, passed completely.
 - Firefox and WebKit failed on Windows (12 of 16). Windows refused to start Playwright's Firefox, and its WebKit for Windows has no camera support. On Linux all 16 pass.
 - The first container checks found that backups could not be written. Fixed.
-- **The first three runs on GitHub failed** and found six things that this computer had hidden:
+- **Four of the first six runs on GitHub failed** and found seven things that this computer had hidden:
 
 | Failed job | Cause | Kind |
 |---|---|---|
@@ -78,6 +78,7 @@ Failures on the way, all looked into:
 | Chromium, 2 of 66 | Playwright's reduced "headless shell" does not show the camera problems. CI now uses full Chromium | Check |
 | Backend, 1 of 818 | The server refused a too large message before the test had finished sending it | Check |
 | Backend, 1 of 818, now and then | pytest loses output that is written while the test reads it, and the test waited for a line that is written once. Loss shown on its own; the new test passed 60 times in a row | Check |
+| Chromium, 1 of 66, now and then | After a visitor closed the page, their place stayed taken for 30 s in 1 of 40 and 1 of 65 tries: a result that arrives while the browser closes makes the network drop the goodbye. The page now also sends a separate request. Then **0 of 508** were held ([phase-09-leaving.json](../evidence/phase-09-leaving.json)), though the first goodbye was lost 8 times | **Real defect** in the website |
 
 ## Performance measurements
 
@@ -141,7 +142,7 @@ Compared with Phase 01, which had the whole laptop and got 12.5 frames each for 
 
 ## Security and privacy findings
 
-Thirteen findings are listed in [AUDIT.md](../security/AUDIT.md). The two that only real runs could show: backups could not be written at all, and a backup made during a session would have held temporary vehicle numbers. Both are fixed and tested.
+Fourteen findings are listed in [AUDIT.md](../security/AUDIT.md). Two that only real runs could show: backups could not be written at all, and a backup made during a session would have held temporary vehicle numbers. Both are fixed and tested.
 
 **Pillow:** CVE-2026-137940 has no released fix. RoadLens never uses the affected feature, and the affected file is deleted from the image. The exception ends on 2027-03-31.
 

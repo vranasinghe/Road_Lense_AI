@@ -20,6 +20,7 @@ Date: 2026-12-29. Done by the same assistant that wrote the code, not by an inde
 | 11 | Backups could not be written at all: wrong owner of the folder | High (reliability) | Found by the first real test, fixed |
 | 12 | Actions in CI could change under the same name | Medium | Fixed to commits; no job has a secret |
 | 13 | A library wrote unstructured lines to the log | Low | Silenced in the image; library logs are JSON |
+| 14 | A visitor who left could hold their place for 30 more seconds, about one time in 50 | Medium (availability) | The page also says goodbye by a separate request; 0 of 508 tries, [phase-09-leaving.json](../evidence/phase-09-leaving.json) |
 
 ## How it was checked
 
