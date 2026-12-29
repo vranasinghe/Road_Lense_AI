@@ -28,7 +28,7 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_API_URL: api,
     NEXT_PUBLIC_SOURCE_URL:
-      process.env.NEXT_PUBLIC_SOURCE_URL ?? "https://github.com/vranasinghe/Road-Lense-AI",
+      process.env.NEXT_PUBLIC_SOURCE_URL ?? "https://github.com/vranasinghe/Road_Lense_AI",
     NEXT_PUBLIC_COMMIT: process.env.NEXT_PUBLIC_COMMIT ?? "",
   },
   ...(files && { output: "export" }),

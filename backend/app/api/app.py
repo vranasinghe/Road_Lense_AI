@@ -46,6 +46,7 @@ class About(BaseModel):
     version: str = __version__
     commit: str | None
     source_url: str | None
+    host_notice: str | None
     max_live_sessions: int
     live_time_limit_s: float | None
 
@@ -247,6 +248,7 @@ def create_app(
         return About(
             commit=config.commit or None,
             source_url=config.source_url or None,
+            host_notice=config.host_notice or None,
             max_live_sessions=config.max_live_sessions,
             live_time_limit_s=config.live_time_limit_s or None,
         )

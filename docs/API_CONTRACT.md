@@ -17,7 +17,7 @@ HTTP endpoints, the generated OpenAPI file (`/openapi.json`, in development only
 | `GET /health/live` | Process is up (public, **built**) | 200 | |
 | `GET /health/ready` | Model is loaded, with its version; if not, a `reason`. `unavailable_model` names a chosen version that could not be loaded, when the baseline runs instead. `history` is `available`, `unavailable` or `off` (public, **built**) | 200 | 503 |
 | `GET /metrics` | Prometheus format. Exists only with `ROADLENS_METRICS_TOKEN`, which must be the bearer token (**built**) | 200 | 401, 404 |
-| `GET /api/v1/about` | `version`, `commit`, `source_url`, `max_live_sessions`, `live_time_limit_s` (0 is none) (public, **built**) | 200 | |
+| `GET /api/v1/about` | `version`, `commit`, `source_url`, `host_notice` (who hosts the server; empty on your own computer), `max_live_sessions`, `live_time_limit_s` (0 is none) (public, **built**) | 200 | |
 | `GET /api/v1/model` | Name, version, checksum, source, training dataset, licence, device, class map, and evaluation or `null` (public, **built**) | 200 | 503 |
 | `POST /api/v1/workspaces` | Create an anonymous workspace; token shown once (public, **built**) | 201 | 429 |
 | `DELETE /api/v1/workspaces/current` | Delete everything in it, including saved history (**built**) | 204 | 503 |

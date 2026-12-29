@@ -32,6 +32,7 @@ from app.services.frames import HEADER
 ROOT = Path(__file__).resolve().parents[1]
 HOST = "127.0.0.1:8080"  # not localhost: Windows tries IPv6 first, for two seconds
 DONE = ("completed", "failed")
+TOOL = ("run", "--rm", "-T", "--entrypoint")
 LINE = {"name": "Line", "a": {"x": 0.5, "y": 0.05}, "b": {"x": 0.5, "y": 0.95}}
 VIDEO = ROOT / "backend/tests/fixtures"
 checks: list[tuple[str, Callable[[], object]]] = []
@@ -228,6 +229,7 @@ def pages_have_a_strict_policy() -> object:
         assert headers["x-content-type-options"] == "nosniff"
         assert headers["permissions-policy"].startswith("camera=(self)")
         assert "server" not in headers, headers
+    assert call("GET", "/history/")[0] == 200, "an address with a slash at the end"
     status, headers, _ = call("GET", "/nowhere")
     assert status == 404 and "content-security-policy" in headers
     return "4 pages and the 404 page"
@@ -426,6 +428,50 @@ def a_backup_cannot_follow_a_running_vehicle() -> object:
     compose("up", "-d", "--no-build", "backend")
     wait_until("ready again", lambda: ready()["history"] == "available")
     return "crossings are in the backup, temporary vehicle numbers are not"
+
+
+@check
+def a_restore_does_not_bring_back_what_visitors_deleted() -> object:
+    token, leaver = workspace(), workspace()
+    kept, deleted = counted_session(token, 90)[0], counted_session(token, 90)[0]
+    gone = counted_session(leaver, 90)[0]
+    stored = f"select count(*) from monitoring_sessions where id in ('{kept}','{deleted}','{gone}')"
+    wait_until("saved", lambda: sql(stored) == "3")
+    name = backup()
+    inside = f"gunzip -c /backups/{name} | grep -c -e '^{deleted}' -e '^{gone}'"
+    found = re.search(r"^(\d+)$", compose(*TOOL, "sh", "backup", "-c", inside), re.M)
+    assert found and int(found[1]) >= 2
+    assert call("DELETE", f"/api/v1/sessions/{deleted}", token)[0] == 204
+    assert call("DELETE", "/api/v1/workspaces/current", leaver)[0] == 204
+
+    def restored() -> None:
+        assert f"Restored {name}" in compose("run", "--rm", "-T", "restore", name)
+        assert sql(stored) == "1"
+        for part in ("crossing_events", "traffic_aggregates", "source_configurations"):
+            left = f"select count(*) from {part} where session_id in ('{deleted}','{gone}')"
+            assert sql(left) == "0", part
+
+    compose("stop", "backend")
+    restored()
+    restored()  # the restored database still knows
+    # A new database, as after losing the server, knows nothing by itself.
+    lost = "rm -f /backups/deletions.tsv; echo another >/backups/$0.database"
+    compose("run", "--rm", "-T", "deletions")
+    compose(*TOOL, "sh", "backup", "-c", "cp /backups/deletions.tsv /backups/copied")
+    compose(*TOOL, "sh", "backup", "-c", lost, name)
+    sql("truncate deletions")
+    refused = compose("run", "--rm", "-T", "restore", name, ok=False)
+    assert "could bring that back" in refused and "Restored" not in refused, refused
+    assert sql(stored) == "1"
+    compose(*TOOL, "sh", "backup", "-c", "mv /backups/copied /backups/deletions.tsv")
+    restored()
+    compose("up", "-d", "--no-build", "backend")
+    wait_until("ready again", lambda: ready()["history"] == "available")
+    assert call("GET", f"/api/v1/history/sessions/{deleted}", token)[0] == 404
+    listed = call("GET", "/api/v1/history/sessions", token)[2].decode()
+    assert kept in listed and deleted not in listed
+    assert call("GET", "/api/v1/history/sessions", leaver)[0] == 401
+    return "deleted session and workspace stay deleted; without a record the restore is refused"
 
 
 @check

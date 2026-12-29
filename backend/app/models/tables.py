@@ -65,6 +65,17 @@ class Workspace(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+class Deletion(Base):
+    """What a visitor deleted: a session or a workspace, by its random ID and nothing else.
+
+    Restoring a backup applies these again. They are kept as long as a session can be.
+    """
+
+    __tablename__ = "deletions"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    deleted_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 class ModelVersion(Base):
     __tablename__ = "model_versions"
     __table_args__ = (UniqueConstraint("version", "weights_sha256"),)

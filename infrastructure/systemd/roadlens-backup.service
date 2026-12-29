@@ -1,0 +1,18 @@
+[Unit]
+Description=RoadLens: nightly backup, with a copy elsewhere
+After=docker.service network-online.target
+Wants=network-online.target
+OnFailure=roadlens-failed@%p.service
+
+[Service]
+Type=oneshot
+User=roadlens
+EnvironmentFile=/etc/roadlens.env
+StateDirectory=roadlens
+WorkingDirectory=/home/roadlens/roadlens
+ExecStart=/home/roadlens/roadlens/infrastructure/offsite.sh backup
+TimeoutStartSec=20min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/home/roadlens

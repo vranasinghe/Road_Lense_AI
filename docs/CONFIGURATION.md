@@ -32,6 +32,7 @@ setting, and never prints a value that could be secret.
 | Database password, `ROADLENS_METRICS_TOKEN` | Shorter than 16 characters | Guessing |
 | `ROADLENS_LIVE_TIME_LIMIT_S`, `ROADLENS_MAX_SESSIONS_PER_VISITOR` | 0 (no limit) | One visitor could keep the server for themselves |
 | `ROADLENS_COMMIT`, `ROADLENS_SOURCE_URL` | Missing (production only) | The AGPL gives visitors the right to the source of what is running |
+| `ROADLENS_HOST_NOTICE` | Missing (production only) | Visitors must be told who else may keep records of their connection |
 | Any other `ROADLENS_` name | Always | A misspelt limit would otherwise be ignored in silence |
 
 No request to the API can change the model or any of these.

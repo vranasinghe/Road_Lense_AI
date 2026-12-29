@@ -160,7 +160,7 @@ def store(database):
     store = HistoryStore(database)
     yield store
     with store.engine.begin() as connection:
-        for table in ("workspaces", "model_versions"):
+        for table in ("workspaces", "model_versions", "deletions"):
             connection.execute(text(f"TRUNCATE {table} CASCADE"))
     store.close()
 

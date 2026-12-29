@@ -17,6 +17,7 @@ env:
   UV_VERSION: "0.13.9"
   TRIVY: aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
   GITLEAKS: zricethezav/gitleaks:v8.30.0@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9
+  SHELLCHECK: koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
   ACTIONLINT: rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
 
 jobs:
@@ -36,8 +37,8 @@ jobs:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
       - run: uv sync --locked
-      - run: uv run --locked ruff check --config pyproject.toml . ../scripts ../ml
-      - run: uv run --locked ruff format --check --config pyproject.toml . ../scripts ../ml
+      - run: uv run --locked ruff check --config pyproject.toml . ../scripts ../ml ../infrastructure
+      - run: uv run --locked ruff format --check --config pyproject.toml . ../scripts ../ml ../infrastructure
       - run: uv run --locked mypy
 
   backend-tests:
@@ -159,6 +160,11 @@ jobs:
       - *checkout
       - run: python3 scripts/check_docs.py
       - run: docker run --rm -v "$PWD:/src:ro" -w /src "$ACTIONLINT" -color
+      - name: Shell scripts
+        run: |
+          shellcheck() { docker run --rm --network none -v "$PWD:/src:ro" -w /src "$SHELLCHECK" "$@"; }
+          shellcheck infrastructure/*.sh
+          shellcheck --shell busybox infrastructure/postgres/*.sh
 
   containers:
     name: Containers

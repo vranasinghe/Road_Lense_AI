@@ -1,0 +1,703 @@
+{
+ "measured_at": "2026-12-29T13:22:00+00:00",
+ "input": "SYNTHETIC",
+ "minutes": 60.0,
+ "frames": 116154,
+ "events": {
+  "sessions started": 12,
+  "sessions stopped at the end": 2,
+  "third visitor accepted": 1,
+  "third visitor turned away with 4429": 179,
+  "upload completed, files left: 0": 13,
+  "visitor closed with 4410": 10
+ },
+ "restarts": {
+  "backend": 0,
+  "db": 0,
+  "web": 0
+ },
+ "server_log_levels": {
+  "info": 220
+ },
+ "both_visitors_together_by_tenth": [
+  {
+   "frames_per_second": 31.6,
+   "p50_ms": 63,
+   "p95_ms": 78
+  },
+  {
+   "frames_per_second": 32.2,
+   "p50_ms": 62,
+   "p95_ms": 78
+  },
+  {
+   "frames_per_second": 32.7,
+   "p50_ms": 62,
+   "p95_ms": 78
+  },
+  {
+   "frames_per_second": 31.8,
+   "p50_ms": 62,
+   "p95_ms": 78
+  },
+  {
+   "frames_per_second": 32.4,
+   "p50_ms": 62,
+   "p95_ms": 78
+  },
+  {
+   "frames_per_second": 32.8,
+   "p50_ms": 62,
+   "p95_ms": 78
+  },
+  {
+   "frames_per_second": 33.0,
+   "p50_ms": 62,
+   "p95_ms": 78
+  },
+  {
+   "frames_per_second": 32.0,
+   "p50_ms": 62,
+   "p95_ms": 78
+  },
+  {
+   "frames_per_second": 32.3,
+   "p50_ms": 62,
+   "p95_ms": 78
+  },
+  {
+   "frames_per_second": 31.9,
+   "p50_ms": 62,
+   "p95_ms": 78
+  }
+ ],
+ "samples": [
+  {
+   "minute": 0.0,
+   "backend_mb": 362.8,
+   "backend_cpu": 198.76,
+   "db_mb": 61.0,
+   "db_cpu": 0.02,
+   "web_mb": 73.7,
+   "web_cpu": 0.97,
+   "db_connections": 5,
+   "database_size_mb": 10.84
+  },
+  {
+   "minute": 1.1,
+   "backend_mb": 361.9,
+   "backend_cpu": 198.57,
+   "db_mb": 60.9,
+   "db_cpu": 0.0,
+   "web_mb": 73.2,
+   "web_cpu": 0.8,
+   "db_connections": 5,
+   "database_size_mb": 10.88
+  },
+  {
+   "minute": 2.1,
+   "backend_mb": 363.0,
+   "backend_cpu": 199.23,
+   "db_mb": 60.8,
+   "db_cpu": 0.36,
+   "web_mb": 73.9,
+   "web_cpu": 1.03,
+   "db_connections": 5,
+   "database_size_mb": 10.89
+  },
+  {
+   "minute": 3.2,
+   "backend_mb": 364.1,
+   "backend_cpu": 197.95,
+   "db_mb": 60.2,
+   "db_cpu": 0.37,
+   "web_mb": 68.5,
+   "web_cpu": 3.17,
+   "db_connections": 5,
+   "database_size_mb": 10.89
+  },
+  {
+   "minute": 4.3,
+   "backend_mb": 368.5,
+   "backend_cpu": 196.96,
+   "db_mb": 60.4,
+   "db_cpu": 0.0,
+   "web_mb": 66.8,
+   "web_cpu": 0.77,
+   "db_connections": 5,
+   "database_size_mb": 10.9
+  },
+  {
+   "minute": 5.3,
+   "backend_mb": 369.2,
+   "backend_cpu": 199.28,
+   "db_mb": 60.8,
+   "db_cpu": 0.0,
+   "web_mb": 60.0,
+   "web_cpu": 1.23,
+   "db_connections": 5,
+   "database_size_mb": 10.91
+  },
+  {
+   "minute": 6.4,
+   "backend_mb": 369.5,
+   "backend_cpu": 199.54,
+   "db_mb": 60.7,
+   "db_cpu": 0.04,
+   "web_mb": 59.5,
+   "web_cpu": 0.77,
+   "db_connections": 5,
+   "database_size_mb": 10.93
+  },
+  {
+   "minute": 7.5,
+   "backend_mb": 369.7,
+   "backend_cpu": 198.99,
+   "db_mb": 61.7,
+   "db_cpu": 0.27,
+   "web_mb": 59.4,
+   "web_cpu": 0.83,
+   "db_connections": 5,
+   "database_size_mb": 10.93
+  },
+  {
+   "minute": 8.6,
+   "backend_mb": 369.9,
+   "backend_cpu": 199.52,
+   "db_mb": 60.8,
+   "db_cpu": 0.01,
+   "web_mb": 59.9,
+   "web_cpu": 0.98,
+   "db_connections": 5,
+   "database_size_mb": 10.93
+  },
+  {
+   "minute": 9.7,
+   "backend_mb": 369.7,
+   "backend_cpu": 198.17,
+   "db_mb": 61.4,
+   "db_cpu": 2.59,
+   "web_mb": 60.5,
+   "web_cpu": 1.03,
+   "db_connections": 5,
+   "database_size_mb": 10.94
+  },
+  {
+   "minute": 10.7,
+   "backend_mb": 369.3,
+   "backend_cpu": 199.9,
+   "db_mb": 60.6,
+   "db_cpu": 0.0,
+   "web_mb": 60.3,
+   "web_cpu": 2.84,
+   "db_connections": 5,
+   "database_size_mb": 10.99
+  },
+  {
+   "minute": 11.8,
+   "backend_mb": 369.6,
+   "backend_cpu": 197.18,
+   "db_mb": 61.0,
+   "db_cpu": 0.32,
+   "web_mb": 59.8,
+   "web_cpu": 0.77,
+   "db_connections": 5,
+   "database_size_mb": 10.99
+  },
+  {
+   "minute": 12.8,
+   "backend_mb": 370.0,
+   "backend_cpu": 199.31,
+   "db_mb": 61.3,
+   "db_cpu": 0.0,
+   "web_mb": 59.5,
+   "web_cpu": 0.94,
+   "db_connections": 5,
+   "database_size_mb": 10.99
+  },
+  {
+   "minute": 13.9,
+   "backend_mb": 370.3,
+   "backend_cpu": 199.69,
+   "db_mb": 62.0,
+   "db_cpu": 0.1,
+   "web_mb": 59.9,
+   "web_cpu": 1.04,
+   "db_connections": 5,
+   "database_size_mb": 10.99
+  },
+  {
+   "minute": 15.0,
+   "backend_mb": 370.3,
+   "backend_cpu": 199.64,
+   "db_mb": 60.5,
+   "db_cpu": 0.01,
+   "web_mb": 60.1,
+   "web_cpu": 1.54,
+   "db_connections": 5,
+   "database_size_mb": 11.0
+  },
+  {
+   "minute": 16.1,
+   "backend_mb": 369.6,
+   "backend_cpu": 199.37,
+   "db_mb": 60.9,
+   "db_cpu": 0.01,
+   "web_mb": 60.0,
+   "web_cpu": 0.86,
+   "db_connections": 5,
+   "database_size_mb": 11.0
+  },
+  {
+   "minute": 17.1,
+   "backend_mb": 370.6,
+   "backend_cpu": 200.03,
+   "db_mb": 60.8,
+   "db_cpu": 0.23,
+   "web_mb": 59.8,
+   "web_cpu": 0.77,
+   "db_connections": 5,
+   "database_size_mb": 11.0
+  },
+  {
+   "minute": 18.2,
+   "backend_mb": 369.5,
+   "backend_cpu": 198.64,
+   "db_mb": 60.9,
+   "db_cpu": 0.0,
+   "web_mb": 59.9,
+   "web_cpu": 0.9,
+   "db_connections": 5,
+   "database_size_mb": 11.0
+  },
+  {
+   "minute": 19.3,
+   "backend_mb": 371.4,
+   "backend_cpu": 199.21,
+   "db_mb": 61.6,
+   "db_cpu": 0.0,
+   "web_mb": 59.4,
+   "web_cpu": 0.88,
+   "db_connections": 5,
+   "database_size_mb": 11.01
+  },
+  {
+   "minute": 20.3,
+   "backend_mb": 390.9,
+   "backend_cpu": 198.48,
+   "db_mb": 61.1,
+   "db_cpu": 3.29,
+   "web_mb": 59.3,
+   "web_cpu": 0.86,
+   "db_connections": 5,
+   "database_size_mb": 11.02
+  },
+  {
+   "minute": 21.4,
+   "backend_mb": 370.0,
+   "backend_cpu": 199.18,
+   "db_mb": 61.1,
+   "db_cpu": 0.23,
+   "web_mb": 59.7,
+   "web_cpu": 1.05,
+   "db_connections": 5,
+   "database_size_mb": 11.02
+  },
+  {
+   "minute": 22.5,
+   "backend_mb": 370.4,
+   "backend_cpu": 199.52,
+   "db_mb": 61.0,
+   "db_cpu": 0.01,
+   "web_mb": 59.7,
+   "web_cpu": 0.8,
+   "db_connections": 5,
+   "database_size_mb": 11.02
+  },
+  {
+   "minute": 23.5,
+   "backend_mb": 370.6,
+   "backend_cpu": 198.87,
+   "db_mb": 61.9,
+   "db_cpu": 0.01,
+   "web_mb": 58.5,
+   "web_cpu": 0.81,
+   "db_connections": 5,
+   "database_size_mb": 11.03
+  },
+  {
+   "minute": 24.6,
+   "backend_mb": 370.6,
+   "backend_cpu": 198.72,
+   "db_mb": 60.7,
+   "db_cpu": 0.0,
+   "web_mb": 59.9,
+   "web_cpu": 1.11,
+   "db_connections": 5,
+   "database_size_mb": 11.03
+  },
+  {
+   "minute": 25.7,
+   "backend_mb": 370.5,
+   "backend_cpu": 199.79,
+   "db_mb": 61.4,
+   "db_cpu": 0.2,
+   "web_mb": 59.6,
+   "web_cpu": 0.96,
+   "db_connections": 5,
+   "database_size_mb": 11.03
+  },
+  {
+   "minute": 26.7,
+   "backend_mb": 369.7,
+   "backend_cpu": 197.88,
+   "db_mb": 61.9,
+   "db_cpu": 0.01,
+   "web_mb": 60.4,
+   "web_cpu": 2.9,
+   "db_connections": 5,
+   "database_size_mb": 11.03
+  },
+  {
+   "minute": 27.8,
+   "backend_mb": 370.9,
+   "backend_cpu": 198.56,
+   "db_mb": 61.0,
+   "db_cpu": 0.01,
+   "web_mb": 59.9,
+   "web_cpu": 0.78,
+   "db_connections": 5,
+   "database_size_mb": 11.05
+  },
+  {
+   "minute": 28.9,
+   "backend_mb": 370.3,
+   "backend_cpu": 199.0,
+   "db_mb": 61.2,
+   "db_cpu": 0.08,
+   "web_mb": 59.3,
+   "web_cpu": 0.79,
+   "db_connections": 5,
+   "database_size_mb": 11.06
+  },
+  {
+   "minute": 29.9,
+   "backend_mb": 371.0,
+   "backend_cpu": 198.35,
+   "db_mb": 62.0,
+   "db_cpu": 0.17,
+   "web_mb": 60.2,
+   "web_cpu": 1.03,
+   "db_connections": 5,
+   "database_size_mb": 11.07
+  },
+  {
+   "minute": 31.0,
+   "backend_mb": 371.7,
+   "backend_cpu": 197.7,
+   "db_mb": 61.2,
+   "db_cpu": 0.0,
+   "web_mb": 60.4,
+   "web_cpu": 3.11,
+   "db_connections": 5,
+   "database_size_mb": 11.07
+  },
+  {
+   "minute": 32.1,
+   "backend_mb": 372.0,
+   "backend_cpu": 198.38,
+   "db_mb": 61.4,
+   "db_cpu": 0.0,
+   "web_mb": 59.5,
+   "web_cpu": 0.97,
+   "db_connections": 5,
+   "database_size_mb": 11.07
+  },
+  {
+   "minute": 33.1,
+   "backend_mb": 371.5,
+   "backend_cpu": 199.69,
+   "db_mb": 61.7,
+   "db_cpu": 0.35,
+   "web_mb": 59.3,
+   "web_cpu": 0.85,
+   "db_connections": 5,
+   "database_size_mb": 11.07
+  },
+  {
+   "minute": 34.2,
+   "backend_mb": 370.7,
+   "backend_cpu": 199.29,
+   "db_mb": 61.1,
+   "db_cpu": 2.64,
+   "web_mb": 60.1,
+   "web_cpu": 0.82,
+   "db_connections": 5,
+   "database_size_mb": 11.07
+  },
+  {
+   "minute": 35.3,
+   "backend_mb": 371.5,
+   "backend_cpu": 199.58,
+   "db_mb": 60.7,
+   "db_cpu": 0.01,
+   "web_mb": 60.5,
+   "web_cpu": 2.65,
+   "db_connections": 5,
+   "database_size_mb": 11.07
+  },
+  {
+   "minute": 36.4,
+   "backend_mb": 371.4,
+   "backend_cpu": 199.46,
+   "db_mb": 61.3,
+   "db_cpu": 0.01,
+   "web_mb": 59.9,
+   "web_cpu": 0.87,
+   "db_connections": 5,
+   "database_size_mb": 11.09
+  },
+  {
+   "minute": 37.4,
+   "backend_mb": 371.7,
+   "backend_cpu": 196.98,
+   "db_mb": 62.1,
+   "db_cpu": 0.01,
+   "web_mb": 59.1,
+   "web_cpu": 0.96,
+   "db_connections": 5,
+   "database_size_mb": 11.09
+  },
+  {
+   "minute": 38.5,
+   "backend_mb": 371.6,
+   "backend_cpu": 198.26,
+   "db_mb": 62.2,
+   "db_cpu": 0.0,
+   "web_mb": 59.9,
+   "web_cpu": 0.9,
+   "db_connections": 5,
+   "database_size_mb": 11.09
+  },
+  {
+   "minute": 39.6,
+   "backend_mb": 371.2,
+   "backend_cpu": 198.44,
+   "db_mb": 61.5,
+   "db_cpu": 0.0,
+   "web_mb": 60.6,
+   "web_cpu": 1.02,
+   "db_connections": 5,
+   "database_size_mb": 11.09
+  },
+  {
+   "minute": 40.6,
+   "backend_mb": 371.6,
+   "backend_cpu": 199.43,
+   "db_mb": 60.9,
+   "db_cpu": 0.0,
+   "web_mb": 59.8,
+   "web_cpu": 0.8,
+   "db_connections": 5,
+   "database_size_mb": 11.09
+  },
+  {
+   "minute": 41.7,
+   "backend_mb": 371.2,
+   "backend_cpu": 199.15,
+   "db_mb": 61.9,
+   "db_cpu": 0.36,
+   "web_mb": 59.7,
+   "web_cpu": 0.8,
+   "db_connections": 5,
+   "database_size_mb": 11.1
+  },
+  {
+   "minute": 42.8,
+   "backend_mb": 372.8,
+   "backend_cpu": 199.66,
+   "db_mb": 61.7,
+   "db_cpu": 0.01,
+   "web_mb": 60.3,
+   "web_cpu": 0.85,
+   "db_connections": 5,
+   "database_size_mb": 11.11
+  },
+  {
+   "minute": 43.8,
+   "backend_mb": 372.2,
+   "backend_cpu": 198.38,
+   "db_mb": 61.6,
+   "db_cpu": 0.07,
+   "web_mb": 59.6,
+   "web_cpu": 0.94,
+   "db_connections": 5,
+   "database_size_mb": 11.11
+  },
+  {
+   "minute": 44.9,
+   "backend_mb": 372.7,
+   "backend_cpu": 198.73,
+   "db_mb": 61.8,
+   "db_cpu": 0.01,
+   "web_mb": 59.6,
+   "web_cpu": 1.01,
+   "db_connections": 5,
+   "database_size_mb": 11.12
+  },
+  {
+   "minute": 46.0,
+   "backend_mb": 372.7,
+   "backend_cpu": 199.37,
+   "db_mb": 61.9,
+   "db_cpu": 0.0,
+   "web_mb": 59.7,
+   "web_cpu": 0.77,
+   "db_connections": 5,
+   "database_size_mb": 11.12
+  },
+  {
+   "minute": 47.0,
+   "backend_mb": 371.6,
+   "backend_cpu": 198.5,
+   "db_mb": 62.3,
+   "db_cpu": 0.0,
+   "web_mb": 60.3,
+   "web_cpu": 1.05,
+   "db_connections": 5,
+   "database_size_mb": 11.12
+  },
+  {
+   "minute": 48.1,
+   "backend_mb": 373.1,
+   "backend_cpu": 199.61,
+   "db_mb": 61.1,
+   "db_cpu": 0.0,
+   "web_mb": 59.6,
+   "web_cpu": 0.91,
+   "db_connections": 5,
+   "database_size_mb": 11.13
+  },
+  {
+   "minute": 49.2,
+   "backend_mb": 372.7,
+   "backend_cpu": 198.65,
+   "db_mb": 61.7,
+   "db_cpu": 0.0,
+   "web_mb": 59.4,
+   "web_cpu": 0.81,
+   "db_connections": 5,
+   "database_size_mb": 11.14
+  },
+  {
+   "minute": 50.2,
+   "backend_mb": 371.9,
+   "backend_cpu": 198.69,
+   "db_mb": 61.5,
+   "db_cpu": 0.24,
+   "web_mb": 59.4,
+   "web_cpu": 0.76,
+   "db_connections": 5,
+   "database_size_mb": 11.15
+  },
+  {
+   "minute": 51.3,
+   "backend_mb": 373.0,
+   "backend_cpu": 199.0,
+   "db_mb": 62.6,
+   "db_cpu": 0.0,
+   "web_mb": 59.0,
+   "web_cpu": 3.3,
+   "db_connections": 5,
+   "database_size_mb": 11.16
+  },
+  {
+   "minute": 52.4,
+   "backend_mb": 372.8,
+   "backend_cpu": 199.1,
+   "db_mb": 62.3,
+   "db_cpu": 0.0,
+   "web_mb": 60.4,
+   "web_cpu": 1.01,
+   "db_connections": 5,
+   "database_size_mb": 11.16
+  },
+  {
+   "minute": 53.4,
+   "backend_mb": 373.2,
+   "backend_cpu": 199.23,
+   "db_mb": 62.5,
+   "db_cpu": 2.43,
+   "web_mb": 60.3,
+   "web_cpu": 1.21,
+   "db_connections": 5,
+   "database_size_mb": 11.16
+  },
+  {
+   "minute": 54.5,
+   "backend_mb": 372.9,
+   "backend_cpu": 199.32,
+   "db_mb": 62.8,
+   "db_cpu": 0.01,
+   "web_mb": 60.1,
+   "web_cpu": 0.77,
+   "db_connections": 5,
+   "database_size_mb": 11.16
+  },
+  {
+   "minute": 55.6,
+   "backend_mb": 373.4,
+   "backend_cpu": 198.3,
+   "db_mb": 62.3,
+   "db_cpu": 0.14,
+   "web_mb": 60.6,
+   "web_cpu": 0.98,
+   "db_connections": 5,
+   "database_size_mb": 11.17
+  },
+  {
+   "minute": 56.6,
+   "backend_mb": 374.0,
+   "backend_cpu": 199.29,
+   "db_mb": 63.0,
+   "db_cpu": 0.0,
+   "web_mb": 59.4,
+   "web_cpu": 0.9,
+   "db_connections": 5,
+   "database_size_mb": 11.2
+  },
+  {
+   "minute": 57.7,
+   "backend_mb": 373.7,
+   "backend_cpu": 198.59,
+   "db_mb": 62.3,
+   "db_cpu": 0.03,
+   "web_mb": 60.2,
+   "web_cpu": 0.81,
+   "db_connections": 5,
+   "database_size_mb": 11.2
+  },
+  {
+   "minute": 58.8,
+   "backend_mb": 373.6,
+   "backend_cpu": 198.82,
+   "db_mb": 61.5,
+   "db_cpu": 0.27,
+   "web_mb": 60.3,
+   "web_cpu": 1.25,
+   "db_connections": 5,
+   "database_size_mb": 11.21
+  },
+  {
+   "minute": 59.8,
+   "backend_mb": 374.0,
+   "backend_cpu": 199.25,
+   "db_mb": 62.5,
+   "db_cpu": 0.01,
+   "web_mb": 59.6,
+   "web_cpu": 1.29,
+   "db_connections": 5,
+   "database_size_mb": 11.22
+  }
+ ]
+}

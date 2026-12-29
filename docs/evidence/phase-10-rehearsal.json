@@ -1,0 +1,108 @@
+{
+ "measured_at": "2026-12-29",
+ "how": "A privileged Ubuntu 24.04 container on the development computer, with its own systemd, firewall, SSH and Docker 29.10.2, set up only by infrastructure/server-setup.sh. HTTPS on https://localhost with a certificate from Caddy's private authority. The other storage was a second folder, reached through rclone. TEST records. It is a rehearsal, not a public server. Images were built outside and loaded.",
+ "commits": {
+  "public_version": "ac84c2c",
+  "new_version": "a local commit before the last fixes: the tester link, the return message of deploy.sh and the monitor's handling of a lost alert were corrected afterwards"
+ },
+ "setup": {
+  "exit": 0,
+  "seconds": 73,
+  "again_is_safe": true,
+  "open_ports": [
+   22,
+   80,
+   443
+  ],
+  "ssh_passwords": false,
+  "timers_after_restart": 3
+ },
+ "testers_gate": {
+  "http": 308,
+  "stranger_page": 403,
+  "stranger_api": 403,
+  "wrong_key": 403,
+  "forged_cookie": 403,
+  "health": 200,
+  "tester_page": 200,
+  "tester_api": 201,
+  "tester_metrics": 404,
+  "tester_docs": 404
+ },
+ "backup": {
+  "seconds": 2.5,
+  "encrypted_header": "age-encryption.org/v1",
+  "read_back_and_compared": true,
+  "private_key_on_server": false
+ },
+ "alerts": [
+  "backup never succeeded",
+  "roadlens-backup failed",
+  "db is unhealthy",
+  "OK again: db is unhealthy"
+ ],
+ "recovery": [
+  {
+   "test": "update with a database change",
+   "seconds": 9.6,
+   "data_lost": false
+  },
+  {
+   "test": "all containers and volumes lost: new deployment, images present",
+   "seconds": 8.3
+  },
+  {
+   "test": "then fetch, decrypt and restore the backup",
+   "seconds": 9.6,
+   "kept_session": 200,
+   "deleted_session": 404,
+   "deleted_workspace": 401
+  },
+  {
+   "test": "rollback across the database change",
+   "seconds": 8.7,
+   "data_lost": false
+  },
+  {
+   "test": "update that fails after changing the database, returned by itself",
+   "seconds": 18.2,
+   "data_lost": false
+  },
+  {
+   "test": "restart of the whole server",
+   "seconds": 4,
+   "data_lost": false
+  }
+ ],
+ "found_and_fixed": [
+  "regular jobs were enabled but would only have started after a restart",
+  "the tester link showed an empty page",
+  "deploy.sh of 0.9.0 cannot return across a database change",
+  "a failed alert made the monitor forget its state"
+ ],
+ "live_session_by_network": {
+  "note": "One visitor, SYNTHETIC 1280x720 frames of about 263 KB, 15 s each, server limited to 2 processors of this computer. Delay added on the server's network card.",
+  "results": {
+   "no added delay": {
+    "fps": 25.6,
+    "p50_ms": 31,
+    "p95_ms": 47
+   },
+   "40 ms, as to Bangalore": {
+    "fps": 13.5,
+    "p50_ms": 78,
+    "p95_ms": 79
+   },
+   "135 ms, as to Frankfurt": {
+    "fps": 5.7,
+    "p50_ms": 172,
+    "p95_ms": 172
+   },
+   "100 ms +-30, 1% lost": {
+    "fps": 7.2,
+    "p50_ms": 140,
+    "p95_ms": 157
+   }
+  }
+ }
+}

@@ -3,6 +3,7 @@ services:
   migrate: &production
     environment:
       ROADLENS_ENVIRONMENT: production
+      ROADLENS_HOST_NOTICE: ${ROADLENS_HOST_NOTICE:?Say who hosts this server, where, and how long they keep their logs}
       ROADLENS_ALLOWED_ORIGINS: '["https://${ROADLENS_DOMAIN:?Set the domain, such as roadlens.example.org}"]'
     build:
       args:
@@ -12,6 +13,8 @@ services:
   web:
     environment:
       ROADLENS_SITE: ${ROADLENS_DOMAIN}
+      # It must be named even when empty, so that opening the site to everyone is a decision.
+      ROADLENS_TESTER_KEY: ${ROADLENS_TESTER_KEY?Set a random key for testers, or leave it empty to open the site}
     build:
       args:
         ROADLENS_COMMIT: ${ROADLENS_COMMIT}

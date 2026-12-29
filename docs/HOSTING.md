@@ -1,7 +1,8 @@
 # Hosting comparison
 
 Prices were read on the providers' own pages on 2026-12-29, in the provider's currency and without tax.
-**Nothing has been rented. The owner decides**, because it costs money every month.
+**Nothing has been rented. On 2026-12-29 the owner decided not to rent a server for now.** RoadLens is finished as a project that runs in Docker on one computer. This page stays for later;
+read the prices again then.
 
 ## What RoadLens needs
 
@@ -28,6 +29,19 @@ less, but the first visitor waits for a start and restarts end sessions.
 
 Render's free service has 512 MB. RoadLens uses 315 MB idle and 400 MB while analysing, so it might just start, but the
 free processor share would be far too slow for live video. That was not tried. No free option is recommended.
+
+## Distance from Sri Lanka
+
+Time to open a connection, 15 times, from the development computer's home connection in Sri Lanka on 2026-12-29. The other end was DigitalOcean's storage service in each place, not a server like ours.
+
+| Place | Middle | Slowest |
+|---|---|---|
+| Bangalore | 40 ms | 53 ms |
+| Singapore | 47 ms | 68 ms |
+| Frankfurt | 135 ms | 155 ms |
+
+One frame is under way at a time, so this is added to every frame. At 40 ms a server that needs 60 ms for a frame gives about 10 frames a second; from Frankfurt it would give about 5. **Singapore is almost as
+good as Bangalore**, so Hetzner there is a real alternative when it is available.
 
 ## Recommendation
 

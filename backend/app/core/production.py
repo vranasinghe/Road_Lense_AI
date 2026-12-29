@@ -72,5 +72,9 @@ def problems(settings: "Settings", unknown: list[str]) -> Iterator[str]:
     if production and not settings.source_url.startswith("https://"):
         yield "ROADLENS_SOURCE_URL: the public repository, required by the AGPL"
 
+    # Visitors must be told who keeps their network address, which RoadLens cannot know by itself.
+    if production and not settings.host_notice.strip():
+        yield "ROADLENS_HOST_NOTICE: who runs the server, where, and how long they keep their logs"
+
     for name in unknown:
         yield f"{name}: unknown setting"

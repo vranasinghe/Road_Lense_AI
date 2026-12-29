@@ -8,7 +8,7 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY LICENSE frontend ./
 ARG ROADLENS_COMMIT=""
-ARG ROADLENS_SOURCE_URL="https://github.com/vranasinghe/Road-Lense-AI"
+ARG ROADLENS_SOURCE_URL="https://github.com/vranasinghe/Road_Lense_AI"
 # An empty address means the same one as the website, so one image fits every domain.
 ENV NEXT_TELEMETRY_DISABLED=1 ROADLENS_STATIC=1 NEXT_PUBLIC_API_URL="" \
     NEXT_PUBLIC_COMMIT=$ROADLENS_COMMIT NEXT_PUBLIC_SOURCE_URL=$ROADLENS_SOURCE_URL
@@ -30,7 +30,7 @@ COPY infrastructure/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /src/csp.caddy /etc/caddy/csp.caddy
 COPY --from=build /src/out /srv
 ARG ROADLENS_COMMIT=""
-ARG ROADLENS_SOURCE_URL="https://github.com/vranasinghe/Road-Lense-AI"
+ARG ROADLENS_SOURCE_URL="https://github.com/vranasinghe/Road_Lense_AI"
 ENV XDG_DATA_HOME=/data XDG_CONFIG_HOME=/tmp
 LABEL org.opencontainers.image.title="RoadLens AI website" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \

@@ -2,6 +2,8 @@
 
 Date: 2026-12-29
 
+*Commit numbers and links to runs in this report are from the earlier copy of the repository: see [COMMITS.md](../COMMITS.md).*
+
 > RoadLens now runs as a complete set of containers that refuses unsafe settings, survives crashes, and can be updated and rolled back. **It is not deployed.** No host was
 > rented, no release was made, and accuracy in Sri Lanka is as unvalidated as before.
 

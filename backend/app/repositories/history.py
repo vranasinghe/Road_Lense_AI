@@ -21,6 +21,7 @@ from app.models.tables import (
     CalibrationRecord,
     CongestionAlert,
     CrossingEvent,
+    Deletion,
     ModelVersion,
     MonitoringSession,
     SourceConfiguration,
@@ -249,11 +250,19 @@ class HistoryStore:
                 )
                 .returning(MonitoringSession.id)
             )
+            if found is not None:
+                _remember_deletion(connection, found)
         return found is not None
 
     def delete_workspace(self, workspace_id: str) -> None:
         with self.engine.begin() as connection:
-            connection.execute(delete(Workspace).where(Workspace.id == uuid.UUID(workspace_id)))
+            found = connection.scalar(
+                delete(Workspace)
+                .where(Workspace.id == uuid.UUID(workspace_id))
+                .returning(Workspace.id)
+            )
+            if found is not None:  # its sessions went with it, and will again
+                _remember_deletion(connection, found)
 
     def expire(self, days: int) -> int:
         """Remove sessions that ended long ago, then visitors with nothing left."""
@@ -268,7 +277,13 @@ class HistoryStore:
                     ~exists().where(MonitoringSession.workspace_id == Workspace.id),
                 )
             )
+            connection.execute(delete(Deletion).where(Deletion.deleted_at < old))
         return removed
+
+
+def _remember_deletion(connection: Connection, deleted: uuid.UUID) -> None:
+    """In the same transaction, so that nothing is deleted without being remembered."""
+    connection.execute(insert(Deletion).values(id=deleted).on_conflict_do_nothing())
 
 
 def _minute_row(minute: MinuteRecord, on_clock: bool) -> dict[str, Any]:

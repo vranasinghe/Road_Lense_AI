@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: the planned public demo. Only the controls marked **built** exist today. The Phase 09 review is in [security/AUDIT.md](security/AUDIT.md).
+Scope: the planned public demo. Only the controls marked **built** exist today. Phase 10 added T-27 to T-30. The Phase 09 review is in [security/AUDIT.md](security/AUDIT.md).
 
 **Assets:** visitors' footage, count data, workspace tokens, server capacity, the integrity of
 published results.
@@ -35,7 +35,10 @@ weights. All browser input is untrusted, including frames, times and names.
 | T-24 | A visitor pretends to have another address, to escape a limit or use up someone else's | Medium | Only the named proxy network is believed | **Built and tested** |
 | T-25 | The database is reached from outside, or a stolen server account takes over the database | High | No port, a network without internet, generated passwords, an account without administrator rights | **Built and tested** |
 | T-26 | A change to the build or the CI sneaks in code | High | Actions fixed to commits, no secrets in checks, deployment only by hand after approval from commits on `main` that passed | **Built**; deployment from GitHub not tried |
-| T-27 | Backups keep what was deleted, or let someone follow a vehicle | Medium | No temporary vehicle numbers in a backup; deleted after 14 days | **Built and tested** |
+| T-27 | Backups keep what was deleted, or let someone follow a vehicle | Medium | No temporary vehicle numbers in a backup; deleted after 14 days; a restore applies all later deletions again, and refuses if it cannot know them | **Built and tested** |
+| T-28 | Backups are read at the second place, or by whoever takes the server | High | Encrypted before they leave, for a key that is not on the server | **Built and tested** |
+| T-29 | The deployment key is stolen | High | Tied to one script that only starts commits from `main`; no shell, no tunnel | **Built and tested** |
+| T-30 | Visitors arrive before the release is approved | Medium | A key for testers, which production must name even if empty | **Built and tested** |
 
 ## Accepted risks
 
@@ -43,4 +46,5 @@ weights. All browser input is untrusted, including frames, times and names.
 - People behind one address, such as a university, share one visitor's limits.
 - Four known flaws in libraries have no fix and are not reachable by visitors. Their exceptions end on 2027-03-31.
 - Debian packages in the server image have known flaws without a fix. The container's limits are the protection.
+- Whoever may use Docker on the server can become `root` there. Only `root` and the account that runs RoadLens may.
 - One person builds, reviews and deploys. Nobody independent has checked the security.

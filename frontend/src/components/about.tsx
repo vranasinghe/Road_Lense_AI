@@ -91,8 +91,21 @@ export function About() {
             </li>
             <li>An uploaded video is deleted as soon as its analysis ends.</li>
             <li>
-              If history is on, only totals are saved, and they are deleted after 30 days. The
-              History page can delete them at once.
+              If history is on, only counts and the time and type of each crossing are saved, and
+              they are deleted after 30 days. The History page can delete them at once.
+            </li>
+            <li>
+              Backups keep them for up to 14 days more. They hold no pictures, and what you delete
+              stays deleted if one is restored.
+            </li>
+            <li>
+              RoadLens uses your network address only to share its few places fairly. It keeps it in
+              memory, not in its logs.{" "}
+              {about.data?.host_notice ? (
+                <span data-testid="host-notice">{about.data.host_notice}</span>
+              ) : (
+                "Whoever runs this server may keep records of their own."
+              )}
             </li>
             <li>There are no accounts, advertising or tracking. Faces and plates are not read.</li>
           </ul>

@@ -192,7 +192,7 @@ flowchart LR
     W["web: Caddy with the finished pages"] -->|"/api and /health only"| B["backend: one process, 2 CPU, 1.5 GB"]
     B --> P[("db: PostgreSQL")]
     M["secrets, migrate: once at every start"] --> P
-    K["backup, restore: when asked"] --> P
+    K["backup, deletions, restore: when asked"] --> P
   end
   B -.- X["No way to the internet"]
   P -.- X

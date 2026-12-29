@@ -37,6 +37,7 @@ export interface About {
   version: string;
   commit: string | null;
   source_url: string | null;
+  host_notice: string | null;
   max_live_sessions: number;
   live_time_limit_s: number | null;
 }

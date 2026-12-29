@@ -16,6 +16,7 @@ SAFE = {
     "live_time_limit_s": 600,
     "max_sessions_per_visitor": 1,
     "source_url": "https://example.org/roadlens",
+    "host_notice": "An example host.",
     "commit": "a" * 40,
     "database_url": f"postgresql://roadlens:{PASSWORD}@db/roadlens",
 }
@@ -69,6 +70,7 @@ def test_safe_settings_are_accepted_and_development_tools_are_off():
         ({"max_sessions_per_visitor": 0}, "ROADLENS_MAX_SESSIONS_PER_VISITOR"),
         ({"commit": ""}, "ROADLENS_COMMIT"),
         ({"source_url": ""}, "ROADLENS_SOURCE_URL"),
+        ({"host_notice": " "}, "ROADLENS_HOST_NOTICE"),
     ],
 )
 def test_unsafe_settings_are_refused(changes, names):
@@ -77,7 +79,7 @@ def test_unsafe_settings_are_refused(changes, names):
 
 
 def test_testing_differs_only_in_local_addresses_and_the_source_link():
-    local = {"environment": "testing", "commit": "", "source_url": ""}
+    local = {"environment": "testing", "commit": "", "source_url": "", "host_notice": ""}
     make(**local, allowed_origins=["http://localhost:8080"])
     with pytest.raises(ValidationError, match="must use https"):
         make(**local, allowed_origins=["http://roadlens.example"])

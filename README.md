@@ -1,9 +1,15 @@
 # RoadLens AI
 
+[![Checks](https://github.com/vranasinghe/Road_Lense_AI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vranasinghe/Road_Lense_AI/actions/workflows/ci.yml) [![Licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue)](LICENSE)
+
 RoadLens watches a road through a phone, laptop camera or uploaded video. It finds vehicles, follows them, and counts them by type and
 direction as they cross a line you draw. The results become live charts and a saved history.
 
-**Status: version 0.9.0, ready to be deployed, but not deployed.** It runs in containers on one computer. There is no public address yet.
+![The live page: tracked cars on a motorway with boxes and numbers, a counting line, and the counts beside it](docs/images/live.png)
+
+*The real application on the sample video, played as if it were a camera. Video by LarsMueller, CC0.*
+
+**Status: version 0.10.0, a project that runs on your own computer with Docker.** It is prepared for a public server but not deployed, so there is no public address.
 
 ## The problem
 
@@ -33,9 +39,17 @@ explores how far a phone, an open detector and careful counting can go, and is o
 Congestion levels agreed with only 2 of 6 labels in a first check, and speeds have never been compared with a real one. Treat both as untested estimates.
 Details: [detection](docs/MODEL_CARD.md), [counting](docs/COUNTING.md#real-clips), [conditions](docs/ANALYTICS.md#evaluation), [speed](docs/BENCHMARKS.md).
 
-**Why the default is still the pretrained model.** Two detectors were trained on Indian traffic cameras. They score 0.768 and 0.811 on the same pictures and also know three-wheelers and vans. But
-approval was tied to rules written before training, and one asks for evidence from Sri Lanka, which does not exist. A better score in another country is not that evidence. So the default recognises bicycles, cars, motorcycles, buses and trucks,
-and **not three-wheelers or vans**. Production refuses to run an unapproved model.
+### Three models, one approved
+
+| Model | AP50, five shared types | Also knows | State |
+|---|---|---|---|
+| YOLO26n, pretrained | 0.451 | | **Approved, the default** |
+| RoadLens7n, trained here | 0.768 | Three-wheelers, vans | Experimental |
+| RoadLens7s, trained here, larger | 0.811 | Three-wheelers, vans | Experimental |
+
+The two trained models learned from Indian traffic cameras and were tested on the same 819 pictures from there. Their approval was tied to rules written before training, and one asks for evidence from Sri Lanka, which does
+not exist. A better score in another country is not that evidence. So the default knows bicycles, cars, motorcycles, buses and trucks, and **not three-wheelers or vans**. Production refuses to run an unapproved model, and the trained files are
+not published. The next step is a [written plan](docs/EVALUATION_PLAN.md).
 
 ## Try it
 
@@ -83,6 +97,14 @@ One frame is under way at a time, so a slow server gives fewer frames rather tha
 
 **Built with** Python 3.12, FastAPI, PyTorch, Ultralytics YOLO26, OpenCV, SQLAlchemy, PostgreSQL 18, Next.js 16, React 19, Tailwind 4, Caddy, Docker.
 
+## Screens
+
+| History | On a small screen |
+|---|---|
+| ![History page with crossings for every five minutes, vehicle types, directions and congestion levels](docs/images/history.png) | ![Live page at the width of a phone](docs/images/phone.png) |
+
+The history shows the built-in sample session, which is invented and says so. The small screen is a desktop browser made narrow, not a phone.
+
 ## Tests
 
 ```powershell
@@ -103,7 +125,7 @@ Frames leave your device for the server, stay in memory, and are gone once the r
 
 - Accuracy is not established for real use, and the camera must stand still
 - Vehicles close together or far away are missed; at night or in rain it has barely been tried
-- It has run on a laptop's camera and with simulated ones, never yet on a phone
+- It has run on a laptop's camera and with simulated ones, never yet on a phone ([devices](docs/DEVICES.md))
 - One server process holds all sessions, so a restart ends them, and it cannot grow by adding copies
 - Not for enforcement, safety or legal decisions
 
@@ -112,10 +134,11 @@ Frames leave your device for the server, stay in memory, and are gone once the r
 | About | Read |
 |---|---|
 | Product | [Requirements](docs/SRS.md), [roadmap](docs/ROADMAP.md), [traceability](docs/TRACEABILITY.md), [changelog](CHANGELOG.md) |
-| Computer vision | [Detection](docs/DETECTION.md), [model card](docs/MODEL_CARD.md), [training](docs/TRAINING.md), [datasets](docs/DATASETS.md), [annotation rules](docs/ANNOTATION.md), [counting](docs/COUNTING.md), [traffic conditions](docs/ANALYTICS.md) |
+| Computer vision | [Detection](docs/DETECTION.md), [model card](docs/MODEL_CARD.md), [training](docs/TRAINING.md), [datasets](docs/DATASETS.md), [annotation rules](docs/ANNOTATION.md), [plan for Sri Lanka](docs/EVALUATION_PLAN.md), [counting](docs/COUNTING.md), [traffic conditions](docs/ANALYTICS.md) |
 | Software | [Architecture](docs/ARCHITECTURE.md), [API](docs/API_CONTRACT.md), [data model](docs/DATA_MODEL.md), [development](docs/DEVELOPMENT.md) |
-| Operation | [Configuration](docs/CONFIGURATION.md), [deployment, rollback, backup](docs/DEPLOYMENT.md), [benchmarks](docs/BENCHMARKS.md), [hosting](docs/HOSTING.md), [release checklist](docs/RELEASE_CHECKLIST.md) |
-| Phase reports | [00](docs/phases/PHASE-00-REPORT.md), [01](docs/phases/PHASE-01-REPORT.md), [02](docs/phases/PHASE-02-REPORT.md), [03](docs/phases/PHASE-03-REPORT.md), [04](docs/phases/PHASE-04-REPORT.md), [05](docs/phases/PHASE-05-REPORT.md), [06](docs/phases/PHASE-06-REPORT.md), [07](docs/phases/PHASE-07-REPORT.md), [08](docs/phases/PHASE-08-REPORT.md), [09](docs/phases/PHASE-09-REPORT.md) |
+| Operation | [Configuration](docs/CONFIGURATION.md), [deployment, rollback, backup](docs/DEPLOYMENT.md), [benchmarks](docs/BENCHMARKS.md), [hosting](docs/HOSTING.md), [devices](docs/DEVICES.md), [release checklist](docs/RELEASE_CHECKLIST.md) |
+| Phase reports | [00](docs/phases/PHASE-00-REPORT.md), [01](docs/phases/PHASE-01-REPORT.md), [02](docs/phases/PHASE-02-REPORT.md), [03](docs/phases/PHASE-03-REPORT.md), [04](docs/phases/PHASE-04-REPORT.md), [05](docs/phases/PHASE-05-REPORT.md), [06](docs/phases/PHASE-06-REPORT.md), [07](docs/phases/PHASE-07-REPORT.md), [08](docs/phases/PHASE-08-REPORT.md), [09](docs/phases/PHASE-09-REPORT.md), [10](docs/phases/PHASE-10-REPORT.md) |
+| Portfolio | [Case study](docs/portfolio/CASE_STUDY.md), [video script](docs/portfolio/DEMO_VIDEO.md) |
 
 | Folder | Contents |
 |---|---|

@@ -14,6 +14,7 @@ erDiagram
   source_configurations ||--o{ crossing_events : contains
   source_configurations ||--o{ traffic_aggregates : "has minutes"
   source_configurations ||--o{ congestion_alerts : raised
+  deletions
 ```
 
 | Table | One row is | Key | Holds |
@@ -25,6 +26,7 @@ erDiagram
 | `crossing_events` | One counted crossing | `event_id`; session, revision and number unique together | Line, direction, type, time, model |
 | `traffic_aggregates` | One **minute** of a counting period | session, revision, minute | Counts by direction and type, observed time, time at each congestion level, quality flags |
 | `congestion_alerts` | One alert | session, revision, number | Highest level, times, how it ended |
+| `deletions` | A session or workspace that a visitor deleted | `id` | Its random ID and the time. Kept for the retention time, so that a restored backup cannot bring it back |
 | `calibration_records` | The road distance entered for a counting period | session, revision | Two lines and the distance |
 
 **Types in `traffic_aggregates`:** one column for each of the seven. Three-wheeler and van were added by migration 0002; older rows hold 0. A 0 there
@@ -35,6 +37,7 @@ can also mean that the model could not recognise the type, so read it together w
 ## Rules
 
 - **Deleting** a workspace or session deletes everything below it. Model versions stay; they describe no visitor.
+  The ID goes into `deletions` in the same transaction.
 - **The database refuses bad rows:** unknown sources, statuses, types or directions; an ended session without an end;
   over 60 s observed in a minute; and totals that differ from their directions or types.
 - **Indexes:** sessions by workspace and start (the list), sessions by end (retention), minutes by session and time, and

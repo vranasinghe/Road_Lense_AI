@@ -35,7 +35,7 @@ COPY backend/migrations /app/backend/migrations
 COPY backend/app /app/backend/app
 
 ARG ROADLENS_COMMIT=""
-ARG ROADLENS_SOURCE_URL="https://github.com/vranasinghe/Road-Lense-AI"
+ARG ROADLENS_SOURCE_URL="https://github.com/vranasinghe/Road_Lense_AI"
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     YOLO_CONFIG_DIR=/tmp YOLO_VERBOSE=false MPLCONFIGDIR=/tmp \

@@ -1,0 +1,17 @@
+[Unit]
+Description=RoadLens: look after the server
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=roadlens
+EnvironmentFile=/etc/roadlens.env
+StateDirectory=roadlens
+WorkingDirectory=/home/roadlens/roadlens
+ExecStart=/usr/bin/python3 /home/roadlens/roadlens/infrastructure/monitor.py
+TimeoutStartSec=3min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/home/roadlens

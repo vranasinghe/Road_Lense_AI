@@ -150,7 +150,14 @@ services:
   # docker compose run --rm restore roadlens-....sql.gz
   restore:
     <<: *backup
+    environment:
+      WITHOUT_DELETIONS: ${WITHOUT_DELETIONS:-}
     entrypoint: [sh, /roadlens/restore.sh]
+
+  # What visitors deleted, for the copy that leaves the server
+  deletions:
+    <<: *backup
+    entrypoint: [sh, /roadlens/deletions.sh]
 
 networks:
   data: { internal: true }

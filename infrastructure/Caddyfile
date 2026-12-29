@@ -35,6 +35,23 @@
 	@secure protocol https
 	header @secure Strict-Transport-Security "max-age=31536000"
 
+	# Before the public release, only testers get in: with ROADLENS_TESTER_KEY set, a visitor must have
+	# opened /enter/THE-KEY once, which leaves a cookie. Safari sends no password with a WebSocket.
+	@enter expression `"{$ROADLENS_TESTER_KEY}" != "" && {path} == "/enter/{$ROADLENS_TESTER_KEY}"`
+	handle @enter {
+		header Set-Cookie "roadlens_tester={$ROADLENS_TESTER_KEY}; Path=/; Max-Age=1209600; Secure; HttpOnly; SameSite=Lax"
+		header Cache-Control no-store
+		redir * / 303
+	}
+	@stranger {
+		not path /health/live /health/ready
+		expression `"{$ROADLENS_TESTER_KEY}" != "" && {http.request.cookie.roadlens_tester} != "{$ROADLENS_TESTER_KEY}"`
+	}
+	handle @stranger {
+		header Cache-Control no-store
+		respond "RoadLens AI is being tested and is not open yet." 403
+	}
+
 	# /metrics is not here, so it stays private.
 	@server path /api/* /health/live /health/ready
 	handle @server {
@@ -55,6 +72,8 @@
 		header Cache-Control "no-cache"
 		@built path /_next/static/*
 		header @built Cache-Control "public, max-age=31536000, immutable"
+		@slash path_regexp page ^/(about|history|video)/$
+		redir @slash /{re.page.1} 308
 		root * /srv
 		encode zstd gzip
 		try_files {path} {path}.html

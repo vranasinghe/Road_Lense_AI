@@ -20,9 +20,11 @@ Every finding of the image scans: [phase-09-images.json](../evidence/phase-09-im
 
 ## Accepted, with an end date of 2027-03-31
 
+**Reviewed again on 2026-12-29 for Phase 10:** the final images of 0.10.0 were scanned, with the same findings as before: 235 in Debian, 1 in Pillow, 3 in Caddy. None is critical and none has a fix. Pillow 13.0.0 is still the newest version, Caddy 2.11.9 too, and go-jose version 3 has no fix. **The owner has not yet confirmed these exceptions.** Before a public release they must.
+
 ### Pillow: CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9)
 
-- **What:** dividing the most negative 32-bit number by -1 in Pillow's `ImageMath` crashes the process. It cannot read or change data. All versions up to 13.0.0 are affected; low severity.
+- **What:** dividing the most negative 32-bit number by -1 in Pillow's `ImageMath` crashes the process. It cannot read or change data. All versions up to 13.0.0 are affected. Its authors call it low, Trivy medium.
 - **Fix:** written upstream ([pull request 10641](https://github.com/python-pillow/Pillow/pull/10641)) but in no release yet.
 - **Can a visitor reach it?** No. RoadLens uses Pillow only to read JPEG, PNG and WebP pictures. A search of our code and all installed packages finds no use of `ImageMath` outside Pillow itself.
 - **What we did:** the affected compiled file, `PIL/_imagingmath`, is deleted while the server image is built. The build fails if the file is ever renamed.

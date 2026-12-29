@@ -13,6 +13,7 @@ const about = {
   version: "1.0.0",
   commit: OURS,
   source_url: SOURCE,
+  host_notice: null as string | null,
   max_live_sessions: 2,
   live_time_limit_s: 600,
 };
@@ -50,6 +51,19 @@ afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+
+describe("privacy", () => {
+  it("names the host only as the server does", async () => {
+    serve({ "/about": { ...about, host_notice: "Stands in Example City." } });
+    await show("about");
+    expect((await screen.findByTestId("host-notice")).textContent).toBe("Stands in Example City.");
+    cleanup();
+    serve({ "/about": about });
+    await show("about");
+    expect(screen.queryByTestId("host-notice")).toBeNull();
+    screen.getByText(/may keep records of their own/);
+  });
 });
 
 describe("source link", () => {

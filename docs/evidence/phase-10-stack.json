@@ -1,0 +1,141 @@
+{
+  "only the web port is open": {
+    "status": "PASS",
+    "detail": {
+      "backend": [],
+      "db": [],
+      "web": [
+        8080
+      ]
+    },
+    "seconds": 0.5
+  },
+  "containers have no special rights": {
+    "status": "PASS",
+    "detail": {
+      "backend": "user 10001",
+      "web": "user 10002",
+      "db": "user 70"
+    },
+    "seconds": 4.0
+  },
+  "pages have a strict policy": {
+    "status": "PASS",
+    "detail": "4 pages and the 404 page",
+    "seconds": 0.2
+  },
+  "private parts are not reachable": {
+    "status": "PASS",
+    "detail": "metrics, API pages, settings and the picture endpoint answer 404",
+    "seconds": 0.1
+  },
+  "other websites cannot open the stream": {
+    "status": "PASS",
+    "detail": "HTTP 403",
+    "seconds": 0.1
+  },
+  "a live session counts and is saved": {
+    "status": "PASS",
+    "detail": {
+      "crossings": 2,
+      "restart_to_ready_s": 2.5
+    },
+    "seconds": 16.6
+  },
+  "a second session from the same visitor waits": {
+    "status": "PASS",
+    "detail": "close code 4430",
+    "seconds": 0.2
+  },
+  "an uploaded video is analysed and deleted": {
+    "status": "PASS",
+    "detail": {
+      "hevc.mp4": "completed",
+      "mpeg4.mp4": "unsupported_video",
+      "sixty.mp4": "completed",
+      "variable-rate.mp4": "completed"
+    },
+    "seconds": 7.0
+  },
+  "the video decoder cannot take all memory": {
+    "status": "PASS",
+    "detail": "2 GB refused; it is stopped before the server",
+    "seconds": 0.9
+  },
+  "too much data is refused": {
+    "status": "PASS",
+    "detail": "HTTP 413",
+    "seconds": 0.0
+  },
+  "a kill during a session loses little and leaves no file": {
+    "status": "PASS",
+    "detail": {
+      "frames_sent": 327,
+      "frames_saved": 290,
+      "restart_to_ready_s": 2.7
+    },
+    "seconds": 26.4
+  },
+  "the database can go away and come back": {
+    "status": "PASS",
+    "detail": {
+      "crossings": 2,
+      "back_after_s": 4.0
+    },
+    "seconds": 18.2
+  },
+  "a backup restores the same totals": {
+    "status": "PASS",
+    "detail": {
+      "file": "roadlens-20261229T132800Z.sql.gz",
+      "rows": {
+        "alembic_version": 1,
+        "congestion_alerts": 2,
+        "crossing_events": 4040,
+        "deletions": 2,
+        "model_versions": 1,
+        "monitoring_sessions": 127,
+        "source_configurations": 121,
+        "traffic_aggregates": 649,
+        "workspaces": 125
+      },
+      "identical": true
+    },
+    "seconds": 21.3
+  },
+  "a backup cannot follow a running vehicle": {
+    "status": "PASS",
+    "detail": "crossings are in the backup, temporary vehicle numbers are not",
+    "seconds": 19.6
+  },
+  "a restore does not bring back what visitors deleted": {
+    "status": "PASS",
+    "detail": "deleted session and workspace stay deleted; without a record the restore is refused",
+    "seconds": 50.1
+  },
+  "a polite stop is quick and clean": {
+    "status": "PASS",
+    "detail": {
+      "seconds": 1.3
+    },
+    "seconds": 6.9
+  },
+  "logs are json without addresses or tokens": {
+    "status": "PASS",
+    "detail": {
+      "server_lines": 65
+    },
+    "seconds": 2.5
+  },
+  "unsafe settings do not start": {
+    "status": "PASS",
+    "detail": [
+      "unapproved model",
+      "own weights",
+      "http address",
+      "all proxies",
+      "production without a commit"
+    ],
+    "seconds": 2.5
+  }
+}

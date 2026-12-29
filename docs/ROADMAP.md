@@ -15,8 +15,9 @@ Each phase ends with working software, tests and a report in `docs/phases/`.
 | **07** | PostgreSQL, sessions, history and CSV | FR-SES, FR-HIS, FR-EXP, FR-LBL; NFR-REL, NFR-PER-05 | [Report](phases/PHASE-07-REPORT.md). Screen, database and CSV totals agree |
 | **08** | Custom vehicle detector: data, training, evaluation, model choice and rollback | FR-EVL, FR-MDL | [Report](phases/PHASE-08-REPORT.md). Results published, whether or not the model is approved |
 | **09** | Security, containers, checks on GitHub, readiness for a public demo | FR-DEM, NFR-SEC, NFR-PRI, NFR-ACC | [Report](phases/PHASE-09-REPORT.md). Ready to deploy; not deployed |
-| **10** (proposed) | Public deployment on an approved host, real phones, speed on that host | FR-DEM-01, FR-CAM; NFR-PER-04 | A new visitor completes the demo over HTTPS on a phone |
-| Later | Sri Lankan evaluation set, checked counting, congestion and speed labels, trained congestion model, forecasting, GPU | | Required data exists |
+| **10** | Release preparation: server setup, backups elsewhere, monitoring, recovery, one-hour run | NFR-PRI, NFR-OBS, NFR-REL | [Report](phases/PHASE-10-REPORT.md). A project that runs locally in Docker; public hosting is deferred by the owner |
+| Deferred | Public deployment on an approved host, real phones, speed on that host | FR-DEM-01, FR-CAM; NFR-PER-04 | A new visitor completes the demo over HTTPS on a phone |
+| Later | Sri Lankan evaluation set ([plan](EVALUATION_PLAN.md)), checked counting, congestion and speed labels, trained congestion model, forecasting, GPU | | Required data exists |
 
 Checked in every phase from 01: NFR-CMP, NFR-MNT, NFR-OBS and NFR-RSP.
 
@@ -30,7 +31,8 @@ Phase 01. Measuring a candidate host is also worth doing before Phase 09, since 
 |---|---|---|
 | No labelled Sri Lankan footage, and no person has checked our own labels | Approving a trained model, and all accuracy claims | Owner |
 | No congestion labels from two people, and no reference speeds | Validating congestion and speed | Owner |
-| No host approved. [HOSTING.md](HOSTING.md) recommends one | Public demo | Owner |
+| Hosting deferred by the owner on 2026-12-29. [HOSTING.md](HOSTING.md) recommends one | Public demo | Owner |
+| No Android phone or iPhone tried. [DEVICES.md](DEVICES.md) has the test sheet | Saying that phones work | Owner |
 
 ## Candidate versions
 

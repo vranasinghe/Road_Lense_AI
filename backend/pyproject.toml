@@ -1,6 +1,6 @@
 [project]
 name = "roadlens"
-version = "0.9.0"
+version = "0.10.0"
 description = "RoadLens AI backend: vehicle detection, tracking and traffic analytics"
 license = "AGPL-3.0-only"
 requires-python = "==3.12.*"
@@ -70,7 +70,7 @@ known-first-party = ["app", "matching", "ml"]
 strict = true
 mypy_path = ".."
 explicit_package_bases = true
-files = ["app", "../ml/evaluation/matching.py", "../ml/evaluation/detection_metrics.py", "../ml/evaluation/evaluate_detector.py", "../ml/evaluation/promote.py", "../ml/datasets", "../ml/training"]
+files = ["app", "../ml/evaluation/matching.py", "../ml/evaluation/detection_metrics.py", "../ml/evaluation/evaluate_detector.py", "../ml/evaluation/promote.py", "../ml/datasets", "../ml/training", "../infrastructure/monitor.py"]
 [[tool.mypy.overrides]]
 module = ["ultralytics.*"]
 ignore_missing_imports = true

@@ -23,8 +23,12 @@ pg_dump --no-owner --host=db --username=roadlens roadlens | awk -F '\t' -v OFS='
 ' | gzip >"$file.part"
 # A complete dump ends with this line.
 gunzip -c "$file.part" | tail -n 5 | grep -q 'PostgreSQL database dump complete'
+# restore.sh compares this number of the database, to know whether it is still the same one.
+psql -v ON_ERROR_STOP=1 --host=db --username=roadlens -Atc \
+  'SELECT system_identifier FROM pg_control_system()' roadlens >"$file.database"
 mv "$file.part" "$file"
 (cd /backups && sha256sum "$(basename "$file")" >"$(basename "$file").sha256")
 # A deleted session must not live on in old backups for ever. docs/PRIVACY.md states this time.
 find /backups -name 'roadlens-*.sql.gz*' -mtime "+${KEEP_DAYS:-14}" -delete
+sh /roadlens/deletions.sh
 basename "$file"

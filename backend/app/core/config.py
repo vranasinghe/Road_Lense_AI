@@ -122,6 +122,7 @@ class Settings(BaseSettings):
 
     # What is running, for the source link that the AGPL requires. Built into the image.
     source_url: str = ""
+    host_notice: str = Field(default="", max_length=500)
     commit: str = Field(default="", pattern=r"^([0-9a-f]{40})?$")
 
     @field_validator("congestion", mode="before")

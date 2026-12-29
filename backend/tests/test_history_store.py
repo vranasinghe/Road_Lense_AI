@@ -34,6 +34,7 @@ TABLES = {
     "calibration_records",
     "congestion_alerts",
     "crossing_events",
+    "deletions",
     "model_versions",
     "monitoring_sessions",
     "source_configurations",
@@ -329,6 +330,40 @@ def test_only_old_sessions_expire(store):
     assert store.expire(30) == 1
     assert count(store, "monitoring_sessions") == count(store, "crossing_events") == 1
     assert count(store, "workspaces") == 1  # the one that still has a session
+
+
+def deleted_ids(store):
+    with store.engine.connect() as connection:
+        return set(connection.execute(text("SELECT id::text FROM deletions")).scalars())
+
+
+def test_a_deletion_is_remembered_by_its_random_id_only(store):
+    """A restored backup would otherwise bring it back. See infrastructure/postgres/restore.sh."""
+    session, other = new_session(), new_session(token_hash=b"o" * 32)
+    for each in (session, other):
+        play(each, 0, 5, crossings=1)
+        saved(store, each)
+    assert store.delete_session(other.workspace_id, session.id) is False  # not theirs
+    assert deleted_ids(store) == set()
+    assert store.delete_session(session.workspace_id, session.id) is True
+    store.delete_workspace(other.workspace_id)
+    store.delete_workspace(other.workspace_id)  # asking again is harmless
+    assert deleted_ids(store) == {session.id, other.workspace_id}
+    with store.engine.connect() as connection:
+        names = {c["name"] for c in inspect(connection).get_columns("deletions")}
+    assert names == {"id", "deleted_at"}
+
+
+def test_a_deletion_is_forgotten_when_no_backup_can_need_it(store):
+    """After the retention time, the restored session would be too old to keep anyway."""
+    for days, name in ((31, "a"), (29, "b")):
+        with store.engine.begin() as connection:
+            connection.execute(
+                text("INSERT INTO deletions VALUES (:id, now() - make_interval(days => :days))"),
+                {"id": uuid.UUID(name * 32), "days": days},
+            )
+    store.expire(30)
+    assert deleted_ids(store) == {str(uuid.UUID("b" * 32))}
 
 
 # Time

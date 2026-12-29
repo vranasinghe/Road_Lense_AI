@@ -2,6 +2,21 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Nothing has been released to the public yet.
 
+## 0.10.0, not released
+
+**Added**
+
+- Deleted sessions stay deleted when a backup is restored
+- Encrypted copies of backups away from the server, monitoring with alerts, and a script that prepares a server
+- A key for testers, so that a server can be tried before it opens to everyone
+- The About page names who hosts the server, and production requires it
+
+**Changed**
+
+- `deploy.sh` needs 6 GB of free disk, and can go back across a change of the database
+
+**Database:** migration `0003_deletions` adds one table. `deploy.sh` undoes it when going back to an earlier commit.
+
 ## 0.9.0, not released
 
 **Added**
@@ -19,8 +34,6 @@ Versions follow [Semantic Versioning](https://semver.org). Nothing has been rele
 
 - Pages allow only scripts whose checksum is known
 - `opencv-python-headless` replaces `opencv-python`
-
-**Database:** no change since 0.8. The last migration is `0002_two_vehicle_classes`.
 
 ## 0.1 to 0.8
 
