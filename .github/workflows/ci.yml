@@ -56,7 +56,8 @@ jobs:
       - run: uv run --locked python ../scripts/fetch_weights.py
       - run: uv run --locked python ../scripts/fetch_samples.py
       # Uses the runner's own PostgreSQL programs to start a temporary database.
-      - run: uv run --locked pytest --junitxml=results.xml
+      # A test that hangs shows where it waits, instead of only using up the time limit.
+      - run: uv run --locked pytest -v --durations=15 -o faulthandler_timeout=120 --junitxml=results.xml
       - uses: &upload actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with: { name: backend-tests, path: backend/results.xml, retention-days: 14 }

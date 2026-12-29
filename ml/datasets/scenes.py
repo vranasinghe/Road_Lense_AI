@@ -9,6 +9,7 @@ one group. Joining two places by mistake is harmless; missing a link is what mus
 import hashlib
 from collections.abc import Iterable, Sequence
 from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
 
@@ -158,7 +159,10 @@ def link(
 ) -> dict[tuple[int, int], int]:
     """How many fixed points agree, for each pair."""
     ordered = sorted(pairs)
-    with ProcessPoolExecutor(workers, initializer=_share, initargs=(points,)) as pool:
+    # Not "fork", the default on Linux: a copy of a process with OpenCV's threads can wait forever.
+    with ProcessPoolExecutor(
+        workers, initializer=_share, initargs=(points,), mp_context=get_context("spawn")
+    ) as pool:
         return dict(zip(ordered, pool.map(_agree, ordered, chunksize=256), strict=True))
 
 

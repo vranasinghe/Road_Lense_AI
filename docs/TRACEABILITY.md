@@ -53,7 +53,7 @@ Browser evidence uses real inference with a **synthetic camera** in desktop Chro
 | FR-EXP-01 | Met | `services/export.py` | `test_export.py`, `history.spec` | Not opened in Excel itself |
 | FR-LBL-01 | Met | `services/sample.py`, `components/history/` | `test_history_api.py`, `test_export.py`, `history.spec` | |
 | NFR-PER-05 | Met on the development computer | `repositories/reads.py` | Slowest 95th percentile 42.1 ms, `phase-07-history-cpu.json` | Repeat on the host |
-| NFR-REL-02 | Met | `services/recorder.py` | Killed container: 16 of 394 frames lost, `phase-09-stack.json`; `test_history_store.py` | |
+| NFR-REL-02 | Met | `services/recorder.py` | Killed container: 8 of 373 frames lost, `phase-09-stack.json`; `test_history_store.py` | |
 | NFR-PRI-02 | Met | `services/recorder.py`, `infrastructure/postgres/backup.sh` | `test_history_store.py`; backups without vehicle numbers in `phase-09-stack.json` | |
 | NFR-SEC-01 | Met | `services/frames.py`, `services/videos.py` | `test_frames.py`, `test_stream.py`, `test_server.py`, `test_videos.py` | |
 | NFR-SEC-02 | Met, with dated exceptions | `.github/workflows/ci.yml`, `.trivyignore.yaml` | pip-audit, npm audit and Trivy; [VULNERABILITIES.md](security/VULNERABILITIES.md) | Four flaws without a fix |

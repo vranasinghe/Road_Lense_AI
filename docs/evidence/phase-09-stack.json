@@ -22,25 +22,25 @@
   "pages have a strict policy": {
     "status": "PASS",
     "detail": "4 pages and the 404 page",
-    "seconds": 0.1
+    "seconds": 0.0
   },
   "private parts are not reachable": {
     "status": "PASS",
     "detail": "metrics, API pages, settings and the picture endpoint answer 404",
-    "seconds": 0.1
+    "seconds": 0.0
   },
   "other websites cannot open the stream": {
     "status": "PASS",
     "detail": "HTTP 403",
-    "seconds": 0.1
+    "seconds": 0.0
   },
   "a live session counts and is saved": {
     "status": "PASS",
     "detail": {
       "crossings": 2,
-      "restart_to_ready_s": 3.1
+      "restart_to_ready_s": 2.2
     },
-    "seconds": 16.5
+    "seconds": 14.2
   },
   "a second session from the same visitor waits": {
     "status": "PASS",
@@ -55,12 +55,12 @@
       "sixty.mp4": "completed",
       "variable-rate.mp4": "completed"
     },
-    "seconds": 6.1
+    "seconds": 5.4
   },
   "the video decoder cannot take all memory": {
     "status": "PASS",
     "detail": "2 GB refused; it is stopped before the server",
-    "seconds": 0.7
+    "seconds": 0.6
   },
   "too much data is refused": {
     "status": "PASS",
@@ -70,55 +70,55 @@
   "a kill during a session loses little and leaves no file": {
     "status": "PASS",
     "detail": {
-      "frames_sent": 394,
-      "frames_saved": 378,
-      "restart_to_ready_s": 2.3
+      "frames_sent": 373,
+      "frames_saved": 365,
+      "restart_to_ready_s": 2.1
     },
-    "seconds": 24.9
+    "seconds": 24.6
   },
   "the database can go away and come back": {
     "status": "PASS",
     "detail": {
       "crossings": 2,
-      "back_after_s": 4.0
+      "back_after_s": 4.1
     },
-    "seconds": 16.6
+    "seconds": 16.9
   },
   "a backup restores the same totals": {
     "status": "PASS",
     "detail": {
-      "file": "roadlens-20261229T074024Z.sql.gz",
+      "file": "roadlens-20261229T075254Z.sql.gz",
       "rows": {
         "alembic_version": 1,
-        "crossing_events": 85,
+        "crossing_events": 92,
         "model_versions": 1,
-        "monitoring_sessions": 41,
-        "source_configurations": 37,
-        "traffic_aggregates": 41,
-        "workspaces": 41
+        "monitoring_sessions": 51,
+        "source_configurations": 46,
+        "traffic_aggregates": 51,
+        "workspaces": 51
       },
       "identical": true
     },
-    "seconds": 19.9
+    "seconds": 19.2
   },
   "a backup cannot follow a running vehicle": {
     "status": "PASS",
     "detail": "crossings are in the backup, temporary vehicle numbers are not",
-    "seconds": 19.0
+    "seconds": 18.1
   },
   "a polite stop is quick and clean": {
     "status": "PASS",
     "detail": {
-      "seconds": 1.3
+      "seconds": 1.2
     },
-    "seconds": 7.0
+    "seconds": 6.8
   },
   "logs are json without addresses or tokens": {
     "status": "PASS",
     "detail": {
-      "server_lines": 51
+      "server_lines": 34
     },
-    "seconds": 1.8
+    "seconds": 1.6
   },
   "unsafe settings do not start": {
     "status": "PASS",
@@ -129,6 +129,6 @@
       "all proxies",
       "production without a commit"
     ],
-    "seconds": 2.6
+    "seconds": 2.2
   }
 }

@@ -14,6 +14,7 @@ import time
 from collections import Counter
 from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
 
@@ -128,7 +129,8 @@ def main() -> None:
     clips = [
         [w for w in windows if w["file"] == f] for f in dict.fromkeys(w["file"] for w in windows)
     ]
-    with ProcessPoolExecutor(len(clips)) as pool:
+    # Not "fork", the default on Linux: a copy of a process with OpenCV's threads can wait forever.
+    with ProcessPoolExecutor(len(clips), mp_context=get_context("spawn")) as pool:
         outcomes = list(pool.map(run_clip, [args.device] * len(clips), clips))
     rows, pairs = [], []
     for chosen, outcome in zip(clips, outcomes, strict=True):

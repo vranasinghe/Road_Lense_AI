@@ -18,8 +18,9 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      // Locally, use the installed Chrome. CI downloads Playwright's Chromium.
-      use: { ...devices["Desktop Chrome"], channel: process.env.CI ? undefined : "chrome" },
+      // Locally, use the installed Chrome. CI uses Playwright's full Chromium, because its default
+      // "headless shell" does not answer the camera permission prompt.
+      use: { ...devices["Desktop Chrome"], channel: process.env.CI ? "chromium" : "chrome" },
     },
     // Only Chromium takes a video file as its camera, so the other two run the main paths.
     ...(["firefox", "webkit"] as const).map((name) => ({

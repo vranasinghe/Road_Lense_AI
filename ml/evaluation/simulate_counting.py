@@ -12,6 +12,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
+from multiprocessing import get_context
 from pathlib import Path
 
 import numpy as np
@@ -204,7 +205,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     cost = counting_cost()  # before the other processes compete for the CPU
-    with ProcessPoolExecutor(max_workers=6) as pool:
+    # Not "fork", the default on Linux: a copy of a process with OpenCV's threads can wait forever.
+    with ProcessPoolExecutor(max_workers=6, mp_context=get_context("spawn")) as pool:
         results = list(pool.map(run, CASES))
         bands = [(j, band) for j in (0.01, 0.03, 0.05) for band in (0.0, 0.01, 0.02, 0.03)]
         stopped = list(pool.map(stopped_near_the_line, bands))

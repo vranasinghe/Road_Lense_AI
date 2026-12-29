@@ -19,7 +19,9 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
+from typing import ClassVar
 
 from benchmark import crossing_jpegs, panned_jpegs
 from websockets.exceptions import ConnectionClosed, InvalidStatus
@@ -121,19 +123,27 @@ def ready() -> dict:
 class Live:
     """One camera session that behaves like the browser."""
 
+    open: ClassVar[list["Live"]] = []
+
     def __init__(self, token: str, session_id: str, origin: str = f"http://{HOST}") -> None:
         address = f"ws://{HOST}/api/v1/ws/live/{session_id}"
         self.socket = connect(address, origin=origin, compression=None).__enter__()  # type: ignore[arg-type]
         self.socket.send(json.dumps({"type": "start", "version": 2, "token": token}))
         self.first = json.loads(self.socket.recv(10))
         self.next = self.first.get("next_frame_id", 0)
+        self.due = time.monotonic()
+        Live.open.append(self)
 
     def frame(self, jpeg: bytes) -> dict:
+        # The server refuses more than 30 frames a second, and a fast computer can answer sooner.
+        time.sleep(max(0, self.due - time.monotonic()))
+        self.due = time.monotonic() + 1 / 28
         self.socket.send(HEADER.pack(self.next, self.next * 1000 / 30) + jpeg)
         self.next += 1
         return json.loads(self.socket.recv(20))
 
     def stop(self) -> dict:
+        Live.open.remove(self)
         self.socket.send(json.dumps({"type": "stop", "dropped_frames": 0}))
         while (message := json.loads(self.socket.recv(20)))["type"] != "ended":
             pass
@@ -498,6 +508,9 @@ def main() -> None:
             failed += 1
             outcome = {"status": "FAIL", "detail": f"{type(error).__name__}: {error}"[:1500]}
             compose("up", "-d", "--no-build", "--wait", "db", "backend", ok=False)
+            for live in list(Live.open):  # or the next checks would be refused as well
+                with suppress(Exception):
+                    live.stop()
         outcome["seconds"] = round(time.monotonic() - started, 1)
         results[name] = outcome
         print(

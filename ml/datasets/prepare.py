@@ -19,6 +19,7 @@ from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from functools import partial
+from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
 
@@ -149,7 +150,8 @@ def prepare(count: int, workers: int) -> tuple[list[Item], dict[str, Any], dict[
         raise SystemExit(f"{len(missing)} pictures have no labels, such as {missing[0]}")
 
     entries = [index[n] for n in names]
-    with ProcessPoolExecutor(workers) as pool:
+    # Not "fork", the default on Linux: a copy of a process with OpenCV's threads can wait forever.
+    with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
         looks = list(pool.map(partial(_look, FOLDER / "images"), entries, chunksize=16))
     bad = {n: reason for n, (reason, _) in zip(names, looks, strict=True) if reason}
     same = scenes.exact_duplicates([e["source_sha256"] for e in entries])
