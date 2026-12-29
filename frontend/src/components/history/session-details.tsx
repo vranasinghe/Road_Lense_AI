@@ -7,6 +7,7 @@ import { Bars, PLURAL } from "@/components/live/traffic-counts";
 import { Field } from "@/components/live/readings";
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { fetchModel } from "@/lib/api";
 import { issueText, LEVEL_TEXT } from "@/lib/conditions";
 import { formatDuration } from "@/lib/counting";
 import {
@@ -21,7 +22,7 @@ import {
   type Interval,
   type SessionReport,
 } from "@/lib/history";
-import { VEHICLE_CLASSES, type Direction } from "@/lib/protocol";
+import { shownTypes, type Direction } from "@/lib/protocol";
 import { CongestionChart, VolumeChart } from "./series-charts";
 
 const SOURCE_TEXT = { camera: "Live camera", upload: "Video file", sample: "Sample" } as const;
@@ -151,7 +152,12 @@ export function SessionDetails({
           {explain(report.error)}
         </p>
       ) : report.data ? (
-        <Report data={report.data} interval={interval} timezone={timezone} />
+        <Report
+          data={report.data}
+          version={session.model_version}
+          interval={interval}
+          timezone={timezone}
+        />
       ) : (
         <p className="mt-6 text-sm text-muted-foreground" role="status">
           Loading the session.
@@ -172,14 +178,19 @@ function explain(error: Error): string {
 
 function Report({
   data,
+  version,
   interval,
   timezone,
 }: {
   data: SessionReport;
+  version: string | null;
   interval: Interval;
   timezone: string;
 }) {
   const { summary, classes, directions, lines, alerts } = data;
+  // Which types a model knows is only certain if it is the one running now.
+  const model = useQuery({ queryKey: ["model"], queryFn: fetchModel });
+  const known = model.data?.version === version ? model.data?.classes : undefined;
   const single = new Set(lines.map((l) => `${l.forward_name}\n${l.reverse_name}`)).size === 1;
   const names: Record<Direction, string> = single
     ? { forward: lines[0].forward_name, reverse: lines[0].reverse_name }
@@ -234,7 +245,7 @@ function Report({
               <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
                 <Bars
                   title="Crossings by vehicle type"
-                  rows={VEHICLE_CLASSES.map((kind) => ({
+                  rows={shownTypes(known, (kind) => classes[kind].count).map((kind) => ({
                     key: kind,
                     count: classes[kind].count,
                     color: "bg-muted-foreground",

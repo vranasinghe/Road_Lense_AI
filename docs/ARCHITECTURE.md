@@ -199,7 +199,7 @@ The host is not chosen. Requirements are in SRS section 7.
 - Boxes trail moving vehicles by the measured delay, because the preview is live and results are not.
 - One process is a single point of failure, and a restart ends live sessions. Only one server process may use a database.
 - Accuracy on real traffic is unmeasured, and ByteTrack settings are untuned.
-- COCO classes have no three-wheeler, van or pickup class.
+- The pretrained model has no three-wheeler, van or pickup class. See [MODEL_CARD.md](MODEL_CARD.md) for the trained one.
 - A steady camera is assumed. Movement is reported, and withholds speed and congestion, but counts are not corrected.
 - Congestion levels and speeds are unvalidated estimates. See [ANALYTICS.md](ANALYTICS.md#evaluation).
 - Counts need enough frames: in simulation, fast vehicles are missed below about 12 FPS. See

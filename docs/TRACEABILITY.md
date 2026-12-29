@@ -14,7 +14,7 @@ Browser evidence uses real inference with a **synthetic camera** in desktop Chro
 | FR-VID-01 | Met in desktop Chrome | `api/videos.py`, `services/videos.py`, `vision/video_decoder.py` | `test_videos.py`, `video.spec`; four real clips | Playing H.265 and AV1 depends on the visitor's browser |
 | FR-VID-02 | Met | `use-video-analysis.ts`, `video-analysis.tsx` | Progress every second; `test_videos.py`, `video.spec` cancel | |
 | FR-VID-03 | Met | `services/videos.py` | One clip three times: same counts; four clips equal to the evaluation's | |
-| FR-DET-01 | Met | `api/stream.py`, `api/detections.py`, `vision/` | `test_real_model_through_the_live_stream`, `test_real_images.py` | Accuracy is unvalidated |
+| FR-DET-01 | Met | `api/stream.py`, `api/detections.py`, `vision/` | `test_real_model_through_the_live_stream`, `test_real_images.py` | Accuracy is measured only on Indian cameras; see the model card |
 | FR-DET-02 | Met | `vision/types.py`, `vision/models.py`, `analytics/counting/counter.py` | `test_models.py`, `test_real_images.py`; `test_type_is_the_confidence_weighted_majority` | |
 | FR-DET-03 | Met | `live-monitor.tsx`, `lib/protocol.ts` | `live.spec`, `lib.test`. The setting is never sent to the server, which counts | |
 | FR-TRK-01 | Met | `tracking/tracker.py` | `test_tracker.py` | |
@@ -38,7 +38,10 @@ Browser evidence uses real inference with a **synthetic camera** in desktop Chro
 | FR-SES-01 | Met | `api/http.py`, `api/history.py`, `components/history/` | `test_http_api.py`, `test_history_api.py`, `live.spec`, `history.spec` | |
 | FR-SES-02 | Met | `registry.py`, `lib/live-client.ts` | `test_registry.py`, `test_stream.py`, `live.spec` | |
 | FR-SES-03 | Met | `api/http.py` | `test_another_workspace_gets_404`, `test_sessions_have_separate_lines_and_totals` (metrics), `test_history_api.py` (each history path) | Repeat for each new endpoint |
-| FR-EVL-02 | Met | `api/http.py`, `live-monitor.tsx` | `test_model_reports_no_evaluation`; header text | |
+| FR-EVL-01 | Met for detection | `ml/evaluation/evaluate_detector.py`, `detection_metrics.py` | `test_detection_metrics.py`; `phase-08-test.json` has the dataset digest, model hashes and sample sizes | Counting and congestion labels are unchecked |
+| FR-EVL-02 | Met | `api/http.py`, `live-monitor.tsx` | `test_model_reports_no_evaluation`, `test_the_chosen_version_runs_and_its_measured_result_is_public`; header text | |
+| FR-MDL-01 | Met | `core/config.py`, `api/app.py`, `vision/models.json` | `test_model_selection.py`; tried with a real server | |
+| FR-MDL-02 | Met | `ml/evaluation/promote.py`, `promotion.json` | `test_detection_metrics.py`, `test_model_selection.py`; both trained models were refused | |
 | FR-DEM-02 | Met | `registry.py` | `test_server_full`, `live.spec` third visitor | |
 | NFR-PER-01 | Met | | 20.5 FPS over 10 minutes with a simulated visitor; 15.8 in Chrome over 12 s | In poor light the camera itself can fall below 10 |
 | NFR-PER-02 | Met | | 103 ms at the 95th percentile, CPU, 640, measured again in Phase 05 from the camera's own time | A phone over a real network |
@@ -60,4 +63,4 @@ Browser evidence uses real inference with a **synthetic camera** in desktop Chro
 | NFR-MNT-01 | Met | `analytics/counting/`, `analytics/` | Strict mypy, TypeScript, lint; `test_layers.py` | |
 | NFR-OBS-01 | Partial | `api/stream.py` | JSON events with session ID, frames and drops | A metrics endpoint |
 
-**Not started:** FR-EVL-01, FR-DEM-01, FR-DEM-03, NFR-PER-04.
+**Not started:** FR-DEM-01, FR-DEM-03, NFR-PER-04.

@@ -1,0 +1,105 @@
+{
+  "note": "Provenance of every dataset looked at. Facts come from the pages listed, read on checked_on. 'not stated' means the page does not say. Only sources with use 'training' may be downloaded by fetch.py.",
+  "checked_on": "2026-12-29",
+  "sources": [
+    {
+      "id": "uvh-26",
+      "title": "UVH-26 (Urban Vision Hackathon Dataset), v1.0 preliminary release",
+      "authors": "AIM group, Indian Institute of Science, Bengaluru (Sharma et al., 2025)",
+      "pages": [
+        "https://huggingface.co/datasets/iisc-aim/UVH-26",
+        "https://arxiv.org/abs/2511.02563"
+      ],
+      "license": "CC BY 4.0",
+      "license_evidence": "Dataset card metadata and License section; the paper says the same. A news article said Apache-2.0, which applies to the published models",
+      "use": "training",
+      "revision": "59f82c57821e8a54dc40bc1f42e83909dbad0b70",
+      "published_size": "26,646 images; 90 GB as PNG",
+      "conditions": "Fixed police traffic cameras in Bengaluru, India, February 2025, 06:00 to 18:00. Night frames were left out. Dense and occluded scenes were preferred. Rain: not stated",
+      "labels": "Model proposals corrected by about 565 students; majority vote of several annotators. Accuracy of the labels: not stated",
+      "privacy": "Publisher blurred faces, number plates and camera text, as 'a nominal effort'",
+      "gaps": "No camera, place or time is published per image, so recordings must be inferred. The publisher's own train and validation split is therefore not used"
+    },
+    {
+      "id": "autorickshaw-bd",
+      "title": "Auto-RickshawImageBD, version 1",
+      "authors": "Roy, Das, Singha, Shakil, Ashik, Joarder and Ibrahim; Dhaka University",
+      "pages": [
+        "https://data.mendeley.com/datasets/bg6wvvhsjh/1"
+      ],
+      "license": "CC BY 4.0",
+      "license_evidence": "Licence field of the Mendeley Data record",
+      "use": "rejected",
+      "revision": "1",
+      "published_size": "1,331 images; 3.9 GB",
+      "conditions": "Phones and portable cameras in seven Bangladeshi cities, day and night. Rain: not stated",
+      "labels": "Published as auto-rickshaw and other vehicle; see reason",
+      "privacy": "No blurring stated, so people and plates may be visible. Never publish the pictures",
+      "reason": "About 400 pictures were downloaded and looked at on 2026-12-29. Contrary to the description, both classes are pedal and battery rickshaws, while ordinary motor three-wheelers and cars are left unlabelled. Scores against these labels would mean nothing. The pictures were deleted"
+    },
+    {
+      "id": "sl-lpr",
+      "title": "SL-LPR, Sri Lankan number-plate dataset",
+      "pages": [
+        "https://arxiv.org/abs/2606.27772"
+      ],
+      "license": "'available for research use'; exact terms not found",
+      "use": "rejected",
+      "reason": "Labels number plates, not vehicles. RoadLens does no plate recognition, and research-only terms do not fit an AGPL-3.0 product"
+    },
+    {
+      "id": "sjp-violations",
+      "title": "Sri Lankan traffic-violation images (Dinalankara, 2023), 5,925 images in 7 classes according to the paper",
+      "pages": [
+        "https://journals.sjp.ac.lk/index.php/contre/article/download/7390/5270/19885"
+      ],
+      "license": "not found",
+      "use": "rejected",
+      "reason": "No licence found, and part of it was scraped from websites"
+    },
+    {
+      "id": "idd",
+      "title": "Indian Driving Dataset",
+      "pages": [
+        "https://idd.insaan.iiit.ac.in/dataset/download/"
+      ],
+      "license": "Shown only after signing in",
+      "use": "rejected",
+      "reason": "Needs an account, and the terms could not be read beforehand. The owner can review them"
+    },
+    {
+      "id": "badodd",
+      "title": "BadODD, Bangladeshi driving images",
+      "pages": [
+        "https://arxiv.org/abs/2401.10659"
+      ],
+      "license": "not stated for the data; CC BY 4.0 covers the paper",
+      "use": "rejected",
+      "reason": "A paper's licence does not cover its dataset"
+    },
+    {
+      "id": "coco",
+      "title": "COCO 2017",
+      "pages": [
+        "https://cocodataset.org/#termsofuse"
+      ],
+      "license": "Annotations CC BY 4.0; images keep their Flickr terms",
+      "use": "pretraining only",
+      "reason": "Already inside the published YOLO26 weights. Not downloaded. It has no van or three-wheeler class"
+    },
+    {
+      "id": "roadlens-clips",
+      "title": "Five road clips from Wikimedia Commons, listed in ml/evaluation/clips.json",
+      "license": "Public domain, CC0 and CC BY-SA 4.0",
+      "use": "rejected",
+      "reason": "European motorways without box labels. Kept for counting checks only, so they stay unseen"
+    },
+    {
+      "id": "sri-lanka-local",
+      "title": "Authorised Sri Lankan road footage",
+      "license": "Needs the owner's written permission",
+      "use": "missing",
+      "reason": "None exists yet. A Wikimedia Commons search on 2026-12-29 found no usable set of Sri Lankan road photos. Without it, performance in Sri Lanka cannot be measured"
+    }
+  ]
+}

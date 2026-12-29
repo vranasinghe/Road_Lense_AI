@@ -15,7 +15,7 @@ HTTP endpoints, the generated OpenAPI file (`/openapi.json`) is the source of tr
 | Method and path | Purpose | Success | Main errors |
 |---|---|---|---|
 | `GET /health/live` | Process is up (public, **built**) | 200 | |
-| `GET /health/ready` | Model is loaded, with its version; if not, a `reason`. `history` is `available`, `unavailable` or `off` (public, **built**) | 200 | 503 |
+| `GET /health/ready` | Model is loaded, with its version; if not, a `reason`. `unavailable_model` names a chosen version that could not be loaded, when the baseline runs instead. `history` is `available`, `unavailable` or `off` (public, **built**) | 200 | 503 |
 | `GET /api/v1/model` | Name, version, checksum, source, training dataset, licence, device, class map, and evaluation or `null` (public, **built**) | 200 | 503 |
 | `POST /api/v1/workspaces` | Create an anonymous workspace; token shown once (public, **built**) | 201 | 429 |
 | `DELETE /api/v1/workspaces/current` | Delete everything in it, including saved history (**built**) | 204 | 503 |
@@ -150,7 +150,7 @@ An item in `alerts.items` has `alert_id`, `raised_ms`, `began_ms`, `peak`, `ende
   "totals": [{"line": 0, "direction": "forward", "vehicle_class": "car", "count": 9}],
   "current": {"visible": 5, "in_region": 3},
   "by_direction": {"forward": 9, "reverse": 0},
-  "by_class": {"bicycle": 0, "car": 9, "motorcycle": 0, "bus": 0, "truck": 0},
+  "by_class": {"bicycle": 0, "car": 9, "motorcycle": 0, "bus": 0, "truck": 0, "three_wheeler": 0, "van": 0},
   "uncertain_types": 0, "earlier_crossings": 0,
   "minutes": [{
     "minute": 0, "observed_ms": 60000, "processed_frames": 610,

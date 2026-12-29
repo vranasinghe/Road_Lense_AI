@@ -3,7 +3,7 @@
 import { memo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { fetchReady } from "@/lib/api";
+import { fetchModel, fetchReady } from "@/lib/api";
 import { axisTop, byClass, byDirection, directionNames } from "@/lib/counting";
 import type { CountingState, Minute, VehicleClass } from "@/lib/protocol";
 import { Key } from "./line-controls";
@@ -14,6 +14,8 @@ export const PLURAL: Record<VehicleClass, string> = {
   bus: "Buses",
   motorcycle: "Motorcycles",
   bicycle: "Bicycles",
+  three_wheeler: "Three-wheelers",
+  van: "Vans",
 };
 
 const SHOWN_MINUTES = 30;
@@ -30,6 +32,7 @@ export const TrafficCounts = memo(function TrafficCounts({
   notice?: string | null;
 }) {
   const names = directionNames(counting?.lines ?? []);
+  const model = useQuery({ queryKey: ["model"], queryFn: fetchModel });
   const ready = useQuery({ queryKey: ["ready"], queryFn: fetchReady, refetchInterval: 30_000 });
   const notice =
     given !== undefined
@@ -61,7 +64,7 @@ export const TrafficCounts = memo(function TrafficCounts({
           <div className="mt-5 grid gap-x-10 gap-y-8 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.6fr]">
             <Bars
               title="Crossings by vehicle type"
-              rows={byClass(counting).map(({ kind, count }) => ({
+              rows={byClass(counting, model.data?.classes).map(({ kind, count }) => ({
                 key: kind,
                 count,
                 color: "bg-muted-foreground",

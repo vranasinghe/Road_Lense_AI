@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
+from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
 from app_helpers import LINE, START, new_session, play, renumbered, saved
@@ -16,7 +17,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.analytics.speed import Calibration
 from app.models.tables import Base
-from app.repositories.database import is_current, make_engine
+from app.repositories.database import alembic_config, is_current, make_engine
 from app.repositories.history import HistoryStore, is_outage
 from app.repositories.reads import (
     DateRange,
@@ -82,6 +83,38 @@ def test_migrations_match_the_models_and_can_be_undone(database):
     finally:
         migrate(database, "head")
         engine.dispose()
+
+
+def test_saved_counts_survive_the_two_new_classes(database, store):
+    """Going back is refused, and changes nothing, once a three-wheeler or van was counted."""
+
+    def move(command_, revision):
+        config = alembic_config()
+        with store.engine.begin() as connection:
+            config.attributes["connection"] = connection
+            command_(config, revision)
+
+    def totals():
+        query = "SELECT crossings, car, three_wheeler, van FROM traffic_aggregates"
+        with store.engine.connect() as connection:
+            return tuple(connection.execute(text(query)).one())
+
+    session = new_session()
+    play(session, 0, 2, crossings=3, kind=VehicleClass.CAR)
+    saved(store, session)
+    try:
+        move(command.downgrade, "0001")
+        assert one(store, "SELECT car FROM traffic_aggregates") == 3
+        move(command.upgrade, "head")
+        assert totals() == (3, 3, 0, 0)
+        play(session, 2, 4, crossings=1, kind=VehicleClass.THREE_WHEELER)
+        saved(store, session)
+        assert totals() == (4, 3, 1, 0)
+        with pytest.raises(IntegrityError):
+            move(command.downgrade, "0001")
+        assert totals() == (4, 3, 1, 0)
+    finally:
+        migrate(database, "head")
 
 
 # Events

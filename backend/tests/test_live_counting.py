@@ -238,6 +238,8 @@ def test_a_region_limits_counts_and_separates_the_two_vehicle_numbers(api, detec
             "motorcycle": 0,
             "bus": 0,
             "truck": 0,
+            "three_wheeler": 0,
+            "van": 0,
         }
         assert metrics["minutes"][0]["max_visible"] == 1  # minutes describe the region
         reconciles(result["counting"])

@@ -30,6 +30,7 @@ weights. All browser input is untrusted, including frames, times and names.
 | T-19 | SQL injection through names, filters or cursors | High | Parameters only, through SQLAlchemy; strict types for every filter | **Built and tested** |
 | T-20 | Database address or password leaks through errors or logs | High | Kept as a secret setting; logs name only the kind of error; visitors get a general message | **Built and tested** |
 | T-21 | Costly history queries or endless stored rows | Medium | At most 1,500 intervals an answer, 50,000 in a CSV and 100 sessions a page; limits on waiting records; deletion after 30 days | **Built and tested**, but no limit per visitor on requests or stored sessions |
+| T-22 | A changed or malicious model file or dataset | High | Only versions in `models.json`, with SHA-256 checked before loading; dataset files checked against the publisher's checksums, and downloads only over HTTPS from one named host | **Built and tested** |
 
 ## Accepted risks
 

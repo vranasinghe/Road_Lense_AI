@@ -53,6 +53,8 @@
   --class-bus: oklch(0.8 0.16 145);
   --class-motorcycle: oklch(0.78 0.14 330);
   --class-bicycle: oklch(0.93 0.13 105);
+  --class-three-wheeler: oklch(0.75 0.17 40);
+  --class-van: oklch(0.8 0.1 290);
   --panel: oklch(0.98 0.004 255);
   /* Direction colours. Checked for colour-blind separation and contrast on both themes. */
   --dir-a: #2a78d6;
@@ -144,6 +146,12 @@
   }
   [data-class="bicycle"] {
     --class-color: var(--class-bicycle);
+  }
+  [data-class="three_wheeler"] {
+    --class-color: var(--class-three-wheeler);
+  }
+  [data-class="van"] {
+    --class-color: var(--class-van);
   }
   .class-swatch {
     background: var(--class-color);

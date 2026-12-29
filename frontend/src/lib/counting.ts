@@ -7,7 +7,7 @@ import type {
   Region,
   Setup,
 } from "./protocol";
-import { VEHICLE_CLASSES } from "./protocol";
+import { shownTypes, type VehicleClass } from "./protocol";
 
 export const MAX_LINES = 4;
 export const MAX_REGIONS = 4;
@@ -45,13 +45,12 @@ export function byDirection(state: CountingState): Record<Direction, number> {
   return sum;
 }
 
-export function byClass(state: CountingState) {
-  return VEHICLE_CLASSES.map((kind) => ({
-    kind,
-    count: state.totals
+export function byClass(state: CountingState, known?: readonly VehicleClass[]) {
+  const count = (kind: VehicleClass) =>
+    state.totals
       .filter((row) => row.vehicle_class === kind)
-      .reduce((sum, row) => sum + row.count, 0),
-  }));
+      .reduce((sum, row) => sum + row.count, 0);
+  return shownTypes(known, count).map((kind) => ({ kind, count: count(kind) }));
 }
 
 /** Names from the line itself, or general ones when several lines are added together. */

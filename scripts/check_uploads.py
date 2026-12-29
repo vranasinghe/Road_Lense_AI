@@ -18,6 +18,7 @@ from pathlib import Path
 import psutil
 from benchmark import panned_jpegs
 from benchmark_live import BASE, percentiles, post, running_server, server_process, visitor
+
 from ml.evaluation.evaluate_clips import CLIPS, LABELS, Line, Point, count, detect
 
 CASES = {

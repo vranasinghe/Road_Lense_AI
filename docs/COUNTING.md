@@ -94,8 +94,8 @@ cannot change a count.
 ## Vehicle type
 
 Each sighting of a track adds its confidence to that type's score. At the crossing, the highest score
-wins; a tie goes to a fixed order (bicycle, car, motorcycle, bus, truck). Every crossing therefore has
-exactly one of the five types, and there is no "unknown".
+wins; a tie goes to a fixed order (bicycle, car, motorcycle, bus, truck, three-wheeler, van). Every crossing therefore has
+exactly one type that the running model knows, and there is no "unknown".
 
 The winner's share of the score is the **class share**. Below 0.6 the crossing is added to
 `uncertain_types`. That says the *type* is unclear. It says nothing about whether the crossing happened.
@@ -259,7 +259,7 @@ nothing that could identify one.
 - The camera must stay still. This is not checked.
 - Smaller analysis sizes affect type. At 320, the model called the test bus a truck in one direction,
   while counting it correctly.
-- COCO classes have no three-wheeler, van or pickup.
+- The pretrained model has no three-wheeler, van or pickup class.
 
 ## Evaluation on real footage
 

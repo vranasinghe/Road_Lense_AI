@@ -11,7 +11,9 @@ export interface ModelInfo {
   name: string;
   device: string;
   classes: VehicleClass[];
-  evaluation: null;
+  version: string;
+  /** Null until this exact model file was measured. */
+  evaluation: { dataset: string; pictures: number } | null;
 }
 
 export async function request(path: string, init: RequestInit = {}): Promise<Response> {

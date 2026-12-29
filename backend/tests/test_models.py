@@ -7,7 +7,7 @@ from conftest import COCO_NAMES
 from pydantic import ValidationError
 
 from app.core.config import Settings
-from app.vision.models import DEFAULT_CLASSES, YOLO26N, ClassMappingError, describe, map_classes
+from app.vision.models import BASELINE, DEFAULT_CLASSES, ClassMappingError, describe, map_classes
 from app.vision.types import VehicleClass
 
 
@@ -41,11 +41,15 @@ def test_a_class_the_model_lacks_is_refused(name):
         map_classes(COCO_NAMES, {name: VehicleClass.CAR})
 
 
-@pytest.mark.parametrize("label", ["three-wheeler", "van"])
+@pytest.mark.parametrize("label", ["three-wheeler", "three_wheeler", "van"])
 def test_a_generic_class_cannot_be_relabelled_as_something_finer(label, monkeypatch):
     monkeypatch.setenv("ROADLENS_VEHICLE_CLASSES", f'{{"car": "{label}"}}')
-    with pytest.raises(ValidationError):
-        Settings()
+    if label not in tuple(VehicleClass):
+        with pytest.raises(ValidationError):
+            Settings()
+        return
+    with pytest.raises(ClassMappingError, match="cannot be reported"):
+        map_classes(COCO_NAMES, Settings().vehicle_classes)
 
 
 @pytest.mark.parametrize("wanted", [{}, {"truck": VehicleClass.CAR}])
@@ -55,9 +59,9 @@ def test_empty_or_contradictory_mappings_are_refused(wanted):
 
 
 def test_provenance_is_only_given_for_a_recorded_checksum():
-    known = describe(Path("yolo26n.pt"), YOLO26N.sha256, ())
+    known = describe(Path("yolo26n.pt"), BASELINE.sha256, ())
     assert (known.version, known.license) == ("yolo26n-v8.4.0", "AGPL-3.0")
-    assert known.source_url == YOLO26N.url and "COCO" in known.training_dataset
+    assert known.source_url == BASELINE.url and "COCO" in known.training_dataset
     other = describe(Path("mine.pt"), "ab" * 32, ())
     assert other.version == "mine-abababababab"
     assert (other.source_url, other.training_dataset, other.license) == (None, None, None)

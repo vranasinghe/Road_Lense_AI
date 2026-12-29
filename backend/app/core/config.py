@@ -4,17 +4,18 @@ import dataclasses
 import tempfile
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, PrivateAttr, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.analytics.congestion import CongestionSettings
-from app.vision.models import DEFAULT_CLASSES, YOLO26N
+from app.vision.models import BASELINE, RECORDS
 from app.vision.types import VehicleClass
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 REPO_ROOT = BACKEND_ROOT.parent
+MODELS = BACKEND_ROOT / "models"
 
 
 class Settings(BaseSettings):
@@ -22,18 +23,26 @@ class Settings(BaseSettings):
         env_prefix="ROADLENS_", env_file=REPO_ROOT / ".env", extra="ignore"
     )
 
+    _own_file: bool = PrivateAttr(default=False)
+
     host: str = "127.0.0.1"
     port: int = Field(default=8000, ge=1, le=65535)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_json: bool = True
 
-    weights_path: Path = BACKEND_ROOT / "models" / "yolo26n.pt"
-    weights_sha256: str = Field(default=YOLO26N.sha256, pattern=r"^[0-9a-f]{64}$")
+    # A version from vision/models.json. If it cannot be loaded, the baseline is used instead.
+    model: str = BASELINE.version
+    # Allows a recorded model whose evaluation did not support using it.
+    allow_unapproved_model: bool = False
+    # Filled in from the chosen version. Set both to use a file that is not recorded.
+    weights_path: Path = Path()
+    weights_sha256: str = Field(default="", pattern=r"^([0-9a-f]{64})?$")
     device: Literal["auto", "cpu", "cuda"] = "auto"
     image_size: int = Field(default=640, ge=160, le=1280, multiple_of=32)
 
     # The model's class name -> vehicle class. Names are checked against the loaded model.
-    vehicle_classes: dict[str, VehicleClass] = DEFAULT_CLASSES
+    # Default: the chosen version's own.
+    vehicle_classes: dict[str, VehicleClass] = Field(default_factory=dict)
 
     # POST /api/v1/detections, for development and tests.
     image_endpoint: bool = True
@@ -80,6 +89,45 @@ class Settings(BaseSettings):
             if unknown:
                 raise ValueError(f"unknown congestion settings: {', '.join(sorted(unknown))}")
         return value
+
+    @model_validator(mode="after")
+    def choose_model(self) -> Self:
+        given = set(self.model_fields_set)
+        self._own_file = bool(given & {"weights_path", "weights_sha256"})
+        if self.model not in RECORDS:
+            raise ValueError(f"unknown model {self.model}; choose from {', '.join(RECORDS)}")
+        record = RECORDS[self.model]
+        if not record.approved and not self.allow_unapproved_model:
+            raise ValueError(
+                f"{self.model} is not approved for use; see its evaluation, or set "
+                "ROADLENS_ALLOW_UNAPPROVED_MODEL=true to try it"
+            )
+        # Setting only one of the two would check a file against another file's checksum.
+        if "weights_path" not in given:
+            self.weights_path = MODELS / record.file
+        if "weights_sha256" not in given:
+            self.weights_sha256 = record.sha256
+        if "vehicle_classes" not in given:
+            self.vehicle_classes = record.classes
+        return self
+
+    @property
+    def recorded_model(self) -> str | None:
+        """The version that should be running, or None when a file of the owner's own is used."""
+        return None if self._own_file else self.model
+
+    def baseline(self) -> Self | None:
+        """The same settings with the pretrained model. None if another try makes no sense."""
+        if self.recorded_model in (None, BASELINE.version):
+            return None
+        return self.model_copy(
+            update={
+                "model": BASELINE.version,
+                "weights_path": MODELS / BASELINE.file,
+                "weights_sha256": BASELINE.sha256,
+                "vehicle_classes": BASELINE.classes,
+            }
+        )
 
     @property
     def upload_folder(self) -> Path:

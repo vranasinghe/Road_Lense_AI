@@ -18,7 +18,7 @@ from PIL import Image
 from app.api import create_app
 from app.core.config import Settings
 from app.vision.detector import DeviceUnavailableError, VehicleDetector, load_detector
-from app.vision.models import YOLO26N, ClassMappingError
+from app.vision.models import BASELINE, ClassMappingError
 from app.vision.types import VehicleClass
 
 SAMPLES = Path(__file__).parents[2] / "data" / "samples"
@@ -199,7 +199,7 @@ def test_threshold_is_applied(detector):
 
 def test_mapping_is_checked_against_the_loaded_model():
     def load(classes):
-        return load_detector(settings.weights_path, YOLO26N.sha256, "cpu", 320, classes)
+        return load_detector(settings.weights_path, BASELINE.sha256, "cpu", 320, classes)
 
     with pytest.raises(ClassMappingError, match="van"):
         load({"van": VehicleClass.CAR})
@@ -211,9 +211,9 @@ def test_mapping_is_checked_against_the_loaded_model():
 
 def test_without_a_gpu_auto_uses_the_cpu_and_cuda_is_refused(monkeypatch):
     monkeypatch.setattr("torch.cuda.is_available", lambda: False)
-    assert load_detector(settings.weights_path, YOLO26N.sha256, "auto", 320).device == "cpu"
+    assert load_detector(settings.weights_path, BASELINE.sha256, "auto", 320).device == "cpu"
     with pytest.raises(DeviceUnavailableError):
-        load_detector(settings.weights_path, YOLO26N.sha256, "cuda", 320)
+        load_detector(settings.weights_path, BASELINE.sha256, "cuda", 320)
 
 
 def test_a_file_that_is_not_a_model_fails_to_load(tmp_path):

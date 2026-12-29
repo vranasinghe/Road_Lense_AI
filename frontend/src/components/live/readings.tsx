@@ -1,11 +1,15 @@
+import { useQuery } from "@tanstack/react-query";
 import { Label } from "@/components/ui/label";
 import type { Traffic } from "@/hooks/use-live-session";
+import { fetchModel } from "@/lib/api";
 import { byDirection, directionNames, formatDuration } from "@/lib/counting";
 import {
-  VEHICLE_CLASSES,
+  shownTypes,
+  typeName,
   type CountingState,
   type CountingUpdate,
   type Vehicle,
+  type VehicleClass,
 } from "@/lib/protocol";
 import { Key } from "./line-controls";
 import { PLURAL } from "./traffic-counts";
@@ -97,6 +101,8 @@ export function InView({
   live: boolean;
   regions: number;
 }) {
+  const model = useQuery({ queryKey: ["model"], queryFn: fetchModel });
+  const seen = (kind: VehicleClass) => vehicles.filter((vehicle) => vehicle.class === kind).length;
   return (
     <section className="mt-5 border-t pt-4" aria-label="Vehicles in view now">
       <div className="flex items-baseline justify-between gap-4">
@@ -117,13 +123,11 @@ export function InView({
         </p>
       )}
       <ul className="mt-3 grid gap-1.5 text-sm">
-        {VEHICLE_CLASSES.map((kind) => (
+        {shownTypes(model.data?.classes, seen).map((kind) => (
           <li key={kind} className="flex items-center gap-2">
             <span aria-hidden="true" data-class={kind} className="class-swatch size-3 rounded-xs" />
             {PLURAL[kind]}
-            <span className="ml-auto tabular-nums">
-              {live ? vehicles.filter((vehicle) => vehicle.class === kind).length : "–"}
-            </span>
+            <span className="ml-auto tabular-nums">{live ? seen(kind) : "–"}</span>
           </li>
         ))}
       </ul>
@@ -149,7 +153,7 @@ export function InView({
               {vehicles.map((vehicle) => (
                 <tr key={vehicle.id} className="border-t">
                   <td className="py-1">#{vehicle.id}</td>
-                  <td className="py-1">{vehicle.class}</td>
+                  <td className="py-1">{typeName(vehicle.class)}</td>
                   <td className="py-1 text-right">{Math.round(vehicle.confidence * 100)}%</td>
                 </tr>
               ))}

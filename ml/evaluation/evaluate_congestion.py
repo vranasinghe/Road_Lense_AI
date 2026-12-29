@@ -20,8 +20,6 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT)]
 
-from ml.evaluation.evaluate_clips import CLIPS, read  # noqa: E402
-
 from app.analytics.congestion import LEVELS, Congestion, CongestionSettings, Level  # noqa: E402
 from app.analytics.counting.counter import observe  # noqa: E402
 from app.analytics.counting.geometry import Point, Region  # noqa: E402
@@ -31,6 +29,7 @@ from app.tracking.tracker import SessionTracker  # noqa: E402
 from app.vision.detector import VehicleDetector  # noqa: E402
 from app.vision.interface import Detector  # noqa: E402
 from app.vision.stability import CameraWatch  # noqa: E402
+from ml.evaluation.evaluate_clips import CLIPS, read  # noqa: E402
 
 LABELS = Path(__file__).with_name("congestion_labels.json")
 

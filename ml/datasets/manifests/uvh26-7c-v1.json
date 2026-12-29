@@ -1,0 +1,156 @@
+{
+  "version": "uvh26-7c-v1",
+  "digest": "1e2a53d3a189a09f399b173e86edcaa46ce9e4c0c01bce018cb102f6372afff9",
+  "source": {
+    "id": "uvh-26",
+    "title": "UVH-26 (Urban Vision Hackathon Dataset), v1.0 preliminary release",
+    "license": "CC BY 4.0",
+    "revision": "59f82c57821e8a54dc40bc1f42e83909dbad0b70",
+    "pages": [
+      "https://huggingface.co/datasets/iisc-aim/UVH-26",
+      "https://arxiv.org/abs/2511.02563"
+    ]
+  },
+  "seed": 20261229,
+  "shares_asked": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "pictures": 6000,
+  "splits": {
+    "train": {
+      "pictures": 4259,
+      "groups": 1893,
+      "classes": {
+        "car": {
+          "boxes": 10289,
+          "pictures": 3377
+        },
+        "motorcycle": {
+          "boxes": 23534,
+          "pictures": 3960
+        },
+        "three_wheeler": {
+          "boxes": 7839,
+          "pictures": 2879
+        },
+        "bus": {
+          "boxes": 1503,
+          "pictures": 1003
+        },
+        "truck": {
+          "boxes": 4793,
+          "pictures": 2578
+        },
+        "van": {
+          "boxes": 637,
+          "pictures": 545
+        },
+        "bicycle": {
+          "boxes": 541,
+          "pictures": 508
+        },
+        "ignore": {
+          "boxes": 43,
+          "pictures": 41
+        }
+      },
+      "labels_sha256": "5e84332120ade905fea00ce961684b753be67a78d222962c97fb0349b029ff24"
+    },
+    "val": {
+      "pictures": 922,
+      "groups": 388,
+      "classes": {
+        "car": {
+          "boxes": 2333,
+          "pictures": 706
+        },
+        "motorcycle": {
+          "boxes": 5991,
+          "pictures": 873
+        },
+        "three_wheeler": {
+          "boxes": 2219,
+          "pictures": 688
+        },
+        "bus": {
+          "boxes": 482,
+          "pictures": 272
+        },
+        "truck": {
+          "boxes": 1104,
+          "pictures": 574
+        },
+        "van": {
+          "boxes": 127,
+          "pictures": 110
+        },
+        "bicycle": {
+          "boxes": 120,
+          "pictures": 109
+        },
+        "ignore": {
+          "boxes": 7,
+          "pictures": 6
+        }
+      },
+      "labels_sha256": "08637c8e930bbe8115fb067c0ded22dc759b05f26435651ec1820c50c7a1aed8"
+    },
+    "test": {
+      "pictures": 819,
+      "groups": 390,
+      "classes": {
+        "car": {
+          "boxes": 2085,
+          "pictures": 633
+        },
+        "motorcycle": {
+          "boxes": 4191,
+          "pictures": 761
+        },
+        "three_wheeler": {
+          "boxes": 1567,
+          "pictures": 562
+        },
+        "bus": {
+          "boxes": 279,
+          "pictures": 193
+        },
+        "truck": {
+          "boxes": 918,
+          "pictures": 498
+        },
+        "van": {
+          "boxes": 127,
+          "pictures": 107
+        },
+        "bicycle": {
+          "boxes": 88,
+          "pictures": 85
+        },
+        "ignore": {
+          "boxes": 13,
+          "pictures": 13
+        }
+      },
+      "labels_sha256": "9e333bfa37682251c38212cda0620c3ee71e7fbc8ee295d9eeda00b7c4da9e45"
+    }
+  },
+  "checks": {
+    "label_problems_in_the_whole_source": {
+      "too small or outside the picture": 2
+    },
+    "unusable_pictures": {},
+    "exact_duplicates_removed": [],
+    "grouping": {
+      "pairs_compared": 124629,
+      "pairs_linked": 9956,
+      "near_duplicate_pairs": 6,
+      "groups": 2671,
+      "pictures_alone": 1607,
+      "largest_group": 88,
+      "median_group": 1
+    }
+  }
+}

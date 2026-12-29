@@ -48,7 +48,7 @@ torchvision = { index = "pytorch-cpu" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["../scripts", "../ml/evaluation"]
+pythonpath = ["..", "../scripts", "../ml/evaluation"]
 addopts = "-ra --strict-markers"
 markers = ["model: runs real inference; needs downloaded weights"]
 
@@ -58,13 +58,15 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "ASYNC"]
 [tool.ruff.lint.isort]
-known-first-party = ["app", "matching"]
+known-first-party = ["app", "matching", "ml"]
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101"]
 
 [tool.mypy]
 strict = true
-files = ["app", "../ml/evaluation/matching.py"]
+mypy_path = ".."
+explicit_package_bases = true
+files = ["app", "../ml/evaluation/matching.py", "../ml/evaluation/detection_metrics.py", "../ml/evaluation/evaluate_detector.py", "../ml/evaluation/promote.py", "../ml/datasets", "../ml/training"]
 [[tool.mypy.overrides]]
 module = ["ultralytics.*"]
 ignore_missing_imports = true

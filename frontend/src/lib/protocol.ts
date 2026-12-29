@@ -1,7 +1,29 @@
 /** Live stream messages. Mirrors docs/API_CONTRACT.md. */
 
-export const VEHICLE_CLASSES = ["car", "truck", "bus", "motorcycle", "bicycle"] as const;
+export const VEHICLE_CLASSES = [
+  "car",
+  "van",
+  "truck",
+  "bus",
+  "three_wheeler",
+  "motorcycle",
+  "bicycle",
+] as const;
 export type VehicleClass = (typeof VEHICLE_CLASSES)[number];
+/** For labels on boxes and in tables. */
+export const typeName = (kind: VehicleClass) => kind.replace("_", "-");
+
+const COMMON = ["car", "truck", "bus", "motorcycle", "bicycle"] as const;
+/**
+ * The types worth a row. One that the model cannot recognise is left out, because "0 vans" would
+ * read as a measurement. Without knowing the model, only types that every model has are certain.
+ */
+export function shownTypes(
+  known: readonly VehicleClass[] = COMMON,
+  counted: (kind: VehicleClass) => number = () => 0,
+): VehicleClass[] {
+  return VEHICLE_CLASSES.filter((kind) => known.includes(kind) || counted(kind) > 0);
+}
 
 /** Left, top, right, bottom, from 0 to 1. */
 export type Box = [number, number, number, number];

@@ -25,14 +25,13 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT)]
 
-from ml.evaluation.matching import Event, match, score  # noqa: E402
-
 from app.analytics.counting.counter import Direction, LineCounter, observe  # noqa: E402
 from app.analytics.counting.geometry import Line, Point, Region  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
 from app.tracking.tracker import SessionTracker  # noqa: E402
 from app.vision.detector import VehicleDetector  # noqa: E402
 from app.vision.types import Detection, VehicleClass  # noqa: E402
+from ml.evaluation.matching import Event, match, score  # noqa: E402
 
 CLIPS = ROOT / "data" / "clips"
 LABELS = ROOT / "ml" / "evaluation" / "labels.json"

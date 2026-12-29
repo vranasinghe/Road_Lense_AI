@@ -24,7 +24,7 @@ from app.repositories.database import alembic_config, make_engine
 from app.repositories.history import HistoryStore
 from app.services.frames import HEADER
 from app.vision.interface import DETECTION_FLOOR, Inference, StageTimes
-from app.vision.models import DEFAULT_CLASSES, YOLO26N, describe, map_classes
+from app.vision.models import BASELINE, DEFAULT_CLASSES, describe, map_classes
 from app.vision.types import Detection, VehicleClass
 
 COCO_NAMES = {0: "person", 1: "bicycle", 2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}
@@ -34,7 +34,7 @@ class FakeDetector:
     device = "cpu"
     details = describe(
         Path("yolo26n.pt"),
-        YOLO26N.sha256,
+        BASELINE.sha256,
         map_classes(COCO_NAMES, DEFAULT_CLASSES),
     )
 

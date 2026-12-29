@@ -11,7 +11,7 @@ and direction, with metrics that state how reliable they are.
 reviewer judging the engineering.
 
 **In scope:** a fixed, steady camera; one camera per session; daylight; five classes (bicycle, car,
-motorcycle, bus, truck).
+motorcycle, bus, truck), and three-wheeler and van with a model that knows them.
 
 **Out of scope:** number plates, faces, driver or pedestrian identification, following a vehicle
 between cameras, law enforcement, traffic-signal control, and any safety-critical use.
@@ -25,7 +25,7 @@ between cameras, law enforcement, traffic-signal control, and any safety-critica
 | **Essential MVP** | Camera, live detection, uploaded video, classification, tracking IDs, line counts, region of interest, live metrics, history, sessions, CSV export, model evaluation, public demo | Acceptance criteria below pass |
 | **Shown as an estimate** | Congestion level; average speed in km/h; congestion alerts | Labelled as unvalidated everywhere until the targets in section 6 pass. Changed in Phase 06 on the owner's instructions; before, they were to stay hidden |
 | **Validated advanced** | Fine-tuned model; trained congestion model; GPU deployment | Hidden from users until its validation in section 6 passes |
-| **Future research** | Traffic forecasting; three-wheeler and local vehicle classes; night and rain; anomaly detection; multiple cameras | Needs data that does not exist yet |
+| **Future research** | Traffic forecasting; proof of accuracy in Sri Lanka; night and rain; anomaly detection; multiple cameras | Needs data that does not exist yet |
 
 - **Forecasting** needs real history: at least 8 weeks of regular counts at one site, and it must
   beat a "same time last week" baseline on held-out weeks. Synthetic data cannot satisfy this.
@@ -55,7 +55,7 @@ unless the last column says otherwise.
 | ID | Pri | Requirement | Acceptance criterion | Status |
 |---|---|---|---|---|
 | FR-DET-01 | M | Detect vehicles in live frames | Boxes come from real inference; each result carries the ID of its frame | See [matrix](TRACEABILITY.md) |
-| FR-DET-02 | M | Classify vehicles into five classes | Only the five classes are ever returned; the class counted is the confidence-weighted majority over the track | See [matrix](TRACEABILITY.md) |
+| FR-DET-02 | M | Classify vehicles into the classes the running model knows, five by default | No other class is ever returned; the class counted is the confidence-weighted majority over the track | See [matrix](TRACEABILITY.md) |
 | FR-DET-03 | M | Adjustable display confidence | Changing it (0.1 to 0.9) affects drawn boxes only; counts do not change | See [matrix](TRACEABILITY.md) |
 | FR-TRK-01 | M | Give each vehicle a temporary ID | ID stays the same through a 5-frame gap in the unit test | Done |
 | FR-TRK-02 | M | Isolate sessions | Two interleaved sessions never share IDs, counts or state | See [matrix](TRACEABILITY.md) |
@@ -105,6 +105,8 @@ Definitions, formulas and limits are in [ANALYTICS.md](ANALYTICS.md).
 | FR-SES-02 | M | Survive a short disconnection | Reconnecting within 30 s continues the same counts; after that, the session is closed and marked | See [matrix](TRACEABILITY.md) |
 | FR-SES-03 | M | Keep visitors' data separate | A request using another workspace's token gets 404 for every session endpoint | See [matrix](TRACEABILITY.md) |
 | FR-EVL-01 | M | Evaluate the model reproducibly | One command produces the section 6 metrics with dataset version, model hash and sample sizes | |
+| FR-MDL-01 | S | Choose a recorded model version, and go back | One setting changes file, checksum and classes together; a version that cannot be loaded is replaced by the baseline, and this is reported | See [matrix](TRACEABILITY.md) |
+| FR-MDL-02 | S | Approve a trained model by evidence only | A version that fails any rule in `ml/evaluation/promotion.json` does not start without an explicit override | See [matrix](TRACEABILITY.md) |
 | FR-EVL-02 | M | Publish only measured accuracy | The model page shows "Not evaluated" until an evaluation record exists | See [matrix](TRACEABILITY.md) |
 | FR-DEM-01 | M | Offer a public demo over HTTPS | A new visitor can complete a live session, and a sample-video session without a camera | |
 | FR-DEM-02 | M | Handle a full server | Beyond the session limit, visitors get a "busy" message; running sessions keep working | See [matrix](TRACEABILITY.md) |

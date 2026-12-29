@@ -31,7 +31,11 @@ export function AppHeader({ title }: { title: string }) {
       </nav>
       <p className="text-sm text-muted-foreground" data-testid="model-status">
         {model.data
-          ? `${model.data.name} on ${model.data.device.startsWith("cuda") ? "GPU" : "CPU"}, accuracy not yet evaluated`
+          ? `${model.data.name} on ${model.data.device.startsWith("cuda") ? "GPU" : "CPU"}, ${
+              model.data.evaluation
+                ? `accuracy measured only on ${model.data.evaluation.dataset}`
+                : "accuracy not yet evaluated"
+            }`
           : model.isError
             ? "Analysis server unavailable"
             : "Checking analysis server"}

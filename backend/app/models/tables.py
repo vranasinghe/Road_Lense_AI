@@ -204,6 +204,8 @@ class TrafficAggregate(Base):
     motorcycle: Mapped[int]
     bus: Mapped[int]
     truck: Mapped[int]
+    three_wheeler: Mapped[int]
+    van: Mapped[int]
     free_flow_ms: Mapped[int]
     light_ms: Mapped[int]
     moderate_ms: Mapped[int]

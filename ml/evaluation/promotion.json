@@ -1,0 +1,11 @@
+{
+  "note": "What a custom model must show before RoadLens may use it without an override. Written on 2026-12-29, before any custom model was trained or tested. ml/evaluation/promote.py applies it.",
+  "intended_use": "Daylight traffic from a fixed roadside camera in Sri Lanka, at 640 px input",
+  "rules": {
+    "better_on_shared_classes": {"min_gain_lower_bound": 0.0, "why": "The 95% interval of the gain in mAP50 over the baseline, on classes both have, must lie above 0"},
+    "no_shared_class_much_worse": {"max_drop_ap50": 0.03, "why": "A better average must not hide a class that got worse"},
+    "every_class_usable": {"min_ap50": 0.5, "min_vehicles": 100, "why": "Each reported class needs enough examples and a reasonable score"},
+    "fast_enough": {"max_cpu_p95_ms": 90, "why": "At least 10 frames a second must stay possible on the reference CPU, with time left for the other stages"},
+    "shown_in_sri_lanka": {"min_vehicles": 300, "min_places": 3, "min_ap50": 0.5, "why": "Results from another country are not evidence for the intended use"}
+  }
+}

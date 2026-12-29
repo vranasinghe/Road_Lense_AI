@@ -39,6 +39,8 @@ async function expectReconciled(page: Page) {
     ];
   });
   expect(new Set(seen).size, seen.join()).toBe(1);
+  // The pretrained model cannot recognise a van, so "0 vans" must not be shown as a count.
+  await expect(page.getByTestId("bar-van")).toHaveCount(0);
 }
 
 test("counts each pass once, in the right direction and type", async ({ page }) => {

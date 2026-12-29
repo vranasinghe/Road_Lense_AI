@@ -62,7 +62,7 @@ async def detect(
     frame_id: Annotated[FrameId | None, Query()] = None,
     captured_at: Annotated[AwareDatetime | None, Query()] = None,
     confidence: Annotated[float | None, Query(ge=0.05, le=0.95)] = None,
-    classes: Annotated[list[VehicleClass] | None, Query(max_length=5)] = None,
+    classes: Annotated[list[VehicleClass] | None, Query(max_length=len(VehicleClass))] = None,
     image_size: Annotated[Literal["320", "480", "640", "960", "1280"] | None, Query()] = None,
 ) -> DetectionsOut:
     """Send the image file itself as the body."""

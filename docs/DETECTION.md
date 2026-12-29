@@ -9,7 +9,7 @@ Code: `backend/app/vision/`. The endpoint is described in [API_CONTRACT.md](API_
 | What it is | The model's own score for one box, 0 to 1 | How often results are right, compared with human labels |
 | Comes from | The model, on every image | An evaluation on labelled footage |
 | Example | "bus 0.49" | "precision 0.91 on 2,000 labelled vehicles" |
-| RoadLens has it | Yes, with every box | **No. Not measured** |
+| RoadLens has it | Yes, with every box | Only on Indian traffic cameras by day: [model card](MODEL_CARD.md). **Not for Sri Lanka** |
 
 A confidence of 0.9 does **not** mean a 90% chance of being right. Nobody has checked how this model's
 scores relate to real correctness on traffic footage. In one test photo it calls two taxis buses, at 0.49,
@@ -17,7 +17,7 @@ while giving real cars 0.25 to 0.33.
 
 So:
 
-- `GET /api/v1/model` returns `evaluation: null` until a real evaluation exists.
+- `GET /api/v1/model` returns `evaluation: null` for a model without a recorded evaluation, and the figures and test data of one that has it.
 - Published COCO scores of YOLO26n are not repeated as ours. They describe other images and 80 classes.
 - The threshold trades missed vehicles against false ones. The default, 0.25, is the usual starting value,
   not a tuned one.
@@ -34,25 +34,26 @@ The method for measuring accuracy is in section 6 of the [SRS](SRS.md).
 | Licence | AGPL-3.0; also stated inside the file. See [LICENSING.md](LICENSING.md) |
 | Integrity | SHA-256 checked before every load, because a `.pt` file can run code |
 
-The record is in `vision/models.py`. Weights with another checksum still work if configured, but their
+Every recorded version is in `vision/models.json`. How to train, compare, choose and go back is in [TRAINING.md](TRAINING.md). Weights with another checksum still work if configured, but their
 source, dataset and licence are shown as `null`, and their version contains the start of the checksum.
 
 **Loading.** Once, at startup, followed by a warm-up. If it fails, the server stays up, `/health/ready`
 gives 503 and one of these reasons, and the log has the details: `weights_missing`,
-`weights_checksum_mismatch`, `class_mapping_invalid`, `device_unavailable`, `load_failed`.
+`weights_checksum_mismatch`, `class_mapping_invalid`, `device_unavailable`, `load_failed`. If a version other than the baseline was
+chosen and fails, the baseline is loaded instead, and `unavailable_model` names the version that is missing.
 
 **Device.** `auto` uses a working NVIDIA GPU, otherwise the CPU; a GPU that fails its warm-up also falls
 back. `cuda` never falls back, so a broken GPU is noticed.
 
 ## Classes
 
-Bicycle, car, motorcycle, bus and truck. `ROADLENS_VEHICLE_CLASSES` maps the model's class names to these:
+RoadLens has seven types: bicycle, car, motorcycle, bus, truck, three-wheeler and van. The baseline knows the first five.
+`ROADLENS_VEHICLE_CLASSES` maps the model's class names to these:
 
 - Every name must exist in the loaded model, or loading fails.
-- A class cannot be renamed to another of the five; a model's truck is never reported as a car.
-- **Vans and three-wheelers are not available.** COCO has neither class, so no setting can produce them.
-  Supporting them needs a model trained on them and a new class in the code. Until then a van or
-  three-wheeler may appear as a car, bus or truck, or be missed.
+- A class cannot be renamed to another; a model's truck is never reported as a car.
+- **The baseline cannot report vans or three-wheelers.** COCO has neither class, so no setting can produce them. They
+  appear as a car, bus or truck, or are missed. The interface then shows no row for them, because "0 vans" would look like a count.
 
 ## From image to boxes
 

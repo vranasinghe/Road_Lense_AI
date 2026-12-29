@@ -1,0 +1,12 @@
+[
+  {
+    "at": "2026-12-29T05:36:48+00:00",
+    "dataset": "uvh26-7c-v1",
+    "models": {
+      "yolo26n-v8.4.0": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef",
+      "roadlens7n": "4199e9f2f1accfabe30b7dcf3e477fcb1e224bc92955bf4578b133cdba44f216",
+      "roadlens7s": "71a6f40ab3fd3c468a6c7fb9b425ddc6c060a7e2242c55160ea8ffedd899f6f2"
+    },
+    "reason": "Phase 08: first and only measurement, after all choices were fixed"
+  }
+]

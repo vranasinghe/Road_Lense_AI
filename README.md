@@ -3,7 +3,7 @@
 Real-time traffic intelligence from a phone camera, laptop camera or uploaded road video:
 detect, classify, track and count vehicles, then turn the results into traffic analytics.
 
-**Status: Phase 07 (saved history).** The browser streams a camera to the server and draws tracked
+**Status: Phase 08 (custom detector).** The browser streams a camera to the server and draws tracked
 vehicle boxes. Draw a line across the road to count vehicles by type and direction, with live charts, and a region
 around it to ignore everything else.
 A video file can be analysed in the same way, using its own frame times.
@@ -11,7 +11,8 @@ From the same data RoadLens estimates congestion and shows what each estimate is
 alerts in the page, and gives an average speed once you enter a distance measured on the road. **Congestion levels and
 speeds are untested estimates**: in a first check, congestion agreed with only 2 of 6 labels ([results](docs/ANALYTICS.md#evaluation)).
 With PostgreSQL, sessions are saved: the **History** page shows them by minute, five minutes or hour, separates
-"nothing observed" from "no vehicles", and exports CSV. No video is stored. There is no public deployment yet. **Accuracy on real traffic is not established:**
+"nothing observed" from "no vehicles", and exports CSV. No video is stored. There is no public deployment yet. Two detectors that also know three-wheelers and vans were trained on Indian
+traffic cameras. They beat the pretrained model there, but **are not approved**: nothing was tested in Sri Lanka ([model card](docs/MODEL_CARD.md)). **Accuracy on real traffic is not established:**
 counts were compared with only five short clips so far ([results](docs/COUNTING.md#real-clips)).
 
 ## Quick start
@@ -45,11 +46,11 @@ Then open <http://localhost:3100> and press **Start camera**, or choose **Video 
 | `backend/app/` | Server: `api`, `core` (settings, logging), `services` (live sessions, uploads), `vision`, `tracking`, `analytics` (counting, totals, congestion, speed, alerts), `models` and `repositories` (database) |
 | `backend/migrations/` | Database tables, as Alembic migrations |
 | `frontend/` | Next.js interface |
-| `ml/evaluation/` | Counting simulation, clip labels, and scoring against them |
+| `ml/` | `datasets` (sources, download, checks, splits), `training`, `experiments` (run records), `evaluation` (counting, congestion and detector scoring, approval rules) |
 | `scripts/` | Model download, benchmarks and the synthetic test camera |
 | `docs/` | Requirements, design, decisions, reports and evidence |
 
-Folders for datasets, training and deployment are added when they have content; see
+The deployment folder is added when it has content; see
 [decision 0008](docs/adr/0008-repository-layout.md).
 
 ## Documents
@@ -57,6 +58,7 @@ Folders for datasets, training and deployment are added when they have content; 
 - [Requirements and MVP scope](docs/SRS.md)
 - [Architecture](docs/ARCHITECTURE.md) and [decision records](docs/adr/)
 - [How detection works, and why confidence is not accuracy](docs/DETECTION.md)
+- [Model card](docs/MODEL_CARD.md), [training guide](docs/TRAINING.md), [datasets](docs/DATASETS.md) and [annotation rules](docs/ANNOTATION.md)
 - [How counting works](docs/COUNTING.md)
 - [How traffic conditions are measured, and their limits](docs/ANALYTICS.md)
 - [Data model](docs/DATA_MODEL.md) and [API contract](docs/API_CONTRACT.md)
@@ -65,6 +67,7 @@ Folders for datasets, training and deployment are added when they have content; 
 - [Development guide](docs/DEVELOPMENT.md)
 - [Model and data licensing](docs/LICENSING.md)
 - [Requirement traceability](docs/TRACEABILITY.md)
+- [Phase 08 report](docs/phases/PHASE-08-REPORT.md)
 - [Phase 07 report](docs/phases/PHASE-07-REPORT.md)
 - [Phase 06 report](docs/phases/PHASE-06-REPORT.md)
 - [Phase 05 report](docs/phases/PHASE-05-REPORT.md)

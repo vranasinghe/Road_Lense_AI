@@ -1,0 +1,394 @@
+{
+ "input": "REAL road clips, ml/evaluation/clips.json; labels not yet checked by a person",
+ "measured_at": "2026-12-29T05:40:15Z",
+ "model": "roadlens7n-1.0",
+ "device": "cuda",
+ "machine": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+ "runs": [
+  {
+   "image_size": 640,
+   "fps": "as filmed (25 to 30)",
+   "all": {
+    "labelled": 140,
+    "counted": 141,
+    "matched": 139,
+    "missed": 1,
+    "false": 2,
+    "precision": 0.986,
+    "recall": 0.993,
+    "same_type": 122,
+    "typed": 125,
+    "types": {
+     "bus as bus": 1,
+     "car as bus": 1,
+     "car as car": 114,
+     "car as motorcycle": 2,
+     "motorcycle as motorcycle": 1,
+     "truck as truck": 6,
+     "van as car": 12,
+     "van as truck": 2
+    }
+   },
+   "clips": [
+    {
+     "file": "lysaker.ogv",
+     "temporary_ids": 206,
+     "labelled": 46,
+     "counted": 48,
+     "matched": 46,
+     "missed": 0,
+     "false": 2,
+     "precision": 0.958,
+     "recall": 1.0,
+     "same_type": 43,
+     "typed": 44,
+     "types": {
+      "bus as bus": 1,
+      "car as bus": 1,
+      "car as car": 41,
+      "motorcycle as motorcycle": 1,
+      "van as car": 2
+     },
+     "missed_at": [],
+     "false_at": [
+      [
+       12367,
+       "reverse",
+       "car"
+      ],
+      [
+       20033,
+       "forward",
+       "car"
+      ]
+     ]
+    },
+    {
+     "file": "berlin-1.webm",
+     "temporary_ids": 58,
+     "labelled": 28,
+     "counted": 28,
+     "matched": 28,
+     "missed": 0,
+     "false": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "same_type": 21,
+     "typed": 21,
+     "types": {
+      "car as car": 21,
+      "van as car": 6,
+      "van as truck": 1
+     },
+     "missed_at": [],
+     "false_at": []
+    },
+    {
+     "file": "berlin-2.webm",
+     "temporary_ids": 34,
+     "labelled": 14,
+     "counted": 13,
+     "matched": 13,
+     "missed": 1,
+     "false": 0,
+     "precision": 1.0,
+     "recall": 0.929,
+     "same_type": 11,
+     "typed": 11,
+     "types": {
+      "car as car": 10,
+      "truck as truck": 1,
+      "van as car": 2
+     },
+     "missed_at": [
+      [
+       5000,
+       "reverse",
+       "car"
+      ]
+     ],
+     "false_at": []
+    },
+    {
+     "file": "bischofsheim.webm",
+     "temporary_ids": 71,
+     "labelled": 16,
+     "counted": 16,
+     "matched": 16,
+     "missed": 0,
+     "false": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "same_type": 16,
+     "typed": 16,
+     "types": {
+      "car as car": 15,
+      "truck as truck": 1
+     },
+     "missed_at": [],
+     "false_at": []
+    },
+    {
+     "file": "vestfold.webm",
+     "temporary_ids": 119,
+     "labelled": 36,
+     "counted": 36,
+     "matched": 36,
+     "missed": 0,
+     "false": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "same_type": 31,
+     "typed": 33,
+     "types": {
+      "car as car": 27,
+      "car as motorcycle": 2,
+      "truck as truck": 4,
+      "van as car": 2,
+      "van as truck": 1
+     },
+     "missed_at": [],
+     "false_at": []
+    }
+   ]
+  },
+  {
+   "image_size": 640,
+   "fps": 10.0,
+   "all": {
+    "labelled": 140,
+    "counted": 127,
+    "matched": 125,
+    "missed": 15,
+    "false": 2,
+    "precision": 0.984,
+    "recall": 0.893,
+    "same_type": 108,
+    "typed": 111,
+    "types": {
+     "bus as bus": 1,
+     "car as bus": 1,
+     "car as car": 100,
+     "car as motorcycle": 2,
+     "motorcycle as motorcycle": 1,
+     "truck as truck": 6,
+     "van as car": 13,
+     "van as truck": 1
+    }
+   },
+   "clips": [
+    {
+     "file": "lysaker.ogv",
+     "temporary_ids": 130,
+     "labelled": 46,
+     "counted": 46,
+     "matched": 44,
+     "missed": 2,
+     "false": 2,
+     "precision": 0.957,
+     "recall": 0.957,
+     "same_type": 41,
+     "typed": 42,
+     "types": {
+      "bus as bus": 1,
+      "car as bus": 1,
+      "car as car": 39,
+      "motorcycle as motorcycle": 1,
+      "van as car": 2
+     },
+     "missed_at": [
+      [
+       7300,
+       "reverse",
+       "car"
+      ],
+      [
+       14200,
+       "reverse",
+       "car"
+      ]
+     ],
+     "false_at": [
+      [
+       12400,
+       "reverse",
+       "car"
+      ],
+      [
+       20100,
+       "forward",
+       "car"
+      ]
+     ]
+    },
+    {
+     "file": "berlin-1.webm",
+     "temporary_ids": 49,
+     "labelled": 28,
+     "counted": 27,
+     "matched": 27,
+     "missed": 1,
+     "false": 0,
+     "precision": 1.0,
+     "recall": 0.964,
+     "same_type": 20,
+     "typed": 20,
+     "types": {
+      "car as car": 20,
+      "van as car": 7
+     },
+     "missed_at": [
+      [
+       16760,
+       "forward",
+       "car"
+      ]
+     ],
+     "false_at": []
+    },
+    {
+     "file": "berlin-2.webm",
+     "temporary_ids": 36,
+     "labelled": 14,
+     "counted": 13,
+     "matched": 13,
+     "missed": 1,
+     "false": 0,
+     "precision": 1.0,
+     "recall": 0.929,
+     "same_type": 11,
+     "typed": 11,
+     "types": {
+      "car as car": 10,
+      "truck as truck": 1,
+      "van as car": 2
+     },
+     "missed_at": [
+      [
+       5000,
+       "reverse",
+       "car"
+      ]
+     ],
+     "false_at": []
+    },
+    {
+     "file": "bischofsheim.webm",
+     "temporary_ids": 49,
+     "labelled": 16,
+     "counted": 16,
+     "matched": 16,
+     "missed": 0,
+     "false": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "same_type": 16,
+     "typed": 16,
+     "types": {
+      "car as car": 15,
+      "truck as truck": 1
+     },
+     "missed_at": [],
+     "false_at": []
+    },
+    {
+     "file": "vestfold.webm",
+     "temporary_ids": 63,
+     "labelled": 36,
+     "counted": 25,
+     "matched": 25,
+     "missed": 11,
+     "false": 0,
+     "precision": 1.0,
+     "recall": 0.694,
+     "same_type": 20,
+     "typed": 22,
+     "types": {
+      "car as car": 16,
+      "car as motorcycle": 2,
+      "truck as truck": 4,
+      "van as car": 2,
+      "van as truck": 1
+     },
+     "missed_at": [
+      [
+       1500,
+       "reverse",
+       "car"
+      ],
+      [
+       1800,
+       "reverse",
+       "car"
+      ],
+      [
+       12100,
+       "reverse",
+       "car"
+      ],
+      [
+       19800,
+       "reverse",
+       "car"
+      ],
+      [
+       21800,
+       "reverse",
+       "car"
+      ],
+      [
+       22100,
+       "reverse",
+       "car"
+      ],
+      [
+       24400,
+       "reverse",
+       "car"
+      ],
+      [
+       26800,
+       "reverse",
+       "car"
+      ],
+      [
+       28600,
+       "reverse",
+       "car"
+      ],
+      [
+       38300,
+       "reverse",
+       "car"
+      ],
+      [
+       43800,
+       "reverse",
+       "car"
+      ]
+     ],
+     "false_at": []
+    }
+   ]
+  },
+  {
+   "image_size": 640,
+   "region": "near side of lysaker.ogv",
+   "all": {
+    "labelled": 21,
+    "counted": 22,
+    "matched": 21,
+    "missed": 0,
+    "false": 1,
+    "precision": 0.955,
+    "recall": 1.0,
+    "same_type": 21,
+    "typed": 21,
+    "types": {
+     "car as car": 20,
+     "motorcycle as motorcycle": 1
+    }
+   }
+  }
+ ]
+}

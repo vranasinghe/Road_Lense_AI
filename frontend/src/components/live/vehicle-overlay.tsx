@@ -1,5 +1,5 @@
 import { boxStyle } from "@/lib/geometry";
-import type { Vehicle } from "@/lib/protocol";
+import { typeName, type Vehicle } from "@/lib/protocol";
 
 /** Decorative for screen readers: the same data is in the vehicle table. */
 export function VehicleOverlay({ vehicles }: { vehicles: Vehicle[] }) {
@@ -19,7 +19,7 @@ export function VehicleOverlay({ vehicles }: { vehicles: Vehicle[] }) {
               vehicle.box[1] < 0.07 ? "top-0" : "bottom-full"
             }`}
           >
-            {vehicle.class} #{vehicle.id} {Math.round(vehicle.confidence * 100)}%
+            {typeName(vehicle.class)} #{vehicle.id} {Math.round(vehicle.confidence * 100)}%
           </span>
         </div>
       ))}

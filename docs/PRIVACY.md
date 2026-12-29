@@ -30,7 +30,8 @@ footage can contain faces and number plates, so rules on filming depend on the c
    session ends, and is never shown or exported (**built and tested**). An event's number says only its place in the count.
 5. Location is never requested. Session names are free text, so the form asks users not to enter
    personal details.
-6. Footage is not used for training. Collecting evaluation data is a separate, deliberate process.
+6. Visitors' footage is never used for training. Training data comes only from the sources approved in [DATASETS.md](DATASETS.md), and any
+   new filming needs written permission, with faces and plates blurred before it is shared.
 7. Ultralytics telemetry is off (**built and tested**).
 
 ## Evaluation footage

@@ -27,6 +27,9 @@ erDiagram
 | `congestion_alerts` | One alert | session, revision, number | Highest level, times, how it ended |
 | `calibration_records` | The road distance entered for a counting period | session, revision | Two lines and the distance |
 
+**Types in `traffic_aggregates`:** one column for each of the seven. Three-wheeler and van were added by migration 0002; older rows hold 0. A 0 there
+can also mean that the model could not recognise the type, so read it together with the session's model version.
+
 **Workspaces are an eighth table**, added to the seven requested, because access control needs an owner for each session.
 
 ## Rules

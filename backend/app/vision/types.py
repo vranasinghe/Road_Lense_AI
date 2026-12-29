@@ -23,6 +23,9 @@ class VehicleClass(StrEnum):
     MOTORCYCLE = "motorcycle"
     BUS = "bus"
     TRUCK = "truck"
+    # Only models trained for them report these two; COCO has neither.
+    THREE_WHEELER = "three_wheeler"
+    VAN = "van"
 
 
 @dataclass(frozen=True, slots=True)

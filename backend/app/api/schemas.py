@@ -24,6 +24,7 @@ from app.services.processor import ProcessedFrame, normalise_box
 from app.services.registry import MAX_FPS, Session, SessionStatus, Source
 from app.services.videos import Stage, VideoJob
 from app.vision.interface import MappedClass, ModelDetails
+from app.vision.models import Evaluation, evaluation_of
 from app.vision.types import VehicleClass
 
 
@@ -210,7 +211,9 @@ class ModelInfo(BaseModel):
     device: str
     classes: list[VehicleClass]
     class_map: list[MappedClassOut]
-    evaluation: None = Field(description="Null until measured on labelled traffic footage")
+    evaluation: Evaluation | None = Field(
+        description="Null until this exact file was measured on labelled traffic pictures"
+    )
 
     @classmethod
     def of(cls, details: ModelDetails, device: str) -> Self:
@@ -224,7 +227,7 @@ class ModelInfo(BaseModel):
             device=device,
             classes=_unique(details.classes),
             class_map=[MappedClassOut.model_validate(c) for c in details.classes],
-            evaluation=None,
+            evaluation=evaluation_of(details.sha256),
         )
 
 

@@ -9,7 +9,7 @@ from typing import Literal
 import structlog
 from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from app import __version__
@@ -43,9 +43,27 @@ class Readiness(BaseModel):
     history: HistoryState = "off"
     model_version: str | None = None
     reason: str | None = None
+    unavailable_model: str | None = Field(
+        default=None,
+        description="The chosen version, when it could not be loaded and the baseline runs instead",
+    )
 
 
 def default_detector(settings: Settings) -> Detector:
+    """Load the chosen version. If that fails, go back to the pretrained baseline."""
+    try:
+        return _load(settings)
+    except Exception as error:
+        baseline = settings.baseline()
+        if baseline is None:
+            raise
+        structlog.get_logger().exception(
+            "model_failed_using_baseline", version=settings.model, reason=failure_reason(error)
+        )
+        return _load(baseline)
+
+
+def _load(settings: Settings) -> Detector:
     return load_detector(
         settings.weights_path,
         settings.weights_sha256,
@@ -167,12 +185,14 @@ def create_app(
                 reason=request.app.state.model_failure,
                 history=history,
             )
+        wanted: str | None = request.app.state.settings.recorded_model
         return Readiness(
             status="ready",
             model="loaded",
             device=processor.device,
             model_version=processor.details.version,
             history=history,
+            unavailable_model=wanted if wanted != processor.details.version else None,
         )
 
     return app
