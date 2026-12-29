@@ -412,18 +412,16 @@ def test_sql_in_a_name_is_only_text(saved_api, detector, store):
 def test_the_database_address_never_leaks(detector, settings, capfd, caplog):
     address = SecretStr("postgresql://someone:hunter2@127.0.0.1:1/private_db")
     changed = settings.model_copy(update={"database_url": address, "save_interval_s": 0.1})
-    output = []
-
-    def logged():
-        output.append("".join(capfd.readouterr()))
-        return "OperationalError" in "".join(output)
-
     with TestClient(create_app(changed, lambda _: detector)) as client:
         token = client.post("/api/v1/workspaces").json()["token"]
-        until(logged)
+        # Not by reading the captured log again and again: pytest reads, then clears, and would
+        # lose a line that is written in between. This one is written only once.
+        until(lambda: client.app.state.recorder._reported is False)
         answer = client.get(HISTORY, headers=auth(token))
         assert (answer.status_code, answer.json()["code"]) == (503, "history_unavailable")
-    seen = answer.text + repr(changed) + caplog.text + "".join([*output, *capfd.readouterr()])
+    output = "".join(capfd.readouterr())
+    assert "OperationalError" in output
+    seen = answer.text + repr(changed) + caplog.text + output
     for private in ("hunter2", "someone", "private_db"):
         assert private not in seen
 
