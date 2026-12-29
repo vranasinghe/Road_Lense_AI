@@ -182,10 +182,9 @@ def counting_cost() -> dict[str, object]:
         y = (frame % 60) / 60 * H
         tracked = [
             TrackedVehicle(
-                n + frame // 60 * 20,
-                Detection((n * 60, y - 60, n * 60 + 50, y), 0.9, VehicleClass.CAR),
+                n + frame // 60 * 20, Detection(box, 0.9, VehicleClass.CAR), path_box=box
             )
-            for n in range(20)
+            for n, box in enumerate((n * 60, y - 60, n * 60 + 50, y) for n in range(20))
         ]
         started = time.perf_counter()
         crossings = counter.update(frame * 66.0, observe(tracked, W, H), W / H)

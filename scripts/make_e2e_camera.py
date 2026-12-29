@@ -3,6 +3,7 @@
 still.mjpeg  one repeated frame, with the bus position computed directly by the model
 pan.mjpeg    the same scene with camera motion
 cross.mjpeg  the bus drives across the picture in each direction, once per 12 s loop
+cross.webm   one loop of the same, as a video file to upload
 """
 
 import json
@@ -24,7 +25,14 @@ def main() -> None:
     (output / "pan.mjpeg").write_bytes(b"".join(frames))
     (output / "still.mjpeg").write_bytes(frames[0] * 30)
 
-    (output / "cross.mjpeg").write_bytes(b"".join(crossing_jpegs()))
+    crossing = crossing_jpegs()
+    (output / "cross.mjpeg").write_bytes(b"".join(crossing))
+    first = cv2.imdecode(np.frombuffer(crossing[0], np.uint8), cv2.IMREAD_COLOR)
+    size = first.shape[1], first.shape[0]
+    video = cv2.VideoWriter(str(output / "cross.webm"), cv2.VideoWriter.fourcc(*"VP80"), 30, size)
+    for jpeg in crossing:
+        video.write(cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR))
+    video.release()
 
     settings = get_settings()
     detector = VehicleDetector(settings.weights_path, settings.weights_sha256, "cpu", 640)

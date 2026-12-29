@@ -12,7 +12,7 @@ outside Git. `ROADLENS_` stays the prefix of settings. A folder is created when 
 
 | Folder | Added with |
 |---|---|
-| `app/models/`, `app/repositories/`, `backend/migrations/`, `docker-compose.yml` | The database, Phase 05 |
+| `app/models/`, `app/repositories/`, `backend/migrations/`, `docker-compose.yml` | The database, Phase 06 |
 | `ml/datasets/`, `ml/training/`, `ml/experiments/`, `data/` | Permitted footage; footage itself stays out of Git |
 | `infrastructure/` | Deployment, Phase 08 |
 

@@ -1,6 +1,7 @@
 """Turn one packet into tracked vehicles, off the event loop."""
 
 import asyncio
+import math
 import time
 from collections.abc import Collection
 from concurrent.futures import ThreadPoolExecutor
@@ -31,16 +32,28 @@ class FrameProcessor:
         self.device = detector.device
         self.details = detector.details
         self._detector = detector
+        self._last_live = -math.inf
         self._inference = ThreadPoolExecutor(max_workers=1, thread_name_prefix="inference")
 
     async def process(
         self, packet: FramePacket, tracker: SessionTracker, image_size: int
     ) -> ProcessedFrame:
+        self._last_live = time.monotonic()
         frame = await asyncio.to_thread(decode_jpeg, packet)
-        loop = asyncio.get_running_loop()
-        return await loop.run_in_executor(
-            self._inference, self._infer, frame, packet.captured_ms, tracker, image_size
+        return await self.process_frame(frame, packet.captured_ms, tracker, image_size)
+
+    async def process_frame(
+        self, frame: Frame, captured_ms: float, tracker: SessionTracker, image_size: int
+    ) -> ProcessedFrame:
+        """The one path for live and uploaded video."""
+        return await asyncio.get_running_loop().run_in_executor(
+            self._inference, self._infer, frame, captured_ms, tracker, image_size
         )
+
+    @property
+    def live_now(self) -> bool:
+        """Whether a camera frame arrived in the last second."""
+        return time.monotonic() - self._last_live < 1
 
     async def detect_image(
         self,

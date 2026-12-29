@@ -65,8 +65,8 @@ def test_real_model_through_the_live_stream(detector):
         with api.stream(token, api.session(token)) as socket:
             socket.receive_json()
             results = []
-            for sequence in range(5):
-                socket.send_bytes(packet(sequence, jpeg=jpeg.tobytes()))
+            for frame_id in range(5):
+                socket.send_bytes(packet(frame_id, jpeg=jpeg.tobytes()))
                 results.append(socket.receive_json())
     for result in results:
         [bus] = [v for v in result["vehicles"] if v["confidence"] > 0.5]

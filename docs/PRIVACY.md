@@ -1,6 +1,6 @@
 # Privacy
 
-Design commitments. The live camera path and counting are built; uploads, storage and deletion are not built. This is not legal advice. Road
+Design commitments. The live camera path, counting and uploads are built; long-term storage is not. This is not legal advice. Road
 footage can contain faces and number plates, so rules on filming depend on the country.
 
 ## What happens to data
@@ -9,9 +9,9 @@ footage can contain faces and number plates, so rules on filming depend on the c
 |---|---|---|---|
 | Camera frames | Detection | Server memory | When the result is sent |
 | Image sent to `/detections` | Detection, for development | Server memory | When the result is sent (**built and tested**) |
-| Uploaded video | Analysis | Temporary private file | Within 1 minute of finishing; 1 hour at most |
+| Uploaded video | Analysis | Temporary private file under a random name; the original name is never sent | As soon as analysis finishes, fails or is cancelled; also when the server starts or stops; 1 hour at most (**built and tested**) |
 | Boxes and temporary IDs | Drawing and counting | Memory | When the session ends |
-| Minute totals and settings | History and export | Server memory now; PostgreSQL from Phase 05 | On request, on a server restart, or after 30 days |
+| Minute totals and settings | History and export | Server memory now; PostgreSQL from Phase 06 | On request, on a server restart, or after 30 days |
 | Workspace token | Access | Browser; only its hash on the server | With the workspace |
 | IP address | Rate limiting | Memory; the host may keep its own logs | Not written to application logs |
 
@@ -45,4 +45,5 @@ folder. Only times, directions and vehicle types taken from them are committed.
   checks. Starting it through the `uvicorn` command instead would log them again.
 - Write a visitor-facing privacy notice naming the chosen hosts and their log retention.
 - Turn off the image endpoint (`ROADLENS_IMAGE_ENDPOINT=false`) on a public server.
-- Test every deletion rule above, including after a crash.
+- Deleting a file does not overwrite the disk. Use encrypted storage on the host.
+- Test the rules for stored totals once the database exists.

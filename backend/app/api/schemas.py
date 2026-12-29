@@ -15,7 +15,9 @@ from app.analytics.counting.geometry import (
     check_setup,
 )
 from app.analytics.traffic import Minute
-from app.services.registry import Session, SessionStatus
+from app.services.processor import ProcessedFrame, normalise_box
+from app.services.registry import MAX_FPS, Session, SessionStatus, Source
+from app.services.videos import Stage, VideoJob
 from app.vision.interface import MappedClass, ModelDetails
 from app.vision.types import VehicleClass
 
@@ -99,8 +101,11 @@ class SetupModel(Request):
 
 class SessionCreate(SetupModel):
     name: Name = "Live session"
-    source: Literal["camera"] = "camera"
+    source: Source = Source.CAMERA
     image_size: Literal[320, 480, 640] = 640
+    max_fps: int = Field(
+        default=MAX_FPS, ge=1, le=MAX_FPS, description="Frames analysed per second"
+    )
     lines: Annotated[list[LineModel], Field(max_length=MAX_LINES)] = []
 
 
@@ -108,8 +113,9 @@ class SessionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
     name: str
-    source: Literal["camera"] = "camera"
+    source: Source
     image_size: int
+    max_fps: int
     lines: list[LineModel]
     regions: list[RegionModel]
     status: SessionStatus
@@ -202,9 +208,12 @@ class DetectionsOut(BaseModel):
     detections: list[DetectionOut]
 
 
+PROTOCOL_VERSION: Literal[2] = 2
+
+
 class StartMessage(Request):
     type: Literal["start"]
-    version: Literal[1]
+    version: Literal[2]
     token: Annotated[str, StringConstraints(max_length=200)]
 
 
@@ -223,11 +232,16 @@ class ResetMessage(Request):
     type: Literal["reset"]
 
 
-ClientMessage = Annotated[
-    StopMessage | ConfigureMessage | ResetMessage, Field(discriminator="type")
-]
-CLIENT_MESSAGE: TypeAdapter[StopMessage | ConfigureMessage | ResetMessage] = TypeAdapter(
-    ClientMessage
+class PingMessage(Request):
+    """Heartbeat. It proves the connection works but does not replace video."""
+
+    type: Literal["ping"]
+    sent_ms: float = Field(ge=0, le=1e12, allow_inf_nan=False)
+
+
+ControlMessage = StopMessage | ConfigureMessage | ResetMessage | PingMessage
+CLIENT_MESSAGE: TypeAdapter[ControlMessage] = TypeAdapter(
+    Annotated[ControlMessage, Field(discriminator="type")]
 )
 
 
@@ -464,11 +478,17 @@ class MetricsOut(BaseModel):
 
 
 class ReadyMessage(BaseModel):
+    """Accepts the session and confirms the settings in force."""
+
     type: Literal["ready"] = "ready"
+    version: Literal[2] = PROTOCOL_VERSION
     session_id: str
     resumed: bool
     model_version: str
-    next_sequence: int
+    image_size: int
+    max_fps: int = Field(description="Frames sent faster than this are refused")
+    heartbeat_ms: int
+    next_frame_id: int
     min_captured_ms: float
     max_width: int
     max_bytes: int
@@ -483,13 +503,40 @@ class VehicleOut(BaseModel):
     in_region: bool = Field(description="Always true without regions")
 
 
+def vehicles_out(session: Session, frame: ProcessedFrame) -> list[VehicleOut]:
+    vehicles = []
+    for vehicle in frame.vehicles:
+        box = normalise_box(vehicle.detection.box, frame.width, frame.height)
+        if box is not None:
+            vehicles.append(
+                VehicleOut(
+                    id=vehicle.track_id,
+                    vehicle_class=vehicle.detection.vehicle_class,
+                    confidence=round(vehicle.detection.confidence, 4),
+                    box=box,
+                    in_region=vehicle.track_id in session.inside,
+                )
+            )
+    return vehicles
+
+
+class PongMessage(BaseModel):
+    type: Literal["pong"] = "pong"
+    session_id: str
+    sent_ms: float
+
+
 class ResultMessage(BaseModel):
+    """Detection, tracking and counting for one frame, together so they can never disagree."""
+
     type: Literal["result"] = "result"
     session_id: str
-    sequence: int
+    frame_id: int
     captured_ms: float
     inference_ms: float
     processing_ms: float
+    width: int = Field(description="Size of the picture as decoded, to match with the one sent")
+    height: int
     visible: int
     in_region: int
     vehicles: list[VehicleOut]
@@ -517,7 +564,7 @@ class ConfigErrorMessage(BaseModel):
 class FrameErrorMessage(BaseModel):
     type: Literal["frame_error"] = "frame_error"
     session_id: str
-    sequence: int
+    frame_id: int
     code: str
 
 
@@ -527,3 +574,57 @@ class EndedMessage(BaseModel):
     status: SessionStatus
     duration_ms: int
     counting: CountingState
+
+
+class VideoFrameOut(BaseModel):
+    """The most recent analysed frame. Vehicle IDs are temporary and gone once it finishes."""
+
+    video_ms: float = Field(description="Its time in the video")
+    vehicles: list[VehicleOut]
+
+
+class VideoOut(BaseModel):
+    session_id: str
+    status: SessionStatus
+    stage: Stage
+    videos_ahead: int | None
+    received_bytes: int
+    width: int | None
+    height: int | None
+    source_fps: float | None
+    duration_ms: float | None = Field(description="As the file states it. Null if it does not")
+    position_ms: float = Field(description="Video time analysed so far")
+    max_fps: int
+    analysed_frames: int
+    skipped_frames: int = Field(description="Decoded but not analysed, to keep to max_fps")
+    ended_early: bool = Field(description="The file stopped well before its stated length")
+    reason: str | None = Field(description="Why it failed")
+    counting: CountingState = Field(description="All times are video time")
+    latest: VideoFrameOut | None
+
+    @classmethod
+    def of(cls, job: VideoJob, videos_ahead: int | None) -> Self:
+        session, info = job.session, job.info
+        return cls(
+            session_id=session.id,
+            status=session.status,
+            stage=job.stage,
+            videos_ahead=videos_ahead,
+            received_bytes=job.received_bytes,
+            width=info.width if info else None,
+            height=info.height if info else None,
+            source_fps=info.source_fps if info else None,
+            duration_ms=info.duration_ms if info else None,
+            position_ms=round(job.position_ms, 1),
+            max_fps=session.max_fps,
+            analysed_frames=session.processed_frames,
+            skipped_frames=max(0, job.decoded_frames - session.processed_frames),
+            ended_early=job.ended_early,
+            reason=job.reason,
+            counting=CountingState.of(session),
+            latest=None
+            if job.latest is None
+            else VideoFrameOut(
+                video_ms=round(job.latest[0], 1), vehicles=vehicles_out(session, job.latest[1])
+            ),
+        )

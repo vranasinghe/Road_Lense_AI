@@ -5,18 +5,24 @@ export interface CameraRequest {
   camera: string;
   /** Requested video height. The camera may choose the nearest it supports. */
   height: number;
+  maxFps: number;
 }
 
 const FACING = new Set(["environment", "user"]);
 
-export function cameraConstraints({ camera, height }: CameraRequest): MediaStreamConstraints {
+export function cameraConstraints({
+  camera,
+  height,
+  maxFps,
+}: CameraRequest): MediaStreamConstraints {
   return {
     audio: false,
     video: {
       ...(FACING.has(camera) ? { facingMode: { ideal: camera } } : { deviceId: { exact: camera } }),
       height: { ideal: height },
       width: { ideal: Math.round((height * 16) / 9) },
-      frameRate: { ideal: 30 },
+      // Many cameras cannot go below 15. The frame source thins what is left.
+      frameRate: { ideal: Math.max(15, maxFps) },
     },
   };
 }

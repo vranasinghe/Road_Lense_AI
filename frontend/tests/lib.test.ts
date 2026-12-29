@@ -3,7 +3,7 @@ import { cameraConstraints, cameraProblem, closeCamera, openCamera } from "@/lib
 import { boxStyle, fitWithin } from "@/lib/geometry";
 import { problem } from "@/lib/problems";
 import { clampConfidence, encodeFrame, parseMessage } from "@/lib/protocol";
-import { RollingStats } from "@/lib/stats";
+import { RollingStats, slowAdvice } from "@/lib/stats";
 
 describe("geometry", () => {
   it("places a normalised box by percentage", () => {
@@ -53,12 +53,12 @@ describe("rolling stats", () => {
 
 describe("camera", () => {
   it("never asks for the microphone", () => {
-    expect(cameraConstraints({ camera: "environment", height: 720 })).toMatchObject({
+    expect(cameraConstraints({ camera: "environment", height: 720, maxFps: 30 })).toMatchObject({
       audio: false,
       video: { facingMode: { ideal: "environment" }, height: { ideal: 720 } },
     });
-    expect(cameraConstraints({ camera: "abc", height: 480 })).toMatchObject({
-      video: { deviceId: { exact: "abc" } },
+    expect(cameraConstraints({ camera: "abc", height: 480, maxFps: 10 })).toMatchObject({
+      video: { deviceId: { exact: "abc" }, frameRate: { ideal: 15 } },
     });
   });
   it.each([
@@ -72,11 +72,11 @@ describe("camera", () => {
   });
   it("reports insecure pages and unsupported browsers", async () => {
     vi.stubGlobal("isSecureContext", false);
-    await expect(openCamera({ camera: "user", height: 720 })).rejects.toMatchObject({
+    await expect(openCamera({ camera: "user", height: 720, maxFps: 30 })).rejects.toMatchObject({
       code: "insecure",
     });
     vi.stubGlobal("isSecureContext", true);
-    await expect(openCamera({ camera: "user", height: 720 })).rejects.toMatchObject({
+    await expect(openCamera({ camera: "user", height: 720, maxFps: 30 })).rejects.toMatchObject({
       code: "unsupported",
     });
     vi.unstubAllGlobals();
@@ -85,5 +85,17 @@ describe("camera", () => {
     const tracks = [{ stop: vi.fn() }, { stop: vi.fn() }];
     closeCamera({ getTracks: () => tracks } as unknown as MediaStream);
     tracks.forEach((track) => expect(track.stop).toHaveBeenCalledOnce());
+  });
+});
+
+describe("advice for a low rate", () => {
+  it.each([
+    [{ fps: 7.3, cameraFps: 7.4 }, 30, "camera itself sends only 7"],
+    [{ fps: 9, cameraFps: 30 }, 10, "more frames per second"],
+    [{ fps: 6, cameraFps: 30 }, 30, "lower analysis detail"],
+    [{ fps: 4, cameraFps: 10 }, 30, "lower analysis detail"],
+    [{ fps: 4, cameraFps: null }, 30, "lower analysis detail"],
+  ])("names the real cause: %o with a limit of %i", (rates, limit, text) => {
+    expect(slowAdvice(rates, limit)).toContain(text);
   });
 });

@@ -41,14 +41,14 @@ async function newToken(): Promise<string> {
 
 /** Create a session, replacing the stored workspace if the server no longer knows it. */
 export async function createSession(
-  imageSize: number,
+  options: { source: "camera" | "upload"; image_size: number; max_fps: number },
   setup: Setup,
 ): Promise<{ id: string; token: string }> {
   const create = (token: string) =>
     request("/api/v1/sessions", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ image_size: imageSize, ...setup }),
+      body: JSON.stringify({ ...options, ...setup }),
     });
   let token = localStorage.getItem(TOKEN_KEY) ?? (await newToken());
   let response = await create(token);
@@ -61,5 +61,5 @@ export async function createSession(
 }
 
 export function streamUrl(sessionId: string): string {
-  return `${API_URL.replace(/^http/, "ws")}/api/v1/sessions/${sessionId}/stream`;
+  return `${API_URL.replace(/^http/, "ws")}/api/v1/ws/live/${sessionId}`;
 }

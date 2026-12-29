@@ -231,7 +231,7 @@ def test_limits_on_configuration():
 
 def test_ground_point_is_the_bottom_centre_inside_the_picture():
     def vehicle(*box):
-        return TrackedVehicle(1, Detection(box, 0.8, CAR))
+        return TrackedVehicle(1, Detection(box, 0.8, CAR), box)
 
     [seen, below, *rest] = observe(
         [

@@ -16,7 +16,7 @@ from app.api.schemas import (
     WorkspaceCreated,
 )
 from app.services.processor import FrameProcessor
-from app.services.registry import SessionRegistry, Workspace
+from app.services.registry import SessionRegistry, Source, Workspace
 
 router = APIRouter(prefix="/api/v1")
 bearer = HTTPBearer(auto_error=False)
@@ -91,9 +91,14 @@ async def delete_workspace(registry: Registry, token: Token) -> None:
 
 @router.post("/sessions", status_code=201)
 async def create_session(
-    body: SessionCreate, registry: Registry, workspace: CurrentWorkspace
+    body: SessionCreate, request: Request, registry: Registry, workspace: CurrentWorkspace
 ) -> SessionOut:
-    session = registry.create_session(workspace, body.name, body.image_size, *body.to_setup())
+    if body.source is Source.UPLOAD:
+        # Say so now, not after the visitor has sent a large file.
+        request.app.state.videos.check_room(workspace)
+    session = registry.create_session(
+        workspace, body.name, body.image_size, *body.to_setup(), body.source, body.max_fps
+    )
     return SessionOut.model_validate(session)
 
 

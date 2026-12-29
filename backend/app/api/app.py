@@ -13,12 +13,13 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from app import __version__
-from app.api import detections, http, stream
+from app.api import detections, http, stream, videos
 from app.api.errors import install_error_handlers
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.services.processor import FrameProcessor
 from app.services.registry import SessionRegistry
+from app.services.videos import VideoService
 from app.vision.detector import failure_reason, load_detector
 from app.vision.interface import Detector
 
@@ -49,10 +50,11 @@ def default_detector(settings: Settings) -> Detector:
     )
 
 
-async def sweep_forever(registry: SessionRegistry) -> None:
+async def sweep_forever(registry: SessionRegistry, videos: VideoService) -> None:
     while True:
         await asyncio.sleep(SWEEP_INTERVAL_S)
         registry.sweep()
+        videos.sweep()
 
 
 def create_app(
@@ -81,10 +83,17 @@ def create_app(
             log.exception("model_load_failed", reason=failure)
         app.state.processor = processor
         app.state.model_failure = failure
-        sweeper = asyncio.create_task(sweep_forever(app.state.registry))
+        video_service: VideoService = app.state.videos
+        video_service.clear()
+        tasks = [asyncio.create_task(sweep_forever(app.state.registry, video_service))]
+        if processor is not None:
+            tasks.append(asyncio.create_task(video_service.run(processor)))
         yield
-        sweeper.cancel()
         app.state.registry.close()
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        video_service.clear()
         app.state.processor = None
         if processor is not None:
             await run_in_threadpool(processor.close)
@@ -94,6 +103,10 @@ def create_app(
     app.state.registry = SessionRegistry(
         config.max_live_sessions, config.reconnect_grace_s, config.counting_dead_band
     )
+    app.state.videos = VideoService(
+        app.state.registry, config.upload_folder, config.max_videos, config.video_time_limit_s
+    )
+    app.state.live_connections = 0
     app.state.workspace_limiter = http.WorkspaceLimiter(config.workspaces_per_minute)
     app.add_middleware(
         CORSMiddleware,
@@ -104,6 +117,7 @@ def create_app(
     install_error_handlers(app)
     app.include_router(http.router)
     app.include_router(stream.router)
+    app.include_router(videos.router)
     if config.image_endpoint:
         app.state.image_slot = asyncio.Lock()
         app.include_router(detections.router)

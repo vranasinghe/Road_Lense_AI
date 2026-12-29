@@ -18,9 +18,12 @@ import tempfile
 import threading
 import time
 import urllib.request
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
+from typing import IO
 
 import numpy as np
 import psutil
@@ -54,11 +57,11 @@ async def visitor(jpegs: list[bytes], size: int, seconds: float, warmup: float) 
     session = post("/api/v1/sessions", token, {"image_size": size, "lines": LINES})["id"]
     round_trip, inference, processing, finished = [], [], [], []
     ids: set[int] = set()
-    async with connect(f"ws://{BASE}/api/v1/sessions/{session}/stream", compression=None) as ws:
-        await ws.send(json.dumps({"type": "start", "version": 1, "token": token}))
+    async with connect(f"ws://{BASE}/api/v1/ws/live/{session}", compression=None) as ws:
+        await ws.send(json.dumps({"type": "start", "version": 2, "token": token}))
         await ws.recv()
         begin = time.perf_counter()
-        sequence, last_camera_frame = 0, -1
+        frame_id, last_camera_frame = 0, -1
         while (now := time.perf_counter() - begin) < warmup + seconds:
             camera_frame = int(now * CAMERA_FPS)
             if camera_frame == last_camera_frame:  # wait for a new camera frame
@@ -66,12 +69,12 @@ async def visitor(jpegs: list[bytes], size: int, seconds: float, warmup: float) 
                 continue
             last_camera_frame = camera_frame
             sent = time.perf_counter()
-            await ws.send(HEADER.pack(sequence, now * 1e3) + jpegs[camera_frame % len(jpegs)])
+            await ws.send(HEADER.pack(frame_id, now * 1e3) + jpegs[camera_frame % len(jpegs)])
             result = json.loads(await ws.recv())
             done = time.perf_counter()
-            if result["type"] != "result" or result["sequence"] != sequence:
+            if result["type"] != "result" or result["frame_id"] != frame_id:
                 raise RuntimeError(f"unexpected reply: {result}")
-            sequence += 1
+            frame_id += 1
             ids |= {v["id"] for v in result["vehicles"]}
             if now >= warmup:
                 round_trip.append((done - sent) * 1e3)
@@ -97,8 +100,8 @@ async def cycle_memory(process: psutil.Process, jpegs: list[bytes], cycles: int)
     rss = []
     for _ in range(cycles + 1):
         session = post("/api/v1/sessions", token, {"image_size": 640, "lines": LINES})["id"]
-        ws = await connect(f"ws://{BASE}/api/v1/sessions/{session}/stream", compression=None)
-        await ws.send(json.dumps({"type": "start", "version": 1, "token": token}))
+        ws = await connect(f"ws://{BASE}/api/v1/ws/live/{session}", compression=None)
+        await ws.send(json.dumps({"type": "start", "version": 2, "token": token}))
         await ws.recv()
         for i in range(30):
             await ws.send(HEADER.pack(i, i * 33.0) + jpegs[i % len(jpegs)])
@@ -229,22 +232,17 @@ def measure(
     return row
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
-    parser.add_argument("--seconds", type=float, default=8)
-    parser.add_argument("--soak", type=float, help="one 640 px session for this many seconds")
-    parser.add_argument("--cycles", type=int, help="measure memory over this many reconnects")
-    parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
-    jpegs = panned_jpegs(150)
+@contextmanager
+def running_server(device: str, **settings: str) -> Iterator[tuple[subprocess.Popen, IO, float]]:
+    """The real server in a process of its own, its log, and the seconds it took to be ready."""
     log = tempfile.TemporaryFile("w+")  # noqa: SIM115
     environment = {
         **os.environ,
         "ROADLENS_PORT": str(PORT),
-        "ROADLENS_DEVICE": args.device,
+        "ROADLENS_DEVICE": device,
         "ROADLENS_MAX_LIVE_SESSIONS": "4",
         "ROADLENS_WORKSPACES_PER_MINUTE": "1000",
+        **settings,
     }
     started = time.perf_counter()
     server = subprocess.Popen(  # noqa: S603
@@ -260,7 +258,24 @@ def main() -> None:
                     log.seek(0)
                     raise RuntimeError(f"server did not start: {log.read()[-2000:]}") from None
                 time.sleep(0.05)
-        start_to_ready = time.perf_counter() - started
+        yield server, log, time.perf_counter() - started
+    finally:
+        for child in psutil.Process(server.pid).children(recursive=True):
+            child.terminate()
+        server.terminate()
+        server.wait()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    parser.add_argument("--seconds", type=float, default=8)
+    parser.add_argument("--soak", type=float, help="one 640 px session for this many seconds")
+    parser.add_argument("--cycles", type=int, help="measure memory over this many reconnects")
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    jpegs = panned_jpegs(150)
+    with running_server(args.device) as (server, log, start_to_ready):
         process = server_process(server.pid)
         gpu = args.device == "cuda"
         plan = [(320, 1), (480, 1), (640, 1), (640, 2), (640, 4)]
@@ -274,11 +289,6 @@ def main() -> None:
         peak = getattr(memory, "peak_wset", None)
         log.seek(0)
         loaded = next(json.loads(line) for line in log if '"model_loaded"' in line)
-    finally:
-        for child in psutil.Process(server.pid).children(recursive=True):
-            child.terminate()
-        server.terminate()
-        server.wait()
     report = {
         "measured_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "input": f"SYNTHETIC {'crossing' if args.soak else 'pan'}, 1280x720 JPEG at 30 FPS, "

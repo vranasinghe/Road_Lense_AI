@@ -3,9 +3,10 @@ import json
 import time
 
 import pytest
-from conftest import JPEG, auth, packet
+from conftest import JPEG, auth, make_jpeg, packet
 from starlette.websockets import WebSocketDisconnect
 
+from app.api import stream
 from app.api.stream import LiveConnection
 from app.services.frames import HEADER, MAX_JPEG_BYTES
 from app.services.processor import FrameProcessor
@@ -48,7 +49,7 @@ def test_frame_gives_a_tracked_result(api, detector, opened):
         socket.send_bytes(packet(0, 12.5))
         result = socket.receive_json()
     assert result["type"] == "result"
-    assert (result["session_id"], result["sequence"], result["captured_ms"]) == (opened[1], 0, 12.5)
+    assert (result["session_id"], result["frame_id"], result["captured_ms"]) == (opened[1], 0, 12.5)
     assert result["processing_ms"] >= result["inference_ms"] >= 0
     [vehicle] = result["vehicles"]
     assert (vehicle["id"], vehicle["class"]) == (1, "car")
@@ -70,7 +71,7 @@ def test_bad_frame_does_not_end_the_stream(api, opened):
         socket.receive_json()
         socket.send_bytes(packet(0, jpeg=b"junk"))
         error = socket.receive_json()
-        assert (error["type"], error["sequence"], error["code"]) == ("frame_error", 0, "bad_image")
+        assert (error["type"], error["frame_id"], error["code"]) == ("frame_error", 0, "bad_image")
         socket.send_bytes(packet(1))
         assert socket.receive_json()["type"] == "result"
 
@@ -91,14 +92,14 @@ def test_flood_keeps_only_the_newest_waiting_frame(api, detector, opened):
         socket.receive_json()
         socket.send_bytes(packet(0))
         assert detector.entered.acquire(timeout=3)
-        for sequence in range(1, 11):
-            socket.send_bytes(packet(sequence))
+        for frame_id in range(1, 11):
+            socket.send_bytes(packet(frame_id))
         dropped = [socket.receive_json() for _ in range(9)]
-        assert [(m["sequence"], m["code"]) for m in dropped] == [
+        assert [(m["frame_id"], m["code"]) for m in dropped] == [
             (n, "superseded") for n in range(1, 10)
         ]
         detector.gate.set()
-        assert [socket.receive_json()["sequence"] for _ in range(2)] == [0, 10]
+        assert [socket.receive_json()["frame_id"] for _ in range(2)] == [0, 10]
     assert len(detector.sizes) == 2
 
 
@@ -106,8 +107,8 @@ def test_inference_failure_is_reported_then_fatal(api, detector, opened):
     detector.error = RuntimeError("secret detail")
     with api.stream(*opened) as socket:
         socket.receive_json()
-        for sequence in range(4):
-            socket.send_bytes(packet(sequence))
+        for frame_id in range(4):
+            socket.send_bytes(packet(frame_id))
             message = socket.receive_json()
             assert message["code"] == "inference_failed"
             assert "secret" not in json.dumps(message)
@@ -142,7 +143,7 @@ def test_reconnect_resumes_ids_and_sequence(api, opened):
     wait_until(lambda: session_of(api, *opened).disconnect is None)
     with api.stream(*opened) as socket:
         ready = socket.receive_json()
-        assert (ready["resumed"], ready["next_sequence"]) == (True, 1)
+        assert (ready["resumed"], ready["next_frame_id"]) == (True, 1)
         socket.send_bytes(packet(1))
         assert socket.receive_json()["vehicles"][0]["id"] == 1
 
@@ -229,7 +230,7 @@ def test_disconnect_during_inference_leaves_nothing_behind(api, detector, opened
     with api.stream(*opened) as socket:
         assert socket.receive_json()["resumed"] is True
         socket.send_bytes(packet(1))
-        assert socket.receive_json()["sequence"] == 1
+        assert socket.receive_json()["frame_id"] == 1
 
 
 def test_second_connection_takes_over(api, opened):
@@ -247,9 +248,9 @@ def test_two_sessions_have_separate_ids(api):
     with api.stream(*one) as a, api.stream(*two) as b:
         a.receive_json()
         b.receive_json()
-        for sequence in range(3):
+        for frame_id in range(3):
             for socket, (_, session_id) in ((a, one), (b, two)):
-                socket.send_bytes(packet(sequence))
+                socket.send_bytes(packet(frame_id))
                 result = socket.receive_json()
                 assert result["session_id"] == session_id
                 assert [v["id"] for v in result["vehicles"]] == [1]
@@ -296,7 +297,7 @@ def test_finished_session_cannot_restart(api, opened):
 
 
 def test_foreign_origin_is_refused(api, opened):
-    url = f"/api/v1/sessions/{opened[1]}/stream"
+    url = f"/api/v1/ws/live/{opened[1]}"
     with (
         pytest.raises(WebSocketDisconnect),
         api.client.websocket_connect(url, headers={"Origin": "https://evil.example"}),
@@ -305,7 +306,7 @@ def test_foreign_origin_is_refused(api, opened):
 
 
 def test_start_message_must_be_first(api, opened):
-    with api.client.websocket_connect(f"/api/v1/sessions/{opened[1]}/stream") as socket:
+    with api.client.websocket_connect(f"/api/v1/ws/live/{opened[1]}") as socket:
         socket.send_bytes(packet(0))
         assert close_code(socket) == 4400
 
@@ -330,14 +331,67 @@ def test_message_rate_is_limited(api, settings, opened):
     settings.max_messages_per_s = 5
     with api.stream(*opened) as socket:
         socket.receive_json()
-        for sequence in range(12):
-            socket.send_bytes(packet(sequence))
+        for frame_id in range(12):
+            socket.send_bytes(packet(frame_id))
         assert close_code(socket) == 4400
+
+
+def test_frames_faster_than_the_session_allows_are_refused(api, monkeypatch):
+    monkeypatch.setattr(stream, "FRAME_BURST_S", 1)
+    token = api.workspace()
+    with api.stream(token, api.session(token, max_fps=5)) as socket:
+        assert socket.receive_json()["max_fps"] == 5
+        answers = []
+        for frame_id in range(9):
+            socket.send_bytes(packet(frame_id))
+            answers.append(socket.receive_json())
+        assert [a["type"] for a in answers[:5]] == ["result"] * 5
+        assert {a["code"] for a in answers[6:]} == {"rate_limited"}
+        assert [a["frame_id"] for a in answers] == list(range(9))
+
+
+def test_heartbeat_is_answered_but_does_not_replace_video(api, settings, opened):
+    settings.idle_timeout_s = 0.4
+    with api.stream(*opened) as socket:
+        assert socket.receive_json()["heartbeat_ms"] == 5000
+        for sent in range(3):
+            socket.send_json({"type": "ping", "sent_ms": sent})
+            pong = socket.receive_json()
+            assert (pong["type"], pong["sent_ms"]) == ("pong", sent)
+            time.sleep(0.1)
+        assert close_code(socket) == 4408
+
+
+def test_an_old_protocol_version_is_told_which_one_is_needed(api, opened):
+    with api.client.websocket_connect(f"/api/v1/ws/live/{opened[1]}") as socket:
+        socket.send_json({"type": "start", "version": 1, "token": opened[0]})
+        closed = socket.receive()
+        assert (closed["code"], closed["reason"]) == (4400, "protocol version 2 required")
+
+
+def test_open_connections_are_bounded_and_released(api, settings, opened):
+    settings.max_live_connections = 2
+    url = f"/api/v1/ws/live/{opened[1]}"
+    with api.client.websocket_connect(url), api.client.websocket_connect(url):
+        with api.client.websocket_connect(url) as third:
+            assert close_code(third) == 4429
+    until = time.monotonic() + 5
+    while api.client.app.state.live_connections and time.monotonic() < until:
+        time.sleep(0.01)
+    assert api.client.app.state.live_connections == 0
+
+
+def test_the_result_states_the_size_of_the_picture_it_describes(api, opened):
+    with api.stream(*opened) as socket:
+        socket.receive_json()
+        socket.send_bytes(packet(0, jpeg=make_jpeg(320, 640)))
+        result = socket.receive_json()
+        assert (result["width"], result["height"]) == (320, 640)
 
 
 def test_silent_connections_are_closed(api, settings, opened):
     settings.start_timeout_s = settings.idle_timeout_s = 0.05
-    with api.client.websocket_connect(f"/api/v1/sessions/{opened[1]}/stream") as socket:
+    with api.client.websocket_connect(f"/api/v1/ws/live/{opened[1]}") as socket:
         assert close_code(socket) == 4400
     settings.start_timeout_s = 5
     with api.stream(*opened) as socket:

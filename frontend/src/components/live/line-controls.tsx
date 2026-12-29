@@ -21,8 +21,11 @@ interface Props {
   editing: Editing | null;
   onEdit(editing: Editing | null): void;
   onSave(lines: CountingLine[]): void;
-  onReset(): void;
+  /** Left out where there is nothing to reset. */
+  onReset?(): void;
   live: boolean;
+  /** Shown while there is no picture to draw on. */
+  prompt: string;
   changing: boolean;
   refused: boolean;
   total: number;
@@ -59,7 +62,7 @@ export function LineControls(props: Props) {
             <p className="mt-1 max-w-prose text-sm text-muted-foreground">
               {live
                 ? "No line yet, so nothing is being counted. Draw one across the road, where vehicles pass clearly."
-                : "Start the camera, then draw a line across the road to count vehicles."}
+                : props.prompt}
             </p>
           ) : (
             <ul className="mt-2 divide-y">
@@ -117,7 +120,7 @@ export function LineControls(props: Props) {
                   {lines.length ? "Add another line" : "Draw counting line"}
                 </Button>
               )}
-              {lines.length > 0 && (
+              {lines.length > 0 && onReset && (
                 <Button
                   variant="outline"
                   className={BUTTON}

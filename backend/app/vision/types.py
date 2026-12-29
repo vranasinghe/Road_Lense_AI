@@ -28,4 +28,6 @@ class Detection:
 @dataclass(frozen=True, slots=True)
 class TrackedVehicle:
     track_id: int  # unique only within one tracking session
-    detection: Detection
+    detection: Detection  # as the model gave it, for showing
+    # The tracker's smoothed estimate, for counting. It shakes less, but its shape adapts slowly.
+    path_box: tuple[float, float, float, float]

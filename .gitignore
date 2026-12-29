@@ -14,6 +14,9 @@
 *.mkv
 *.webm
 *.ogv
+# except the tiny FFmpeg test patterns, which are synthetic
+!backend/tests/fixtures/*.mp4
+!backend/tests/fixtures/*.mov
 /data/
 backend/models/
 mlruns/

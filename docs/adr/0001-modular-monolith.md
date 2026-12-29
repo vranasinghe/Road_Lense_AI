@@ -6,7 +6,7 @@ Status: accepted, 2026-12-28
 640 on the reference CPU.
 
 **Decision.** One FastAPI process and one PostgreSQL database. Inference sits behind
-`VehicleDetector`. Uploaded video runs in a worker thread, one job at a time.
+`VehicleDetector`. Uploaded video is analysed one job at a time; its decoder is a separate process ([0011](0011-uploaded-video.md)).
 
 **Alternatives.** A separate inference service or a Redis/Celery queue would isolate load, but adds
 network transfer of frames, more deployment and more failure modes with no measured need.

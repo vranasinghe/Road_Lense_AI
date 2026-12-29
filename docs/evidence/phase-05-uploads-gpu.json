@@ -1,0 +1,85 @@
+{
+ "input": "REAL road clips, ml/evaluation/clips.json",
+ "measured_at": "2026-12-28T23:57:15+00:00",
+ "device": "cuda",
+ "clips": [
+  {
+   "file": "berlin-1.webm",
+   "total": 28,
+   "directions": {
+    "forward": 21,
+    "reverse": 7
+   },
+   "analysed_frames": 448,
+   "skipped_frames": 0,
+   "video_seconds": 17.9,
+   "seconds_to_accept": 1.31,
+   "seconds_to_analyse": 20.3,
+   "analysed_fps": 22.0,
+   "evaluation": {
+    "forward": 21,
+    "reverse": 7
+   },
+   "same": true
+  },
+  {
+   "file": "berlin-2.webm",
+   "total": 15,
+   "directions": {
+    "forward": 6,
+    "reverse": 9
+   },
+   "analysed_frames": 291,
+   "skipped_frames": 0,
+   "video_seconds": 11.6,
+   "seconds_to_accept": 1.15,
+   "seconds_to_analyse": 12.3,
+   "analysed_fps": 23.7,
+   "evaluation": {
+    "forward": 6,
+    "reverse": 9
+   },
+   "same": true
+  },
+  {
+   "file": "bischofsheim.webm",
+   "total": 16,
+   "directions": {
+    "forward": 13,
+    "reverse": 3
+   },
+   "analysed_frames": 1839,
+   "skipped_frames": 0,
+   "video_seconds": 61.3,
+   "seconds_to_accept": 0.69,
+   "seconds_to_analyse": 46.9,
+   "analysed_fps": 39.2,
+   "evaluation": {
+    "forward": 13,
+    "reverse": 3
+   },
+   "same": true
+  },
+  {
+   "file": "vestfold.webm",
+   "total": 36,
+   "directions": {
+    "forward": 24,
+    "reverse": 12
+   },
+   "analysed_frames": 1453,
+   "skipped_frames": 0,
+   "video_seconds": 48.4,
+   "seconds_to_accept": 0.74,
+   "seconds_to_analyse": 29.4,
+   "analysed_fps": 49.4,
+   "evaluation": {
+    "forward": 24,
+    "reverse": 12
+   },
+   "same": true
+  }
+ ],
+ "files_left": 0,
+ "decoders_left": 0
+}

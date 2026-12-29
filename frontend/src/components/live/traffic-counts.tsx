@@ -19,19 +19,24 @@ const SHOWN_MINUTES = 30;
 export const TrafficCounts = memo(function TrafficCounts({
   counting,
   phase,
+  notice: given,
 }: {
   counting: CountingState | null;
   phase: "idle" | "waiting" | "live" | "ended";
+  /** Replaces the usual sentence about a live session. */
+  notice?: string | null;
 }) {
   const names = directionNames(counting?.lines ?? []);
   const notice =
-    phase === "waiting"
-      ? counting
-        ? "Not receiving video right now. These counts are from before the interruption."
-        : "Waiting for the first results."
-      : phase === "ended"
-        ? "The session has ended. These are its final counts, and they disappear when you start again or close the page."
-        : null;
+    given !== undefined
+      ? given
+      : phase === "waiting"
+        ? counting
+          ? "Not receiving video right now. These counts are from before the interruption."
+          : "Waiting for the first results."
+        : phase === "ended"
+          ? "The session has ended. These are its final counts, and they disappear when you start again or close the page."
+          : null;
 
   return (
     <section aria-labelledby="counts-heading" className="border-t pt-6 lg:col-span-2">

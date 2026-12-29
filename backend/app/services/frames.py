@@ -1,6 +1,6 @@
 """Validate and decode untrusted live frames.
 
-Wire format: uint32 sequence, float64 capture time in ms (both big-endian), then a JPEG.
+Wire format: uint32 frame_id, float64 capture time in ms (both big-endian), then a JPEG.
 """
 
 import struct
@@ -23,9 +23,9 @@ MAX_CAPTURED_MS = 1e12  # about 30 years; keeps time arithmetic exact
 class FrameError(Exception):
     """One unusable frame. The stream continues."""
 
-    def __init__(self, sequence: int, code: str) -> None:
+    def __init__(self, frame_id: int, code: str) -> None:
         super().__init__(code)
-        self.sequence = sequence
+        self.frame_id = frame_id
         self.code = code
 
 
@@ -40,7 +40,7 @@ class ProtocolError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class FramePacket:
-    sequence: int
+    frame_id: int
     captured_ms: float
     jpeg: bytes
 
@@ -50,10 +50,10 @@ def parse_packet(message: bytes) -> FramePacket:
         raise ProtocolError(4413, "frame too large")
     if len(message) < HEADER.size:
         raise ProtocolError(4400, "frame header missing")
-    sequence, captured_ms = HEADER.unpack_from(message)
+    frame_id, captured_ms = HEADER.unpack_from(message)
     if not 0 <= captured_ms <= MAX_CAPTURED_MS:  # also rejects NaN
-        raise FrameError(sequence, "bad_time")
-    return FramePacket(sequence, captured_ms, message[HEADER.size :])
+        raise FrameError(frame_id, "bad_time")
+    return FramePacket(frame_id, captured_ms, message[HEADER.size :])
 
 
 def decode_jpeg(packet: FramePacket) -> Frame:
@@ -61,20 +61,20 @@ def decode_jpeg(packet: FramePacket) -> Frame:
     data = packet.jpeg
     # A missing end marker means a truncated file, which OpenCV would decode as partly grey.
     if not data.startswith(b"\xff\xd8") or not data.endswith(b"\xff\xd9"):
-        raise FrameError(packet.sequence, "bad_image")
+        raise FrameError(packet.frame_id, "bad_image")
     try:
         with Image.open(BytesIO(data), formats=["JPEG"]) as header:
             width, height = header.size
     except Exception as error:  # any parser failure on untrusted bytes means a bad image
-        raise FrameError(packet.sequence, "bad_image") from error
+        raise FrameError(packet.frame_id, "bad_image") from error
     if max(width, height) > MAX_SIDE or min(width, height) < MIN_SIDE:
-        raise FrameError(packet.sequence, "bad_dimensions")
+        raise FrameError(packet.frame_id, "bad_dimensions")
     try:
         image = cv2.imdecode(
             np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION
         )
     except cv2.error as error:
-        raise FrameError(packet.sequence, "bad_image") from error
+        raise FrameError(packet.frame_id, "bad_image") from error
     if image is None or image.shape[:2] != (height, width):
-        raise FrameError(packet.sequence, "bad_image")
+        raise FrameError(packet.frame_id, "bad_image")
     return image.astype(np.uint8, copy=False)

@@ -1,11 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { CameraIcon, SquareIcon, TriangleAlertIcon, VideoIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { AppHeader } from "@/components/app-header";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Slider } from "@/components/ui/slider";
 import {
@@ -13,23 +12,15 @@ import {
   useLiveSession,
   type LiveSettings,
   type LiveStatus,
-  type Traffic,
 } from "@/hooks/use-live-session";
-import { fetchModel } from "@/lib/api";
-import { byDirection, directionNames, formatDuration } from "@/lib/counting";
-import {
-  clampConfidence,
-  MAX_CONFIDENCE,
-  MIN_CONFIDENCE,
-  VEHICLE_CLASSES,
-  type Setup,
-  type Vehicle,
-} from "@/lib/protocol";
-import { Key, LineControls, type Editing } from "./line-controls";
+import { clampConfidence, MAX_CONFIDENCE, MIN_CONFIDENCE, type Setup } from "@/lib/protocol";
+import { slowAdvice } from "@/lib/stats";
+import { LineControls, type Editing } from "./line-controls";
 import { LineEditor, LineOverlay } from "./line-overlay";
+import { Crossings, Field, InView, Reading } from "./readings";
 import { RegionControls, type RegionDraft } from "./region-controls";
 import { RegionEditor, RegionOverlay } from "./region-overlay";
-import { PLURAL, TrafficCounts } from "./traffic-counts";
+import { TrafficCounts } from "./traffic-counts";
 import { VehicleOverlay } from "./vehicle-overlay";
 
 const STATUS_TEXT: Record<LiveStatus, string> = {
@@ -43,14 +34,15 @@ const STATUS_TEXT: Record<LiveStatus, string> = {
 
 export function LiveMonitor() {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const live = useLiveSession(videoRef);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const live = useLiveSession(videoRef, canvasRef);
   const [settings, setSettings] = useState<LiveSettings>({
     camera: "environment",
     height: 720,
     imageSize: 640,
+    maxFps: 30,
   });
   const [confidence, setConfidence] = useState(0.25);
-  const model = useQuery({ queryKey: ["model"], queryFn: fetchModel, refetchInterval: 15_000 });
 
   const [editing, setEditing] = useState<Editing | null>(null);
   const [region, setRegion] = useState<RegionDraft | null>(null);
@@ -76,16 +68,7 @@ export function LiveMonitor() {
 
   return (
     <div className="mx-auto flex w-full max-w-[90rem] flex-1 flex-col px-4 pb-10 sm:px-6">
-      <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-4">
-        <h1 className="text-lg font-semibold tracking-tight">RoadLens live monitor</h1>
-        <p className="text-sm text-muted-foreground" data-testid="model-status">
-          {model.data
-            ? `${model.data.name} on ${model.data.device.startsWith("cuda") ? "GPU" : "CPU"}, accuracy not yet evaluated`
-            : model.isError
-              ? "Analysis server unavailable"
-              : "Checking analysis server"}
-        </p>
-      </header>
+      <AppHeader title="RoadLens live monitor" />
 
       <main className="grid flex-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <section aria-label="Camera view" className="min-w-0">
@@ -103,6 +86,14 @@ export function LiveMonitor() {
                 muted
                 onLoadedMetadata={live.measureVideo}
                 onResize={live.measureVideo}
+              />
+              <canvas
+                ref={canvasRef}
+                data-testid="analysed-frame"
+                data-frame-id={live.frameId ?? undefined}
+                hidden={live.frameId === null}
+                className="absolute inset-0 size-full"
+                aria-hidden="true"
               />
               {live.status === "live" && (
                 <RegionOverlay regions={regions} ratio={ratio} hidden={region?.index} />
@@ -197,10 +188,24 @@ export function LiveMonitor() {
                 <NativeSelectOption value={640}>Detailed (640)</NativeSelectOption>
               </NativeSelect>
             </Field>
+            <Field id="max-fps" label="Frames per second">
+              <NativeSelect
+                id="max-fps"
+                className="[&_select]:h-11"
+                value={settings.maxFps}
+                disabled={running}
+                onChange={(event) => change({ maxFps: Number(event.target.value) })}
+              >
+                <NativeSelectOption value={30}>Up to 30</NativeSelectOption>
+                <NativeSelectOption value={15}>Up to 15</NativeSelectOption>
+                <NativeSelectOption value={10}>Up to 10</NativeSelectOption>
+                <NativeSelectOption value={5}>Up to 5</NativeSelectOption>
+              </NativeSelect>
+            </Field>
           </div>
           {running && (
             <p className="mt-2 text-sm text-muted-foreground">
-              Stop to change the resolution or detail.
+              Stop to change the resolution, detail or rate.
               {live.cameras.length > 1 && " Changing the camera removes the lines and regions."}
             </p>
           )}
@@ -217,6 +222,7 @@ export function LiveMonitor() {
             }}
             onReset={live.resetCounts}
             live={live.status === "live"}
+            prompt="Start the camera, then draw a line across the road to count vehicles."
             changing={live.changing}
             refused={live.changeRefused}
             total={counting?.total ?? 0}
@@ -270,12 +276,12 @@ export function LiveMonitor() {
             />
             <Reading label="Camera frames skipped" value={live.readings?.skipped} id="skipped" />
           </dl>
-          {live.readings && live.readings.fps < (lines.length ? 10 : 5) && (
+          {live.readings && live.readings.fps < (lines.length ? 9.5 : 4.5) && (
             <p className="mt-3 text-sm text-warn-text" data-testid="slow-warning">
               {lines.length
                 ? "Under 10 FPS, counts may be unreliable because fast vehicles can be missed."
                 : "Under 5 FPS, vehicle IDs may change often."}{" "}
-              Try a lower analysis detail.
+              {slowAdvice(live.readings, settings.maxFps)}
             </p>
           )}
 
@@ -308,70 +314,6 @@ export function LiveMonitor() {
   );
 }
 
-function Crossings({
-  traffic,
-  latest,
-}: {
-  traffic: Traffic | null;
-  latest: ReturnType<typeof useLiveSession>["latest"];
-}) {
-  const counting = traffic?.counting.lines.length ? traffic.counting : null;
-  const names = directionNames(counting?.lines ?? []);
-  const sides = counting && byDirection(counting);
-  const perMinute = counting?.rate.per_minute ?? null;
-  const perHour = counting?.flow.value ?? null;
-  const row = (label: React.ReactNode, id: string, value: React.ReactNode) => (
-    <div className="flex items-baseline justify-between gap-4">
-      <dt className="min-w-0 text-muted-foreground">{label}</dt>
-      <dd className="shrink-0 font-medium tabular-nums" data-testid={id}>
-        {value}
-      </dd>
-    </div>
-  );
-  return (
-    <section className="mt-5" aria-label="Line crossings">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 className="font-medium">Crossed the line</h2>
-        <span className="text-3xl font-semibold tabular-nums" data-testid="total">
-          {counting ? counting.total : "–"}
-        </span>
-      </div>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {counting
-          ? "Added up since counting began. Each tracked vehicle counts once per line."
-          : "Not counting. Draw a line on the video first."}
-      </p>
-      <dl className="mt-3 grid gap-1.5 text-sm">
-        {row(<Key color="bg-dir-a">{names.forward}</Key>, "forward", sides?.forward ?? "–")}
-        {row(<Key color="bg-dir-b">{names.reverse}</Key>, "reverse", sides?.reverse ?? "–")}
-        {row(
-          "Last 60 s",
-          "rate",
-          !counting
-            ? "–"
-            : perMinute === null
-              ? "After 60 s"
-              : `${perMinute.toFixed(1)} per minute`,
-        )}
-        {row(
-          perHour === null ? "Flow" : `Flow, last ${formatDuration(counting!.flow.window_ms)}`,
-          "flow",
-          !counting ? "–" : perHour === null ? "After 60 s" : `${Math.round(perHour)} per hour`,
-        )}
-        {row(
-          "Latest",
-          "latest",
-          latest && counting
-            ? `${latest.vehicle_class}, ${latest.direction === "forward" ? "A" : "B"}`
-            : "–",
-        )}
-        {row("Session time", "session-time", traffic ? formatDuration(traffic.durationMs) : "–")}
-        {row("Time counted", "observed", counting ? formatDuration(counting.observed_ms) : "–")}
-      </dl>
-    </section>
-  );
-}
-
 function CameraSelect({
   cameras,
   value,
@@ -382,7 +324,6 @@ function CameraSelect({
   onChange(camera: string): void;
 }) {
   if (cameras.length === 1) return null; // nothing to choose
-  const known = cameras.some((camera) => camera.id === value);
   return (
     <Field id="camera" label="Camera">
       <NativeSelect
@@ -391,8 +332,8 @@ function CameraSelect({
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
-        {!known && <NativeSelectOption value="environment">Rear camera</NativeSelectOption>}
-        {!known && <NativeSelectOption value="user">Front camera</NativeSelectOption>}
+        <NativeSelectOption value="environment">Rear camera</NativeSelectOption>
+        <NativeSelectOption value="user">Front camera</NativeSelectOption>
         {cameras.map((camera) => (
           <NativeSelectOption key={camera.id} value={camera.id}>
             {camera.label}
@@ -400,117 +341,5 @@ function CameraSelect({
         ))}
       </NativeSelect>
     </Field>
-  );
-}
-
-function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
-  return (
-    <div className="grid gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-    </div>
-  );
-}
-
-function InView({
-  vehicles,
-  live,
-  regions,
-}: {
-  vehicles: Vehicle[];
-  live: boolean;
-  regions: number;
-}) {
-  return (
-    <section className="mt-5 border-t pt-4" aria-label="Vehicles in view now">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 className="font-medium">In view now</h2>
-        <span className="text-3xl font-semibold tabular-nums" data-testid="in-view">
-          {live ? vehicles.length : "–"}
-        </span>
-      </div>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Vehicles in the current frame only. This is not a traffic count.
-      </p>
-      {regions > 0 && (
-        <p className="mt-2 flex items-baseline justify-between gap-4 text-sm font-medium">
-          {regions > 1 ? "Inside the regions" : "Inside the region"}
-          <span className="tabular-nums" data-testid="in-region">
-            {live ? vehicles.filter((vehicle) => vehicle.in_region).length : "–"}
-          </span>
-        </p>
-      )}
-      <ul className="mt-3 grid gap-1.5 text-sm">
-        {VEHICLE_CLASSES.map((kind) => (
-          <li key={kind} className="flex items-center gap-2">
-            <span aria-hidden="true" data-class={kind} className="class-swatch size-3 rounded-xs" />
-            {PLURAL[kind]}
-            <span className="ml-auto tabular-nums">
-              {live ? vehicles.filter((vehicle) => vehicle.class === kind).length : "–"}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <details className="mt-3 text-sm">
-        <summary className="cursor-pointer rounded-sm py-1 underline-offset-4 hover:underline">
-          List vehicles
-        </summary>
-        <div
-          className="mt-2 max-h-56 overflow-auto"
-          tabIndex={0}
-          role="group"
-          aria-label="Vehicles"
-        >
-          <table className="w-full text-left tabular-nums">
-            <thead className="text-muted-foreground">
-              <tr>
-                <th className="py-1 font-medium">Temporary ID</th>
-                <th className="py-1 font-medium">Type</th>
-                <th className="py-1 text-right font-medium">Confidence</th>
-              </tr>
-            </thead>
-            <tbody>
-              {vehicles.map((vehicle) => (
-                <tr key={vehicle.id} className="border-t">
-                  <td className="py-1">#{vehicle.id}</td>
-                  <td className="py-1">{vehicle.class}</td>
-                  <td className="py-1 text-right">{Math.round(vehicle.confidence * 100)}%</td>
-                </tr>
-              ))}
-              {vehicles.length === 0 && (
-                <tr>
-                  <td colSpan={3} className="py-2 text-muted-foreground">
-                    No vehicles in view.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </details>
-    </section>
-  );
-}
-
-function Reading({
-  label,
-  value,
-  unit,
-  digits = 0,
-  id,
-}: {
-  label: string;
-  value: number | undefined;
-  unit?: string;
-  digits?: number;
-  id: string;
-}) {
-  return (
-    <div className="flex items-baseline justify-between gap-4">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-medium tabular-nums" data-testid={id}>
-        {value === undefined ? "–" : `${value.toFixed(digits)}${unit ? ` ${unit}` : ""}`}
-      </dd>
-    </div>
   );
 }

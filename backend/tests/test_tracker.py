@@ -116,3 +116,17 @@ def test_vehicles_that_pass_each_other_apart_keep_their_ids():
         for vehicle in tracker.update(rows, SIZE, i * 66.0):
             paths.setdefault(vehicle.track_id, set()).add(int(vehicle.detection.box[1] > 250))
     assert sorted(paths) == [1, 2] and all(len(lanes) == 1 for lanes in paths.values())
+
+
+def test_boxes_are_the_model_s_own_while_a_vehicle_comes_into_view():
+    """The tracker's estimate of the shape lags, so a bus entering the picture looked too narrow."""
+    tracker = SessionTracker()
+    lag = 0.0
+    for i in range(1, 40):
+        bus = Detection((0, 200, min(12 * i, 400), 500), 0.9, VehicleClass.BUS)
+        others = [car(700), car(900, confidence=0.15)]  # the last starts no track of its own
+        found = {v.detection.vehicle_class: v for v in tracker.update([*others, bus], SIZE)}
+        vehicle = found[VehicleClass.BUS]
+        assert vehicle.detection.box == bus.box
+        lag = max(lag, abs(vehicle.path_box[2] - bus.box[2]))
+    assert lag > 20  # what used to be drawn

@@ -1,22 +1,25 @@
 # Requirement traceability
 
-State after Phase 04. **Met** means the full SRS criterion has evidence. **Partial** names what is missing.
+State after Phase 05. **Met** means the full SRS criterion has evidence. **Partial** names what is missing.
 Requirements for later phases are listed at the end.
 
-All browser evidence uses real inference with a **synthetic camera** in desktop Chrome.
+Browser evidence uses real inference with a **synthetic camera** in desktop Chrome, except where a real camera is named.
 
 | ID | State | Code | Evidence | Missing |
 |---|---|---|---|---|
-| FR-CAM-01 | Partial | `lib/camera.ts`, `hooks/use-live-session.ts` | `live.spec` | Android Chrome, iOS Safari, a physical camera |
+| FR-CAM-01 | Partial | `lib/camera.ts`, `hooks/use-live-session.ts` | `live.spec`; the laptop's real camera: first result within 2 s of pressing Start | Android Chrome, iOS Safari |
 | FR-CAM-02 | Partial | `live-monitor.tsx` | `switching.spec`, two fake cameras, within 3 s | A real phone's front and rear cameras |
 | FR-CAM-03 | Met | `lib/problems.ts`, `lib/camera.ts` | `problems.spec` (blocked); `lib.test` (missing, in use, insecure) | |
-| FR-CAM-04 | Partial | `use-live-session.ts` | `live.spec`: track ended after Stop; session closed within 1 s of leaving the page | Closing the tab is not tested separately |
+| FR-CAM-04 | Partial | `use-live-session.ts` | `live.spec`: track ended after Stop; session closed within 1 s of leaving the page; `sync.spec`: permission withdrawn; the real camera ended after Stop | Closing the tab is not tested separately |
+| FR-VID-01 | Met in desktop Chrome | `api/videos.py`, `services/videos.py`, `vision/video_decoder.py` | `test_videos.py`, `video.spec`; four real clips | Playing H.265 and AV1 depends on the visitor's browser |
+| FR-VID-02 | Met | `use-video-analysis.ts`, `video-analysis.tsx` | Progress every second; `test_videos.py`, `video.spec` cancel | |
+| FR-VID-03 | Met | `services/videos.py` | One clip three times: same counts; four clips equal to the evaluation's | |
 | FR-DET-01 | Met | `api/stream.py`, `api/detections.py`, `vision/` | `test_real_model_through_the_live_stream`, `test_real_images.py` | Accuracy is unvalidated |
 | FR-DET-02 | Met | `vision/types.py`, `vision/models.py`, `analytics/counting/counter.py` | `test_models.py`, `test_real_images.py`; `test_type_is_the_confidence_weighted_majority` | |
 | FR-DET-03 | Met | `live-monitor.tsx`, `lib/protocol.ts` | `live.spec`, `lib.test`. The setting is never sent to the server, which counts | |
 | FR-TRK-01 | Met | `tracking/tracker.py` | `test_tracker.py` | |
 | FR-TRK-02 | Met | `services/registry.py`, `processor.py` | `test_two_sessions_have_separate_ids`, `test_sessions_have_separate_lines_and_totals`, `live.spec` two visitors | |
-| FR-TRK-03 | Partial | `tracking/tracker.py` | `test_new_tracker_starts_again_at_one`; nothing is stored | Recheck with the database and CSV (Phase 05) |
+| FR-TRK-03 | Partial | `tracking/tracker.py` | `test_new_tracker_starts_again_at_one`; nothing is stored | Recheck with the database and CSV (Phase 06) |
 | FR-CNT-01 | Met in desktop Chrome | `line-overlay.tsx`, `line-controls.tsx` | `counting.spec`: mouse, touch emulation, keyboard; `counting.test` | A real touch screen |
 | FR-CNT-02 | Met | `analytics/counting/`, `api/stream.py` | `test_counting.py`, `test_live_counting.py`, `counting.spec` | |
 | FR-CNT-03 | Met | `analytics/counting/counter.py` | `test_one_track_counts_once_per_line_even_if_it_returns`, `test_jitter_on_the_line_counts_once` | A vehicle that gets a new ID can count again or be missed, as seen in a real clip; see [COUNTING.md](COUNTING.md) |
@@ -30,18 +33,18 @@ All browser evidence uses real inference with a **synthetic camera** in desktop 
 | FR-SES-03 | Met | `api/http.py` | `test_another_workspace_gets_404`, `test_sessions_have_separate_lines_and_totals` (metrics) | Repeat for each new endpoint |
 | FR-EVL-02 | Met | `api/http.py`, `live-monitor.tsx` | `test_model_reports_no_evaluation`; header text | |
 | FR-DEM-02 | Met | `registry.py` | `test_server_full`, `live.spec` third visitor | |
-| NFR-PER-01 | Met | | 20.5 FPS over 10 minutes with a simulated visitor; 15.3 in Chrome over 12 s | |
-| NFR-PER-02 | Met | | 103 ms at the 95th percentile, CPU, 640 | |
+| NFR-PER-01 | Met | | 20.5 FPS over 10 minutes with a simulated visitor; 15.8 in Chrome over 12 s | In poor light the camera itself can fall below 10 |
+| NFR-PER-02 | Met | | 103 ms at the 95th percentile, CPU, 640, measured again in Phase 05 from the camera's own time | A phone over a real network |
 | NFR-PER-03 | Met | `api/stream.py`, `lib/live-client.ts` | Median round trip 48.3 ms in the first minute and 48.0 in the tenth; `test_stream.py` | |
 | NFR-REL-01 | Met | `registry.py` | 20 dropped connections: no trackers left, memory grew 1.6% | |
-| NFR-SEC-01 | Met for live frames | `services/frames.py` | `test_frames.py`, `test_stream.py`, `test_server.py` | Video upload limits (Phase 06) |
+| NFR-SEC-01 | Met | `services/frames.py`, `services/videos.py` | `test_frames.py`, `test_stream.py`, `test_server.py`, `test_videos.py` | |
 | NFR-SEC-02 | Partial | `.github/workflows/` | Audits pass locally | CI has never run |
-| NFR-PRI-01 | Met for live frames | | `test_frames_and_tokens_are_never_logged_or_written`, `test_server.py` | Uploads (Phase 06) |
+| NFR-PRI-01 | Met | `services/videos.py` | `test_frames_and_tokens_are_never_logged_or_written`, `test_server.py`, `test_videos.py`; no file left after each measured run | |
 | NFR-ACC-01 | Partial | `live-monitor.tsx` | axe finds nothing in light and dark | Manual keyboard and screen-reader pass |
-| NFR-RSP-01 | Met for this screen | `live-monitor.tsx` | `alignment.spec` from 360 px, no sideways scrolling | |
+| NFR-RSP-01 | Met for both screens | `live-monitor.tsx` | `alignment.spec` from 360 px, no sideways scrolling | |
 | NFR-CMP-01 | Partial | | Runs on CPU | Linux and CI |
 | NFR-MNT-01 | Met | `analytics/counting/`, `analytics/` | Strict mypy, TypeScript, lint; `test_layers.py` | |
 | NFR-OBS-01 | Partial | `api/stream.py` | JSON events with session ID, frames and drops | A metrics endpoint |
 
-**Not started:** FR-VID-01 to 03, FR-HIS-01 and 02, FR-EXP-01,
+**Not started:** FR-HIS-01 and 02, FR-EXP-01,
 FR-LBL-01, FR-EVL-01, FR-DEM-01, FR-DEM-03, FR-CON-01, NFR-PER-04, NFR-PER-05, NFR-REL-02, NFR-PRI-02.

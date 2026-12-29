@@ -177,7 +177,7 @@ test.describe("touch", () => {
 });
 
 test("warns about counts when processing is slow", async ({ page }) => {
-  await page.routeWebSocket(/\/stream$/, (socket) => {
+  await page.routeWebSocket(/\/ws\/live\//, (socket) => {
     const server = socket.connectToServer();
     server.onMessage((message) => {
       setTimeout(() => socket.send(message), 100);
@@ -209,7 +209,7 @@ test("refuses short lines and matching names", async ({ page }) => {
 test("says so when the server refuses a line, and keeps counting with the old one", async ({
   page,
 }) => {
-  await page.routeWebSocket(/\/stream$/, (socket) => {
+  await page.routeWebSocket(/\/ws\/live\//, (socket) => {
     const server = socket.connectToServer();
     let changes = 0;
     socket.onMessage((message) => {
@@ -270,7 +270,7 @@ test("keeps the line on the same spot of the video at every size", async ({ page
 test("keeps counts and the line after reconnecting", async ({ page }) => {
   let sockets = 0;
   let drop = () => {};
-  await page.routeWebSocket(/\/stream$/, (socket) => {
+  await page.routeWebSocket(/\/ws\/live\//, (socket) => {
     sockets += 1;
     const server = socket.connectToServer();
     drop = () => {

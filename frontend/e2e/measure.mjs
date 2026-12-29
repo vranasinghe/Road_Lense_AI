@@ -37,7 +37,7 @@ for (const [size, viewport, colorScheme] of [
     });
   });
   // Time every frame from camera arrival to the first paint after its result. The client's clock
-  // starts when it opens the socket, so capture times in the frame header are relative to that.
+  // starts when it opens the socket, so capture times in the frame header are relative to 1 s before that.
   await page.addInitScript(() => {
     window.delays = [];
     const Native = window.WebSocket;
@@ -48,7 +48,9 @@ for (const [size, viewport, colorScheme] of [
         this.addEventListener("message", ({ data }) => {
           const message = JSON.parse(data);
           if (message.type !== "result") return;
-          requestAnimationFrame((now) => window.delays.push(now - opened - message.captured_ms));
+          requestAnimationFrame((now) =>
+            window.delays.push(now - (opened - 1000) - message.captured_ms),
+          );
         });
       }
     };

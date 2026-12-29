@@ -15,6 +15,8 @@ Run these from `backend/`:
 | Benchmark | `uv run python ../scripts/benchmark.py --output ../docs/evidence/my-run.json` |
 | Image benchmark by stage | `uv run python ../scripts/benchmark_images.py --output ../docs/evidence/my-images.json` |
 | Live benchmark | `uv run python ../scripts/benchmark_live.py --output ../docs/evidence/my-live-run.json` |
+| Uploads: speed, effect on live use, and anything left behind (about 1 minute) | `uv run python ../scripts/check_uploads.py load --output ../docs/evidence/my-uploads.json` |
+| Uploaded counts against the evaluation's (needs the clips) | `uv run python ../scripts/check_uploads.py compare --output ../docs/evidence/my-comparison.json` |
 | Counts against labelled clips (about 3 minutes on the CPU) | `uv run python ../ml/evaluation/evaluate_clips.py --output ../docs/evidence/my-clips.json`. Add `--sizes 960` or `--device cuda` to vary it |
 | Counting under simulated faults | `uv run python ../ml/evaluation/simulate_counting.py --output ../docs/evidence/my-simulation.json` |
 
@@ -36,6 +38,7 @@ Run these from `frontend/`:
 | Run on <http://localhost:3100> | `npm run dev` |
 | Unit tests, types, lint | `npm test`, `npm run typecheck`, `npm run lint` |
 | Browser tests with the real model and a fake camera | `npm run e2e` (uses your installed Chrome; ports 3100 and 8000 must be free) |
+| Try this computer's real camera, with both servers running; saves numbers, never pictures | `node e2e/real-camera.mjs ../docs/evidence/my-camera.json` |
 
 Browsers only allow cameras on HTTPS or localhost. A phone on your network therefore can't use the
 development address; it needs an HTTPS address for both frontend and backend.

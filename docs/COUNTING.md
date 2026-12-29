@@ -8,7 +8,8 @@ Code: `backend/app/analytics/`, mainly its `counting/` folder. The decisions are
 
 ## Where a vehicle is
 
-The vehicle's position is its **ground point**: the bottom centre of its box, kept inside the picture. It
+The vehicle's position is its **ground point**: the bottom centre of the tracker's smoothed box, kept inside the
+picture. The box shown on screen is the model's own, which can differ a little. The ground point
 is close to where the vehicle touches the road, so tall vehicles do not cross early.
 
 Coordinates run from 0 to 1, from the top left. Before measuring distance, x is multiplied by the

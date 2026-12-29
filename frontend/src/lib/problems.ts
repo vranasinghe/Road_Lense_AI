@@ -53,6 +53,34 @@ const PROBLEMS = {
     "The server rejected the video",
     "Reload the page. If it happens again, the page and server versions may not match.",
   ],
+  video_too_large: ["The file is too large", "Choose a video of 100 MB or less, or trim this one."],
+  unsupported_video: [
+    "This type of video can't be analysed",
+    "Choose an MP4, MOV or WebM file. Most phones and cameras can export MP4.",
+  ],
+  bad_video: [
+    "The video can't be read",
+    "The file is damaged or incomplete. Try exporting it again, or choose another one.",
+  ],
+  bad_video_dimensions: [
+    "The picture size isn't supported",
+    "Choose a video of 1920x1080 pixels or less, and at least 64 pixels on each side.",
+  ],
+  video_too_long: ["The video is too long", "Choose a video of 5 minutes or less."],
+  video_unplayable: [
+    "This browser can't show the video",
+    "It must be visible to draw a line on it. Try another browser, or export it as H.264 MP4.",
+  ],
+  upload_timeout: ["The upload took too long", "Check your connection, then try again."],
+  analysis_timeout: [
+    "The analysis took too long",
+    "The server is slow or busy. Try a lower analysis detail or a shorter video.",
+  ],
+  analysis_failed: ["The analysis failed", "The server had a problem with this video. Try again."],
+  video_interrupted: [
+    "The analysis was interrupted",
+    "The server stopped or no longer has this video. Start the analysis again.",
+  ],
 } as const;
 
 export type ProblemCode = keyof typeof PROBLEMS;
@@ -60,6 +88,10 @@ export type ProblemCode = keyof typeof PROBLEMS;
 export function problem(code: ProblemCode): Problem {
   const [title, action] = PROBLEMS[code];
   return { code, title, action };
+}
+
+export function isProblemCode(code: unknown): code is ProblemCode {
+  return typeof code === "string" && Object.hasOwn(PROBLEMS, code);
 }
 
 export class ProblemError extends Error {

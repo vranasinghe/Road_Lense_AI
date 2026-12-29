@@ -54,8 +54,8 @@ def test_real_server_streams_limits_and_keeps_addresses_out_of_logs():
                 time.sleep(0.25)
         token = call("POST", "/api/v1/workspaces")["token"]
         session_id = call("POST", "/api/v1/sessions", token, {})["id"]
-        url = f"ws://127.0.0.1:{port}/api/v1/sessions/{session_id}/stream"
-        start = json.dumps({"type": "start", "version": 1, "token": token})
+        url = f"ws://127.0.0.1:{port}/api/v1/ws/live/{session_id}"
+        start = json.dumps({"type": "start", "version": 2, "token": token})
         with connect(url) as ws:
             ws.send(start)
             assert json.loads(ws.recv(5))["type"] == "ready"

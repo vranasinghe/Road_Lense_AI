@@ -10,19 +10,22 @@ from pydantic import BaseModel, ValidationError
 
 from app.api.schemas import (
     CLIENT_MESSAGE,
+    PROTOCOL_VERSION,
     ConfigErrorMessage,
     ConfigureMessage,
+    ControlMessage,
     CountingMessage,
     CountingState,
     CountingUpdate,
     EndedMessage,
     FrameErrorMessage,
+    PingMessage,
+    PongMessage,
     ReadyMessage,
-    ResetMessage,
     ResultMessage,
     StartMessage,
     StopMessage,
-    VehicleOut,
+    vehicles_out,
 )
 from app.core.config import Settings
 from app.services.frames import (
@@ -33,7 +36,7 @@ from app.services.frames import (
     ProtocolError,
     parse_packet,
 )
-from app.services.processor import FrameProcessor, normalise_box
+from app.services.processor import FrameProcessor
 from app.services.registry import (
     ServerFullError,
     Session,
@@ -41,6 +44,7 @@ from app.services.registry import (
     SessionNotFoundError,
     SessionRegistry,
     SessionStatus,
+    Source,
     UnauthorizedError,
 )
 
@@ -50,18 +54,21 @@ log = structlog.get_logger()
 MAX_TEXT = 8192
 SEND_TIMEOUT_S = 10
 MAX_CONSECUTIVE_FAILURES = 5
+FRAME_BURST_S = 1.0
+HEARTBEAT_MS = 5000  # how often clients should send "ping"
 
 
 class RateLimiter:
-    """Token bucket holding one second of messages."""
+    """Token bucket, one second deep unless told otherwise."""
 
-    def __init__(self, per_second: float) -> None:
-        self._rate = self._tokens = per_second
+    def __init__(self, per_second: float, burst_s: float = 1) -> None:
+        self._rate = per_second
+        self._size = self._tokens = per_second * burst_s
         self._last = time.monotonic()
 
     def allow(self) -> bool:
         now = time.monotonic()
-        self._tokens = min(self._rate, self._tokens + (now - self._last) * self._rate)
+        self._tokens = min(self._size, self._tokens + (now - self._last) * self._rate)
         self._last = now
         if self._tokens < 1:
             return False
@@ -81,7 +88,8 @@ class LiveConnection:
         self._frame_ready = asyncio.Event()
         self._closed_by_server = asyncio.Event()
         self._send_lock = asyncio.Lock()
-        self._limiter = RateLimiter(settings.max_messages_per_s)
+        self._messages = RateLimiter(settings.max_messages_per_s)
+        self._frames = RateLimiter(session.max_fps, FRAME_BURST_S)
 
     def disconnect(self) -> None:
         """Ask this connection to close: it was replaced, or its session ended."""
@@ -115,25 +123,33 @@ class LiveConnection:
         return False
 
     async def _read(self) -> None:
+        clock = asyncio.get_running_loop().time
+        last_frame = clock()
         while True:
             try:
-                async with asyncio.timeout(self._settings.idle_timeout_s):
+                # Only frames count. A heartbeat must not hold a place that sends no video.
+                async with asyncio.timeout_at(last_frame + self._settings.idle_timeout_s):
                     message = await self._socket.receive()
             except TimeoutError as error:
                 raise ProtocolError(4408, "idle") from error
             if message["type"] == "websocket.disconnect":
                 raise WebSocketDisconnect(message.get("code") or 1006)
-            if not self._limiter.allow():
+            if not self._messages.allow():
                 raise ProtocolError(4400, "too many messages")
             text = message.get("text")
             if text is not None:
                 if await self._handle(text):
                     return
                 continue
+            last_frame = clock()
             try:
-                await self._accept(parse_packet(message.get("bytes") or b""))
+                packet = parse_packet(message.get("bytes") or b"")
+                if not self._frames.allow():
+                    self._session.dropped_frames += 1
+                    raise FrameError(packet.frame_id, "rate_limited")
+                await self._accept(packet)
             except FrameError as error:
-                await self._reject(error.sequence, error.code)
+                await self._reject(error.frame_id, error.code)
 
     async def _handle(self, text: str) -> bool:
         """Handle a control message. Returns True for "stop"."""
@@ -148,6 +164,9 @@ class LiveConnection:
         if isinstance(message, StopMessage):
             session.dropped_frames += message.dropped_frames
             return True
+        if isinstance(message, PingMessage):
+            await self.send(PongMessage(session_id=session.id, sent_ms=message.sent_ms))
+            return False
         if isinstance(message, ConfigureMessage):
             session.start_counting(message.to_setup())
         else:
@@ -158,17 +177,17 @@ class LiveConnection:
     async def _accept(self, packet: FramePacket) -> None:
         session = self._session
         if (
-            packet.sequence <= session.last_sequence
+            packet.frame_id <= session.last_frame_id
             or packet.captured_ms <= session.last_captured_ms
         ):
-            raise FrameError(packet.sequence, "out_of_order")
-        session.last_sequence = packet.sequence
+            raise FrameError(packet.frame_id, "out_of_order")
+        session.last_frame_id = packet.frame_id
         session.last_captured_ms = packet.captured_ms
         replaced, self._waiting = self._waiting, (packet, time.perf_counter())
         self._frame_ready.set()
         if replaced is not None:
             session.dropped_frames += 1
-            await self._reject(replaced[0].sequence, "superseded")
+            await self._reject(replaced[0].frame_id, "superseded")
 
     async def _work(self) -> None:
         failures = 0
@@ -182,7 +201,7 @@ class LiveConnection:
                 await self._process(packet, received)
                 failures = 0
             except FrameError as error:
-                await self._reject(error.sequence, error.code)
+                await self._reject(error.frame_id, error.code)
             except (WebSocketDisconnect, TimeoutError):
                 raise
             except Exception:
@@ -190,7 +209,7 @@ class LiveConnection:
                 log.exception("inference_failed", session_id=self._session.id)
                 if failures >= MAX_CONSECUTIVE_FAILURES:
                     raise
-                await self._reject(packet.sequence, "inference_failed")
+                await self._reject(packet.frame_id, "inference_failed")
 
     async def _process(self, packet: FramePacket, received: float) -> None:
         session = self._session
@@ -198,37 +217,27 @@ class LiveConnection:
             return
         result = await self._processor.process(packet, session.tracker, session.image_size)
         crossings = session.record(packet.captured_ms, result)
-        vehicles = []
-        for vehicle in result.vehicles:
-            box = normalise_box(vehicle.detection.box, result.width, result.height)
-            if box is not None:
-                vehicles.append(
-                    VehicleOut(
-                        id=vehicle.track_id,
-                        vehicle_class=vehicle.detection.vehicle_class,
-                        confidence=round(vehicle.detection.confidence, 4),
-                        box=box,
-                        in_region=vehicle.track_id in session.inside,
-                    )
-                )
+
         await self.send(
             ResultMessage(
                 session_id=session.id,
-                sequence=packet.sequence,
+                frame_id=packet.frame_id,
                 captured_ms=packet.captured_ms,
                 inference_ms=round(result.inference_ms, 2),
                 processing_ms=round((time.perf_counter() - received) * 1e3, 2),
+                width=result.width,
+                height=result.height,
                 visible=session.visible,
                 in_region=len(session.inside),
-                vehicles=vehicles,
+                vehicles=vehicles_out(session, result),
                 duration_ms=round(session.duration_ms),
                 counting=CountingUpdate.of(session, crossings),
             )
         )
 
-    async def _reject(self, sequence: int, code: str) -> None:
+    async def _reject(self, frame_id: int, code: str) -> None:
         await self.send(
-            FrameErrorMessage(session_id=self._session.id, sequence=sequence, code=code)
+            FrameErrorMessage(session_id=self._session.id, frame_id=frame_id, code=code)
         )
 
 
@@ -240,7 +249,7 @@ class InvalidSetupError(Exception):
         self.code = code
 
 
-def parse_control(text: str) -> StopMessage | ConfigureMessage | ResetMessage:
+def parse_control(text: str) -> ControlMessage:
     if len(text) > MAX_TEXT:
         raise ProtocolError(4413, "message too large")
     try:
@@ -271,10 +280,21 @@ async def read_start(socket: WebSocket, timeout_s: float) -> StartMessage:
     try:
         return StartMessage.model_validate_json(text)
     except ValidationError as error:
+        problems = error.errors(include_url=False, include_context=False, include_input=False)
+        if any(problem["loc"] == ("version",) for problem in problems):
+            raise ProtocolError(4400, f"protocol version {PROTOCOL_VERSION} required") from error
         raise ProtocolError(4400, "bad start message") from error
 
 
-@router.websocket("/api/v1/sessions/{session_id}/stream")
+def admit(socket: WebSocket, limit: int) -> bool:
+    """Bound open connections, including those that have not yet shown a valid token."""
+    if socket.app.state.live_connections >= limit:
+        return False
+    socket.app.state.live_connections += 1
+    return True
+
+
+@router.websocket("/api/v1/ws/live/{session_id}")
 async def stream(socket: WebSocket, session_id: str) -> None:
     settings: Settings = socket.app.state.settings
     registry: SessionRegistry = socket.app.state.registry
@@ -284,6 +304,9 @@ async def stream(socket: WebSocket, session_id: str) -> None:
         await socket.close(4403)  # before accept, so the browser sees HTTP 403
         return
     await socket.accept()
+    if not admit(socket, settings.max_live_connections):
+        await socket.close(4429, "server full")
+        return
 
     close_code, reason = 1000, ""
     session: Session | None = None
@@ -295,6 +318,9 @@ async def stream(socket: WebSocket, session_id: str) -> None:
             raise ProtocolError(1011, "model unavailable")
         workspace = registry.authenticate(start.token)
         session = registry.get(workspace, session_id)
+        if session.source is not Source.CAMERA:
+            session = None
+            raise SessionNotFoundError
         connection = LiveConnection(socket, session, processor, settings)
         resumed = registry.attach(workspace, session_id, connection.disconnect)
         log.info("stream_connected", session_id=session.id, resumed=resumed)
@@ -303,7 +329,10 @@ async def stream(socket: WebSocket, session_id: str) -> None:
                 session_id=session.id,
                 resumed=resumed,
                 model_version=processor.details.version,
-                next_sequence=session.last_sequence + 1,
+                image_size=session.image_size,
+                max_fps=session.max_fps,
+                heartbeat_ms=HEARTBEAT_MS,
+                next_frame_id=session.last_frame_id + 1,
                 min_captured_ms=max(session.last_captured_ms, 0),
                 max_width=MAX_SIDE,
                 max_bytes=MAX_JPEG_BYTES,
@@ -349,6 +378,7 @@ async def stream(socket: WebSocket, session_id: str) -> None:
         log.exception("stream_failed", session_id=session_id)
         close_code, reason = 1011, "server error"
     finally:
+        socket.app.state.live_connections -= 1
         if session is not None and connection is not None:
             registry.detach(session, connection.disconnect)
             log.info(

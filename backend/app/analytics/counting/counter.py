@@ -67,10 +67,10 @@ class _Track:
 
 
 def observe(vehicles: Iterable[TrackedVehicle], width: int, height: int) -> list[Observation]:
-    """Take each vehicle's ground point, the bottom centre of its box, held inside the picture."""
+    """Take each vehicle's ground point, the bottom centre of its smoothed box, held inside."""
     observations = []
     for vehicle in vehicles:
-        left, _, right, bottom = vehicle.detection.box
+        left, _, right, bottom = vehicle.path_box
         x, y = (left + right) / 2 / width, bottom / height
         if not (math.isfinite(x) and math.isfinite(y)):
             continue

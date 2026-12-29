@@ -30,7 +30,7 @@ class Drive:
         self.socket, self.detector = socket, detector
         ready = socket.receive_json()
         self.ready = ready["counting"]
-        self.next = ready["next_sequence"]
+        self.next = ready["next_frame_id"]
 
     def frame(self, *detections):
         self.detector.detections = list(detections)
@@ -374,12 +374,12 @@ def test_phase_01_clients_still_work(api, detector, opened_without_lines):
     with api.stream(*opened_without_lines) as socket:
         ready = socket.receive_json()
         assert {
-            "type", "session_id", "resumed", "next_sequence", "min_captured_ms", "max_width",
+            "type", "session_id", "resumed", "next_frame_id", "min_captured_ms", "max_width",
             "max_bytes",
         } <= ready.keys()  # fmt: skip
         socket.send_bytes(packet(0))
         assert {
-            "type", "session_id", "sequence", "captured_ms", "inference_ms", "processing_ms",
+            "type", "session_id", "frame_id", "captured_ms", "inference_ms", "processing_ms",
             "vehicles",
         } <= socket.receive_json().keys()  # fmt: skip
 

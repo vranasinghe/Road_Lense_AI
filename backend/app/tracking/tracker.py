@@ -65,11 +65,8 @@ class SessionTracker:
         return [
             TrackedVehicle(
                 track_id=int(r[4]),
-                detection=Detection(
-                    box=(float(r[0]), float(r[1]), float(r[2]), float(r[3])),
-                    confidence=float(r[5]),
-                    vehicle_class=_CLASSES[int(r[6])],
-                ),
+                detection=detections[int(r[7])],  # the one matched to this track in this frame
+                path_box=(float(r[0]), float(r[1]), float(r[2]), float(r[3])),
             )
             for r in rows
         ]

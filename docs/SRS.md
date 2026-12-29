@@ -45,15 +45,15 @@ unless the last column says otherwise.
 | FR-CAM-02 | M | Choose the front or rear camera | On a phone with both, switching shows the other camera within 3 s. With one camera, the control is hidden | See [matrix](TRACEABILITY.md) |
 | FR-CAM-03 | M | Explain camera failures | Denied, missing, in use and insecure-page cases each show a distinct message and a next step | See [matrix](TRACEABILITY.md) |
 | FR-CAM-04 | M | Release the camera | All tracks are stopped within 1 s of Stop, navigation or page close | See [matrix](TRACEABILITY.md) |
-| FR-VID-01 | M | Analyse an uploaded video | An MP4 (H.264), MOV or WebM up to 100 MB, 5 minutes and 1920x1080 completes; other files are rejected with a specific reason before analysis | |
-| FR-VID-02 | M | Show progress and allow cancelling | Progress updates at least every 2 s; cancel stops work within 5 s and deletes the file | |
-| FR-VID-03 | M | Give repeatable results | The same file, settings and software on the same machine give identical counts in 3 runs | |
+| FR-VID-01 | M | Analyse an uploaded video | An MP4, MOV or WebM (H.264, H.265, VP8, VP9 or AV1) up to 100 MB, 5 minutes and 1920x1080 completes; other files are rejected with a specific reason before analysis | See [matrix](TRACEABILITY.md) |
+| FR-VID-02 | M | Show progress and allow cancelling | Progress updates at least every 2 s; cancel stops work within 5 s and deletes the file | See [matrix](TRACEABILITY.md) |
+| FR-VID-03 | M | Give repeatable results | The same file, settings and software on the same machine give identical counts in 3 runs | See [matrix](TRACEABILITY.md) |
 
 ### Detection, classification and tracking
 
 | ID | Pri | Requirement | Acceptance criterion | Status |
 |---|---|---|---|---|
-| FR-DET-01 | M | Detect vehicles in live frames | Boxes come from real inference; each result carries the sequence number of its frame | See [matrix](TRACEABILITY.md) |
+| FR-DET-01 | M | Detect vehicles in live frames | Boxes come from real inference; each result carries the ID of its frame | See [matrix](TRACEABILITY.md) |
 | FR-DET-02 | M | Classify vehicles into five classes | Only the five classes are ever returned; the class counted is the confidence-weighted majority over the track | See [matrix](TRACEABILITY.md) |
 | FR-DET-03 | M | Adjustable display confidence | Changing it (0.1 to 0.9) affects drawn boxes only; counts do not change | See [matrix](TRACEABILITY.md) |
 | FR-TRK-01 | M | Give each vehicle a temporary ID | ID stays the same through a 5-frame gap in the unit test | Done |

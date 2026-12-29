@@ -20,13 +20,25 @@ from app.tracking.tracker import SessionTracker
 
 MAX_WORKSPACES = 1000
 MAX_SESSIONS_PER_WORKSPACE = 100
+MAX_FPS = 30
+
+
+class Source(StrEnum):
+    CAMERA = "camera"
+    UPLOAD = "upload"
 
 
 class SessionStatus(StrEnum):
     CREATED = "created"
+    QUEUED = "queued"  # uploads only, from the start of the upload until analysis begins
     RUNNING = "running"
     COMPLETED = "completed"
     INTERRUPTED = "interrupted"
+    CANCELLED = "cancelled"  # uploads only
+    FAILED = "failed"  # uploads only
+
+
+ACTIVE = (SessionStatus.QUEUED, SessionStatus.RUNNING)
 
 
 class UnauthorizedError(Exception):
@@ -57,6 +69,8 @@ class Session:
     lines: tuple[Line, ...] = ()
     regions: tuple[Region, ...] = ()
     dead_band: float = 0.01
+    source: Source = Source.CAMERA
+    max_fps: int = MAX_FPS
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     status: SessionStatus = SessionStatus.CREATED
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
@@ -74,9 +88,9 @@ class Session:
     tracker: SessionTracker | None = None
     counter: LineCounter | None = None
     first_captured_ms: float | None = None
-    last_sequence: int = -1
+    last_frame_id: int = -1
     last_captured_ms: float = -1.0
-    disconnect: Callable[[], None] | None = None  # closes the current connection
+    disconnect: Callable[[], None] | None = None  # closes the connection, or stops the video job
     disconnected_at: float | None = None
     visible: int = 0  # confirmed vehicles in the latest frame
     inside: set[int] = field(default_factory=set)  # IDs of those whose ground point is in a region
@@ -89,8 +103,17 @@ class Session:
         self.counter = LineCounter(self.lines, self.dead_band, self.regions)
         self.analytics = TrafficAnalytics()
 
+    def begin(self) -> None:
+        self.status = SessionStatus.RUNNING
+        self.started_at = datetime.now(UTC)
+        self.tracker = SessionTracker()
+        self.start_counting()
+
     def record(self, captured_ms: float, frame: ProcessedFrame) -> list[Crossing]:
-        """Count one processed frame. Runs on the event loop, like changes of setup."""
+        """Count one processed frame. Runs on the event loop, like changes of setup.
+
+        captured_ms is capture time for a camera and the video's own time for an upload.
+        """
         self.processed_frames += 1
         if self.first_captured_ms is None:
             self.first_captured_ms = captured_ms
@@ -134,7 +157,7 @@ class SessionRegistry:
     def create_workspace(self) -> tuple[Workspace, str]:
         if len(self._workspaces) >= MAX_WORKSPACES:
             idle = next(
-                (k for k, w in self._workspaces.items() if not self._running(w)),
+                (k for k, w in self._workspaces.items() if not self._active(w)),
                 None,
             )
             if idle is None:
@@ -153,7 +176,7 @@ class SessionRegistry:
 
     def delete_workspace(self, token: str) -> None:
         workspace = self.authenticate(token)
-        for session in self._running(workspace):
+        for session in self._active(workspace):
             self.finish(session, SessionStatus.INTERRUPTED)
         del self._workspaces[_hash(token)]
 
@@ -166,17 +189,26 @@ class SessionRegistry:
         image_size: int,
         lines: Sequence[Line] = (),
         regions: Sequence[Region] = (),
+        source: Source = Source.CAMERA,
+        max_fps: int = MAX_FPS,
     ) -> Session:
         if len(workspace.sessions) >= MAX_SESSIONS_PER_WORKSPACE:
             oldest = next(
-                (s for s in workspace.sessions.values() if s.status is not SessionStatus.RUNNING),
+                (s for s in workspace.sessions.values() if s.status not in ACTIVE),
                 None,
             )
             if oldest is None:
                 raise ServerFullError
             del workspace.sessions[oldest.id]
         session = Session(
-            workspace.id, name, image_size, tuple(lines), tuple(regions), self._dead_band
+            workspace.id,
+            name,
+            image_size,
+            tuple(lines),
+            tuple(regions),
+            self._dead_band,
+            source,
+            max_fps,
         )
         workspace.sessions[session.id] = session
         return session
@@ -188,7 +220,7 @@ class SessionRegistry:
         return session
 
     def delete_session(self, workspace: Workspace, session_id: str) -> None:
-        if self.get(workspace, session_id).status is SessionStatus.RUNNING:
+        if self.get(workspace, session_id).status in ACTIVE:
             raise SessionRunningError
         del workspace.sessions[session_id]
 
@@ -207,15 +239,12 @@ class SessionRegistry:
         resumed = session.status is SessionStatus.RUNNING
         if not resumed:
             # A page reload abandons its session; free that slot for the same visitor.
-            for other in self._running(workspace):
-                if other.disconnect is None:
+            for other in self._active(workspace):
+                if other.source is Source.CAMERA and other.disconnect is None:
                     self.finish(other, SessionStatus.INTERRUPTED)
             if self.live_count >= self._max_live:
                 raise ServerFullError
-            session.status = SessionStatus.RUNNING
-            session.started_at = datetime.now(UTC)
-            session.tracker = SessionTracker()
-            session.start_counting()
+            session.begin()
         elif session.disconnect is not None:
             session.disconnect()
         session.disconnect = disconnect
@@ -230,7 +259,7 @@ class SessionRegistry:
             session.disconnected_at = self._clock()
 
     def finish(self, session: Session, status: SessionStatus) -> None:
-        if session.status is not SessionStatus.RUNNING:
+        if session.status not in ACTIVE:
             return
         session.status = status
         session.ended_at = datetime.now(UTC)
@@ -246,21 +275,23 @@ class SessionRegistry:
         """End sessions whose reconnect period has passed."""
         now = self._clock()
         for workspace in self._workspaces.values():
-            for session in self._running(workspace):
+            for session in self._active(workspace):
                 since = session.disconnected_at
                 if since is not None and now - since >= self._grace_s:
                     self.finish(session, SessionStatus.INTERRUPTED)
 
     def close(self) -> None:
         for workspace in self._workspaces.values():
-            for session in self._running(workspace):
+            for session in self._active(workspace):
                 self.finish(session, SessionStatus.INTERRUPTED)
 
     @property
     def live_count(self) -> int:
-        """Sessions holding a tracker, including those waiting for a reconnect."""
-        return sum(len(self._running(w)) for w in self._workspaces.values())
+        """Camera sessions holding a tracker, including those waiting for a reconnect."""
+        return sum(
+            s.source is Source.CAMERA for w in self._workspaces.values() for s in self._active(w)
+        )
 
     @staticmethod
-    def _running(workspace: Workspace) -> list[Session]:
-        return [s for s in workspace.sessions.values() if s.status is SessionStatus.RUNNING]
+    def _active(workspace: Workspace) -> list[Session]:
+        return [s for s in workspace.sessions.values() if s.status in ACTIVE]

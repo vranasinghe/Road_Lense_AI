@@ -30,10 +30,14 @@ class FakeSocket {
     this.readyState = 3;
     this.onclose?.({ code });
   }
-  ready(next_sequence = 0, revision = 1) {
+  ready(next_frame_id = 0, revision = 1) {
     this.open();
     const counting = { revision };
-    this.say({ type: "ready", next_sequence, max_width: 1280, max_bytes: 1000, counting });
+    const limits = { max_width: 1280, max_bytes: 1000, heartbeat_ms: 5000 };
+    this.say({ type: "ready", next_frame_id, ...limits, counting });
+  }
+  get pings() {
+    return this.sent.filter((data) => typeof data === "string" && data.includes('"ping"')).length;
   }
   get changes() {
     return this.sent
@@ -48,20 +52,23 @@ class FakeSocket {
   }
 }
 
+const image = {} as HTMLCanvasElement;
+
 class FakeSource implements FrameSource {
   skipped = 7;
+  cameraFps = null;
   closed = false;
   captures = 0;
   async next(): Promise<CapturedFrame | null> {
     this.captures += 1;
-    return this.closed ? null : { jpeg: new ArrayBuffer(2), capturedAt: performance.now() };
+    return this.closed ? null : { jpeg: new ArrayBuffer(2), capturedAt: this.captures, image };
   }
   close() {
     this.closed = true;
   }
 }
 
-const result = (sequence: number) => ({ type: "result", sequence, vehicles: [] });
+const result = (frame_id: number) => ({ type: "result", frame_id, vehicles: [] });
 const settle = () => vi.advanceTimersByTimeAsync(0);
 const last = () => FakeSocket.all.at(-1)!;
 
@@ -69,6 +76,7 @@ let source: FakeSource;
 let events: {
   statuses: string[];
   results: number[];
+  captures: number[];
   ends: (string | null)[];
   revisions: number[];
   refused: number;
@@ -80,13 +88,16 @@ beforeEach(() => {
   vi.stubGlobal("WebSocket", FakeSocket);
   FakeSocket.all = [];
   source = new FakeSource();
-  events = { statuses: [], results: [], ends: [], revisions: [], refused: 0 };
+  events = { statuses: [], results: [], captures: [], ends: [], revisions: [], refused: 0 };
   client = new LiveClient({
     url: "ws://test",
     token: "secret",
     source,
     onStatus: (status) => events.statuses.push(status),
-    onResult: (message) => events.results.push(message.sequence),
+    onResult: (message, frame) => {
+      events.results.push(message.frame_id);
+      events.captures.push(frame.capturedAt);
+    },
     onCounting: (counting) => events.revisions.push(counting.revision),
     onConfigError: () => (events.refused += 1),
     onEnd: (problem) => events.ends.push(problem),
@@ -103,7 +114,7 @@ describe("backpressure", () => {
     last().open();
     expect(JSON.parse(last().sent[0] as string)).toEqual({
       type: "start",
-      version: 1,
+      version: 2,
       token: "secret",
     });
     expect(last().url).not.toContain("secret");
@@ -124,10 +135,68 @@ describe("backpressure", () => {
     last().say(result(99));
     await settle();
     expect(last().frames).toEqual([0]);
-    last().say({ type: "frame_error", sequence: 0, code: "bad_image" });
+    last().say({ type: "frame_error", frame_id: 0, code: "bad_image" });
     await settle();
     expect(last().frames).toEqual([0, 1]);
     expect(events.results).toEqual([]);
+  });
+});
+
+describe("matching frames", () => {
+  it("hands over each result with the picture it was made from", async () => {
+    last().ready(40);
+    for (const frameId of [40, 41, 42]) {
+      await settle();
+      last().say(result(frameId));
+    }
+    expect(events.results).toEqual([40, 41, 42]);
+    expect(events.captures).toEqual([1, 2, 3]);
+  });
+
+  it("never matches a result from before a reconnect to a newer picture", async () => {
+    last().ready();
+    await settle();
+    const old = last();
+    old.drop();
+    await vi.advanceTimersByTimeAsync(250);
+    last().ready(1);
+    await settle();
+    old.say(result(0));
+    last().say(result(0));
+    expect(events.results).toEqual([]);
+  });
+});
+
+describe("heartbeat", () => {
+  const source = () => (client as unknown as { options: { source: FakeSource } }).options.source;
+
+  it("notices a dead connection when the camera sends nothing", async () => {
+    source().next = () => new Promise(() => {}); // for example, a muted camera
+    last().ready();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(last().pings).toBe(1);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(events.statuses.at(-1)).toBe("reconnecting");
+  });
+
+  it("keeps a quiet connection that still answers", async () => {
+    source().next = () => new Promise(() => {});
+    last().ready();
+    for (let i = 0; i < 12; i++) {
+      await vi.advanceTimersByTimeAsync(5000);
+      last().say({ type: "pong", sent_ms: 0 });
+    }
+    expect([FakeSocket.all.length, last().pings]).toEqual([1, 12]);
+  });
+
+  it("stops when the session does", async () => {
+    last().ready();
+    client.stop();
+    await vi.advanceTimersByTimeAsync(2000);
+    const pings = last().pings;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(last().pings).toBe(pings);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
@@ -183,7 +252,7 @@ describe("counting changes", () => {
 });
 
 describe("recovery", () => {
-  it("reconnects and continues the sequence", async () => {
+  it("reconnects and continues the frame_id", async () => {
     last().ready();
     await settle();
     last().drop();
@@ -210,6 +279,16 @@ describe("recovery", () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(FakeSocket.all).toHaveLength(count);
   });
+
+  it.each([["never opens"], ["opens but is never ready"]])(
+    "retries a connection that %s",
+    async (what) => {
+      if (what.startsWith("opens")) last().open();
+      await vi.advanceTimersByTimeAsync(10_250);
+      expect(FakeSocket.all).toHaveLength(2);
+      expect(events.statuses.at(-1)).toBe("reconnecting");
+    },
+  );
 
   it("replaces a connection that stops answering", async () => {
     last().ready();

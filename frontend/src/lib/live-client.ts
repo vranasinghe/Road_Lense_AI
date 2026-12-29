@@ -1,4 +1,4 @@
-import type { FrameSource } from "./frame-source";
+import { MAX_CAPTURE_AGE_MS, type CapturedFrame, type FrameSource } from "./frame-source";
 import type { ProblemCode } from "./problems";
 import {
   encodeFrame,
@@ -16,7 +16,8 @@ export interface LiveClientOptions {
   token: string;
   source: FrameSource;
   onStatus(status: ConnectionStatus): void;
-  onResult(result: ResultMessage, latencyMs: number): void;
+  /** The result and the picture it belongs to. The picture is only valid during the call. */
+  onResult(result: ResultMessage, frame: CapturedFrame): void;
   /** Full totals: on connecting, after a change, and (with the duration) when the session ends. */
   onCounting(counting: CountingState, finalDurationMs?: number): void;
   /** The server refused a change. The previous setup is still counting. */
@@ -28,6 +29,9 @@ export interface LiveClientOptions {
 
 type Change = ({ type: "configure" } & Setup) | { type: "reset" };
 
+/** From opening the socket to the server's "ready". */
+const READY_TIMEOUT_MS = 10_000;
+const PONG_TIMEOUT_MS = 10_000;
 const RESULT_TIMEOUT_MS = 10_000;
 const STOP_TIMEOUT_MS = 2_000;
 
@@ -48,9 +52,10 @@ const CLOSE_PROBLEMS: Record<number, ProblemCode> = {
 export class LiveClient {
   private socket: WebSocket | null = null;
   private limits: ReadyMessage | null = null;
-  private inFlight: { sequence: number; capturedAt: number } | null = null;
-  private sequence = 0;
-  private readonly startedAt = performance.now();
+  private inFlight: { frameId: number; frame: CapturedFrame } | null = null;
+  private nextFrameId = 0;
+  // Times sent to the server count from here. A frame may be slightly older than this client.
+  private readonly startedAt = performance.now() - MAX_CAPTURE_AGE_MS;
   private pumping = false;
   /** A change that the server has not confirmed yet. It is sent again after a reconnect. */
   private change: Change | null = null;
@@ -61,6 +66,10 @@ export class LiveClient {
   private attempts = 0;
   private retryTimer?: ReturnType<typeof setTimeout>;
   private resultTimer?: ReturnType<typeof setTimeout>;
+  private readyTimer?: ReturnType<typeof setTimeout>;
+  private heartbeat?: ReturnType<typeof setInterval>;
+  /** When an unanswered ping was sent. Any message from the server clears it. */
+  private pingAt: number | null = null;
 
   constructor(private readonly options: LiveClientOptions) {}
 
@@ -114,8 +123,9 @@ export class LiveClient {
     this.socket = socket;
     this.limits = null;
     this.inFlight = null;
+    this.readyTimer = setTimeout(() => this.reconnectNow(), READY_TIMEOUT_MS);
     socket.onopen = () =>
-      socket.send(JSON.stringify({ type: "start", version: 1, token: this.options.token }));
+      socket.send(JSON.stringify({ type: "start", version: 2, token: this.options.token }));
     socket.onmessage = (event) => {
       if (this.socket === socket) this.receive(event.data);
     };
@@ -127,9 +137,13 @@ export class LiveClient {
   private receive(data: unknown) {
     const message = parseMessage(data);
     if (!message) return;
+    this.pingAt = null;
     if (message.type === "ready") {
       this.limits = message;
-      this.sequence = Math.max(this.sequence, message.next_sequence);
+      clearTimeout(this.readyTimer);
+      clearInterval(this.heartbeat);
+      this.heartbeat = setInterval(() => this.beat(), message.heartbeat_ms);
+      this.nextFrameId = Math.max(this.nextFrameId, message.next_frame_id);
       this.lostAt = null;
       this.attempts = 0;
       // A higher revision means the change arrived and only its confirmation was lost.
@@ -147,12 +161,15 @@ export class LiveClient {
     } else if (message.type === "config_error") {
       this.change = null;
       this.options.onConfigError();
-    } else if (this.inFlight?.sequence === message.sequence) {
-      const { capturedAt } = this.inFlight;
+    } else if (message.type === "pong") {
+      // Clearing pingAt above is all it is for.
+    } else if (this.inFlight?.frameId === message.frame_id) {
+      const { frame } = this.inFlight;
       this.inFlight = null;
       clearTimeout(this.resultTimer);
       if (message.type === "result" && !this.stopping) {
-        this.options.onResult(message, performance.now() - capturedAt);
+        // Must use the picture before returning: the next frame reuses its canvas.
+        this.options.onResult(message, frame);
       }
       void this.pump();
     }
@@ -166,13 +183,32 @@ export class LiveClient {
       // The connection may have changed while the frame was being captured.
       if (!frame || !this.limits || this.stopping || this.finished) return;
       if (this.socket?.readyState !== WebSocket.OPEN) return;
-      const sequence = this.sequence++;
-      this.inFlight = { sequence, capturedAt: frame.capturedAt };
-      this.socket.send(encodeFrame(sequence, frame.capturedAt - this.startedAt, frame.jpeg));
+      const frameId = this.nextFrameId++;
+      this.inFlight = { frameId, frame };
+      this.socket.send(encodeFrame(frameId, frame.capturedAt - this.startedAt, frame.jpeg));
       this.resultTimer = setTimeout(() => this.reconnectNow(), RESULT_TIMEOUT_MS);
     } finally {
       this.pumping = false;
     }
+  }
+
+  /** Notices a dead connection even while the camera sends nothing. */
+  private beat() {
+    if (this.socket?.readyState !== WebSocket.OPEN) return;
+    const now = performance.now();
+    if (this.pingAt === null) {
+      this.pingAt = now;
+      this.socket.send(JSON.stringify({ type: "ping", sent_ms: Math.round(now) }));
+    } else if (now - this.pingAt >= PONG_TIMEOUT_MS) {
+      this.reconnectNow();
+    }
+  }
+
+  private clearTimers() {
+    clearTimeout(this.resultTimer);
+    clearTimeout(this.readyTimer);
+    clearInterval(this.heartbeat);
+    this.pingAt = null;
   }
 
   /** The connection looks open but has stopped answering. */
@@ -184,7 +220,7 @@ export class LiveClient {
   }
 
   private disconnected(code: number) {
-    clearTimeout(this.resultTimer);
+    this.clearTimers();
     const wasLive = this.limits !== null;
     this.limits = null;
     this.inFlight = null;
@@ -196,7 +232,7 @@ export class LiveClient {
     const now = performance.now();
     this.lostAt ??= now;
     if (now - this.lostAt >= (this.options.reconnectForMs ?? 30_000)) {
-      return this.finish(wasLive || this.sequence > 0 ? "lost" : "offline");
+      return this.finish(wasLive || this.nextFrameId > 0 ? "lost" : "offline");
     }
     this.options.onStatus("reconnecting");
     this.retryTimer = setTimeout(() => this.connect(), Math.min(4000, 250 * 2 ** this.attempts++));
@@ -206,7 +242,7 @@ export class LiveClient {
     if (this.finished) return;
     this.finished = true;
     clearTimeout(this.retryTimer);
-    clearTimeout(this.resultTimer);
+    this.clearTimers();
     this.options.source.close();
     const socket = this.socket;
     this.socket = null;

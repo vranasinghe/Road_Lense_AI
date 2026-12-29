@@ -1,0 +1,45 @@
+{
+  "measured_at": "2026-12-28T23:47:44.771Z",
+  "input": "REAL built-in camera of the development laptop, not pointed at traffic; no picture was kept",
+  "microphone_requested": false,
+  "runs": [
+    {
+      "asked_height": 480,
+      "first_result_ms": 1893,
+      "camera": {
+        "width": 853,
+        "height": 480,
+        "frame_rate": 30
+      },
+      "analysed": {
+        "width": 853,
+        "height": 480
+      },
+      "last_frame_id": 46,
+      "advice": null,
+      "shown_fps": 7.4,
+      "shown_latency_ms": 36,
+      "status": "Live",
+      "released": true
+    },
+    {
+      "asked_height": 720,
+      "first_result_ms": 825,
+      "camera": {
+        "width": 1280,
+        "height": 720,
+        "frame_rate": 30
+      },
+      "analysed": {
+        "width": 1280,
+        "height": 720
+      },
+      "last_frame_id": 46,
+      "advice": null,
+      "shown_fps": 7.3,
+      "shown_latency_ms": 37,
+      "status": "Live",
+      "released": true
+    }
+  ]
+}

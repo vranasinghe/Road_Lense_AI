@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { createSession, streamUrl } from "@/lib/api";
 import { closeCamera, listCameras, openCamera } from "@/lib/camera";
 import { VideoFrameSource } from "@/lib/frame-source";
+import { sameShape } from "@/lib/geometry";
 import { LiveClient } from "@/lib/live-client";
 import { problem, ProblemError, type Problem, type ProblemCode } from "@/lib/problems";
 import { mergeCounting } from "@/lib/counting";
@@ -17,6 +19,14 @@ export interface LiveSettings {
   camera: string;
   height: number;
   imageSize: number;
+  /** Most frames analysed per second. */
+  maxFps: number;
+}
+
+/** One analysed frame. Its picture is on the canvas for exactly as long as this is set. */
+export interface Shown {
+  frameId: number;
+  vehicles: Vehicle[];
 }
 
 export interface Traffic {
@@ -31,17 +41,26 @@ export interface Readings {
   inferenceMs: number;
   latencyMs: number;
   skipped: number;
+  cameraFps: number | null;
 }
 
 const CAMERA_RETRY_MS = 1500;
 const CAMERA_RETRIES = 12;
+/** An older picture would pass for the present, so the plain camera view replaces it. */
+const STALE_MS = 2000;
+const NO_VEHICLES: Vehicle[] = [];
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
+export function useLiveSession(
+  videoRef: RefObject<HTMLVideoElement | null>,
+  /** Shows the analysed picture, over the video. */
+  canvasRef: RefObject<HTMLCanvasElement | null>,
+) {
   const [status, setStatus] = useState<LiveStatus>("idle");
   const [error, setError] = useState<Problem | null>(null);
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [shown, setShown] = useState<Shown | null>(null);
+  const shownAt = useRef(0);
   const [readings, setReadings] = useState<Readings | null>(null);
   const [cameras, setCameras] = useState<{ id: string; label: string }[]>([]);
   const [activeCamera, setActiveCamera] = useState<string | null>(null);
@@ -64,6 +83,11 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
   const source = useRef<VideoFrameSource | null>(null);
   const [stats] = useState(() => new RollingStats());
 
+  const hideResults = useCallback(() => {
+    setShown(null);
+    if (canvasRef.current) canvasRef.current.width = 0; // forgets the picture
+  }, [canvasRef]);
+
   const release = useCallback(() => {
     run.current += 1;
     client.current?.stop();
@@ -80,14 +104,14 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
       release();
       stats.reset();
       setStatus("idle");
-      setVehicles([]);
+      hideResults();
       setReadings(null);
       setVideoSize(null);
       setChanging(false);
       setChangeRefused(false);
       setError(code && problem(code));
     },
-    [release, stats],
+    [hideResults, release, stats],
   );
 
   const start = useCallback(
@@ -122,15 +146,18 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
       const recoverCamera = async () => {
         if (!current()) return;
         setStatus("camera_lost");
-        setVehicles([]);
+        hideResults();
         for (let attempt = 0; attempt < CAMERA_RETRIES; attempt++) {
           await wait(CAMERA_RETRY_MS);
           if (!current()) return;
           try {
             if (await attachCamera()) setStatus("live");
             return;
-          } catch {
-            // Still unplugged. Try again.
+          } catch (caught) {
+            // Usually still unplugged, so try again. Not when the visitor withdrew permission.
+            if (current() && caught instanceof ProblemError && caught.code === "denied") {
+              return stop("denied");
+            }
           }
         }
         if (current()) stop("camera_lost");
@@ -139,10 +166,13 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
       try {
         if (!(await attachCamera())) return;
         setCameras(await listCameras());
-        const session = await createSession(settings.imageSize, setup);
+        const session = await createSession(
+          { source: "camera", image_size: settings.imageSize, max_fps: settings.maxFps },
+          setup,
+        );
         if (!current()) return;
         shownSession.current = session.id;
-        source.current = new VideoFrameSource(videoRef.current!);
+        source.current = new VideoFrameSource(videoRef.current!, settings.maxFps);
         client.current = new LiveClient({
           url: streamUrl(session.id),
           token: session.token,
@@ -151,7 +181,7 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
             if (!current() || next === "ended") return;
             setStatus(next);
             if (next === "reconnecting") {
-              setVehicles([]);
+              hideResults();
               setReadings(null);
               stats.reset();
             }
@@ -171,8 +201,9 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
             setChanging(false);
             setChangeRefused(true);
           },
-          onResult: (result, latencyMs) => {
-            if (!current()) return;
+          onResult: (result, frame) => {
+            const [video, canvas] = [videoRef.current, canvasRef.current];
+            if (!current() || !video || !canvas) return;
             if (newest.current) {
               newest.current = {
                 counting: mergeCounting(newest.current.counting, result.counting),
@@ -184,8 +215,24 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
               setTraffic(newest.current);
               setLatest(events[events.length - 1]);
             }
-            setVehicles(result.vehicles);
-            stats.add(performance.now(), result.inference_ms, latencyMs);
+            const picture = frame.image;
+            const view = { width: video.videoWidth, height: video.videoHeight };
+            if (
+              picture.width !== result.width ||
+              picture.height !== result.height ||
+              !sameShape(picture, view)
+            ) {
+              return hideResults();
+            }
+            // Boxes and picture change in the same task, so the browser paints them together.
+            flushSync(() => setShown({ frameId: result.frame_id, vehicles: result.vehicles }));
+            canvas.width = picture.width;
+            canvas.height = picture.height;
+            canvas.getContext("2d", { alpha: false })!.drawImage(picture, 0, 0);
+            shownAt.current = performance.now();
+            requestAnimationFrame((painted) => {
+              if (current()) stats.add(painted, result.inference_ms, painted - frame.capturedAt);
+            });
           },
           onEnd: (code) => {
             if (current()) stop(code);
@@ -196,7 +243,7 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
         if (current()) stop(caught instanceof ProblemError ? caught.code : "camera_failed");
       }
     },
-    [stats, stop, videoRef],
+    [canvasRef, hideResults, stats, stop, videoRef],
   );
 
   // Numbers that change on every frame are unreadable, so readings update twice a second.
@@ -204,11 +251,18 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
     if (status !== "live") return;
     const timer = setInterval(() => {
       const measured = stats.read(performance.now());
-      setReadings(measured && { ...measured, skipped: source.current?.skipped ?? 0 });
+      setReadings(
+        measured && {
+          ...measured,
+          skipped: source.current?.skipped ?? 0,
+          cameraFps: source.current?.cameraFps ?? null,
+        },
+      );
       setTraffic(newest.current);
+      if (performance.now() - shownAt.current > STALE_MS) hideResults();
     }, 500);
     return () => clearInterval(timer);
-  }, [status, stats]);
+  }, [hideResults, status, stats]);
 
   useEffect(() => {
     const refresh = () => void listCameras().then(setCameras);
@@ -225,8 +279,10 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
 
   const measureVideo = useCallback(() => {
     const video = videoRef.current;
-    if (video?.videoWidth) setVideoSize({ width: video.videoWidth, height: video.videoHeight });
-  }, [videoRef]);
+    if (!video?.videoWidth) return;
+    setVideoSize({ width: video.videoWidth, height: video.videoHeight });
+    hideResults(); // they belong to the old shape
+  }, [hideResults, videoRef]);
 
   const change = (send: (client: LiveClient) => void) => {
     if (!client.current) return;
@@ -245,7 +301,9 @@ export function useLiveSession(videoRef: RefObject<HTMLVideoElement | null>) {
     resetCounts: () => change((c) => c.resetCounts()),
     status,
     error,
-    vehicles,
+    vehicles: shown?.vehicles ?? NO_VEHICLES,
+    /** The analysed frame on screen, or null while the plain camera view shows. */
+    frameId: shown?.frameId ?? null,
     readings,
     cameras,
     activeCamera,

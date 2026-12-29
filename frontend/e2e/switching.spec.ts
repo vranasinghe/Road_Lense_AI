@@ -21,13 +21,16 @@ test("switches between two cameras and starts a new session", async ({ page }) =
   await expect(page.getByTestId("status")).toHaveText("Live");
 
   const select = page.getByLabel("Camera", { exact: true });
-  await expect(select.locator("option")).toHaveCount(2);
+  await expect(select.locator("option")).toHaveCount(4); // rear, front, and both devices
   const first = await device();
   await expect(select).toHaveValue(first!);
   const second = await select
     .locator("option")
     .evaluateAll(
-      (options, used) => options.map((o) => (o as HTMLOptionElement).value).find((v) => v !== used),
+      (options, used) =>
+        options
+          .map((o) => (o as HTMLOptionElement).value)
+          .find((v) => ![used, "environment", "user"].includes(v)),
       first,
     );
   const started = Date.now();

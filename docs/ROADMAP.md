@@ -1,6 +1,6 @@
 # Roadmap
 
-Phases 05 to 09 are a proposed order; the database moved from 03 to 05 when the owner set Phases 03 and 04. Later phase instructions from the owner take priority, including over numbering.
+Phases 06 to 09 are a proposed order. The database moved from 03 to 06 when the owner set Phases 03 to 05, and Phase 05 now includes uploaded video. Later phase instructions from the owner take priority, including over numbering.
 Each phase ends with working software, tests and a report in `docs/phases/`.
 
 | Phase | Result | Main requirements | Done when |
@@ -10,8 +10,8 @@ Each phase ends with working software, tests and a report in `docs/phases/`.
 | **02** | Lines, directional counts and live metrics | FR-CNT, FR-MET | [Report](phases/PHASE-02-REPORT.md). Scripted paths give exact counts; real-world accuracy is unvalidated |
 | **03** | Verified model service, image detection and stage timings | FR-DET | [Report](phases/PHASE-03-REPORT.md). Boxes match marked vehicles in real photos; accuracy is unvalidated |
 | **04** | Regions, numbered crossings, rolling rates and a first check on real clips | FR-TRK, FR-CNT, FR-ROI, FR-MET | [Report](phases/PHASE-04-REPORT.md). Five clips were tried; accuracy is unvalidated |
-| **05** | PostgreSQL, sessions, history and CSV | FR-SES, FR-HIS, FR-EXP, FR-LBL; NFR-REL, NFR-PER-05 | Screen, database and CSV totals agree |
-| **06** | Uploaded video | FR-VID | Three identical runs; files are always deleted |
+| **05** | Matched live overlays, protocol 2, camera and rate controls, uploaded video | FR-CAM, FR-VID; NFR-SEC, NFR-PRI | [Report](phases/PHASE-05-REPORT.md) |
+| **06** | PostgreSQL, sessions, history and CSV | FR-SES, FR-HIS, FR-EXP, FR-LBL; NFR-REL, NFR-PER-05 | Screen, database and CSV totals agree |
 | **07** | Evaluation on labelled footage | FR-EVL | Results published, whether or not targets are met |
 | **08** | Security, accessibility, containers and public demo | FR-DEM, NFR-SEC, NFR-PRI, NFR-ACC | A new visitor completes the demo over HTTPS |
 | **09** | Congestion, if validated | FR-CON | SRS section 6 thresholds pass |

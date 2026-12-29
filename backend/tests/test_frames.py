@@ -15,7 +15,7 @@ from app.services.processor import normalise_box
 
 def test_valid_frame_decodes_to_bgr():
     parsed = parse_packet(packet(7, 123.5))
-    assert (parsed.sequence, parsed.captured_ms) == (7, 123.5)
+    assert (parsed.frame_id, parsed.captured_ms) == (7, 123.5)
     assert decode_jpeg(parsed).shape == (480, 640, 3)
 
 
@@ -32,7 +32,7 @@ def test_valid_frame_decodes_to_bgr():
 def test_bad_images_are_rejected(jpeg):
     with pytest.raises(FrameError) as caught:
         decode_jpeg(parse_packet(packet(3, jpeg=jpeg)))
-    assert (caught.value.sequence, caught.value.code) == (3, "bad_image")
+    assert (caught.value.frame_id, caught.value.code) == (3, "bad_image")
 
 
 @pytest.mark.parametrize("size", [(1281, 100), (100, 1281), (63, 100)])

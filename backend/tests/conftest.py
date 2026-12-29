@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api import create_app
+from app.api import create_app, stream
 from app.core.config import Settings
 from app.services.frames import HEADER
 from app.vision.interface import DETECTION_FLOOR, Inference, StageTimes
@@ -65,8 +65,8 @@ def make_jpeg(width=640, height=480):
 JPEG = make_jpeg()
 
 
-def packet(sequence, captured_ms=None, jpeg=JPEG):
-    return HEADER.pack(sequence, sequence * 100.0 if captured_ms is None else captured_ms) + jpeg
+def packet(frame_id, captured_ms=None, jpeg=JPEG):
+    return HEADER.pack(frame_id, frame_id * 100.0 if captured_ms is None else captured_ms) + jpeg
 
 
 class Api:
@@ -86,8 +86,8 @@ class Api:
 
     @contextmanager
     def stream(self, token, session_id):
-        with self.client.websocket_connect(f"/api/v1/sessions/{session_id}/stream") as socket:
-            socket.send_json({"type": "start", "version": 1, "token": token})
+        with self.client.websocket_connect(f"/api/v1/ws/live/{session_id}") as socket:
+            socket.send_json({"type": "start", "version": 2, "token": token})
             yield socket
 
 
@@ -101,8 +101,16 @@ def detector():
 
 
 @pytest.fixture
-def settings():
-    return Settings(reconnect_grace_s=30, workspaces_per_minute=1000)
+def settings(tmp_path):
+    return Settings(
+        reconnect_grace_s=30, workspaces_per_minute=1000, upload_dir=tmp_path / "uploads"
+    )
+
+
+@pytest.fixture(autouse=True)
+def faster_than_real_time(monkeypatch):
+    """Scripted drives send minutes of video in moments. test_stream.py tests the real limit."""
+    monkeypatch.setattr(stream, "FRAME_BURST_S", 1000)
 
 
 @pytest.fixture

@@ -4,9 +4,9 @@ A modular monolith: one FastAPI process, one PostgreSQL database, one Next.js fr
 a separate component inside the process, behind a small interface, so it can move out later.
 Reasons are in the [decision records](adr/).
 
-**Built:** the live path from camera to counts: `frontend/`, `api/`, `services/`, `vision/`, `tracking/`
+**Built:** the live path from camera to counts, and uploaded video: `frontend/`, `api/`, `services/`, `vision/`, `tracking/`
 and `analytics/`, and clip evaluation in `ml/evaluation/`.
-**Planned:** persistence, uploaded video and the rest of the evaluation tools.
+**Planned:** persistence and the rest of the evaluation tools.
 
 ## Components
 
@@ -57,7 +57,7 @@ flowchart TB
 | Tracking | `tracking/` | Vision | Detections to tracked vehicles |
 | Counting | `analytics/counting/` | Vision types | Geometry, region filter, crossings, class vote |
 | Analytics | `analytics/` | Vision and counting types | Minute totals, flow, occupancy |
-| Persistence (Phase 05) | `models/`, `repositories/` | Counting and analytics types | SQLAlchemy models, queries, retention |
+| Persistence (Phase 06) | `models/`, `repositories/` | Counting and analytics types | SQLAlchemy models, queries, retention |
 | Evaluation | `ml/evaluation/` (top folder) | Vision, tracking, counting, analytics | Section 6 of the [SRS](SRS.md) |
 
 `analytics/`, including counting, is plain Python with no web, database or model imports. That makes it
@@ -77,13 +77,13 @@ sequenceDiagram
   S-->>B: ready
   loop One frame in flight
     C->>B: Newest frame replaces any waiting frame
-    B->>S: Sequence, capture time, JPEG
+    B->>S: Frame ID, capture time, JPEG
     S->>S: Check size and dimensions, then decode
     S->>D: detect(frame)
     D-->>S: Vehicles at 0.1 confidence or higher
     S->>S: Track, filter by region, count, update totals
-    S-->>B: Result with the same sequence
-    B->>B: Draw boxes, then send the newest frame
+    S-->>B: Result with the same frame ID
+    B->>B: Draw that frame and its boxes together, then send the newest
     Note over S: Frame memory is released
   end
   S->>P: Save minute totals every 10 s and at the end
@@ -101,7 +101,7 @@ sequenceDiagram
   locks. See [COUNTING.md](COUNTING.md).
 - **Tracker memory:** ByteTrack measures its memory in frames, so it is adjusted to about 1 second at the
   session's measured rate, between 3 and 60 frames. After a gap over 2 s, old tracks are dropped and
-  their IDs are not reused. Tracks are also dropped when the picture changes size. Until Phase 05, sessions and workspaces are kept in memory, not PostgreSQL.
+  their IDs are not reused. Tracks are also dropped when the picture changes size. Until Phase 06, sessions and workspaces are kept in memory, not PostgreSQL.
 - **Threads:** decoding uses the shared thread pool. One inference thread serves sessions in arrival
   order, and each session has at most one frame there.
 
@@ -109,7 +109,7 @@ sequenceDiagram
 
 | Shared by all sessions | Owned by one session |
 |---|---|
-| Detector (stateless between frames, protected by a lock) | Tracker, counter, class votes, totals, sequence, socket |
+| Detector (stateless between frames, protected by a lock) | Tracker, counter, class votes, totals, frame IDs, socket |
 
 ```mermaid
 stateDiagram-v2
@@ -142,15 +142,27 @@ from a measurement on the real host. See the [Phase 01 report](phases/PHASE-01-R
 | Goal | Low delay | Complete, repeatable results |
 | Transport | WebSocket | HTTP upload, then status polling |
 | When inference is slow | Skips frames | Takes longer, skips nothing planned |
-| Frames used | Whatever rate is achieved | Fixed sampling, 10 per second of video by default |
+| Frames used | Whatever rate is achieved | Every frame, up to 30 per second of video by default |
 | Clock | Capture time in the browser | Timestamps in the file |
 | Repeatable | No | Yes, on the same machine and software |
-| Runs | Up to the session limit | One at a time, short queue |
+| Runs | Up to the session limit | One at a time, short queue; gives way to live sessions |
 | Raw data | Memory only | Temporary file, deleted after use |
 
+**Sampling.** The plan was 10 frames per second of video. On the labelled clips that matched 122 of 140 crossings,
+against 138 with every frame ([COUNTING.md](COUNTING.md#real-clips)), so every frame is now used. Above `max_fps`
+the frames nearest an even spacing are kept. Pictures are reduced to 1280 px, as in live use and evaluation.
+
 Because sampling differs, live and uploaded results for the same scene can differ. They are labelled
-by source and never merged into one accuracy figure. The worker takes the detector lock per frame, so
-it can delay a live frame by about one inference.
+by source and never merged into one accuracy figure. While a camera is live, the worker pauses after each frame
+for three times as long as the inference took, so live video keeps most of the model.
+
+**Decoding** runs in a separate process that accepts only listed formats and codecs, and is stopped with its
+session ([decision 0011](adr/0011-uploaded-video.md)). The browser draws a result only when its own copy of the
+video shows exactly that frame.
+
+**Live drawing.** The page draws the analysed picture on a canvas over the video, together with its boxes, so
+they always match; the picture is therefore as old as the delay shown on screen. After 2 s without a result,
+the plain camera view returns, without boxes ([decision 0010](adr/0010-protocol-v2-matched-frames.md)).
 
 ## Data ownership
 

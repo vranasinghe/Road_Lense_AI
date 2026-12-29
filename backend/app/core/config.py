@@ -1,5 +1,6 @@
 """Runtime settings, read from ROADLENS_* environment variables."""
 
+import tempfile
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -43,11 +44,24 @@ class Settings(BaseSettings):
     # Browser origins allowed to call the API and open the live stream.
     allowed_origins: list[str] = ["http://localhost:3100", "http://127.0.0.1:3100"]
     max_live_sessions: int = Field(default=2, ge=1, le=64)
+    # Open live connections, including those that have not yet shown a token.
+    max_live_connections: int = Field(default=32, ge=1, le=1024)
     reconnect_grace_s: float = Field(default=30, ge=0)
     start_timeout_s: float = Field(default=5, gt=0)
     idle_timeout_s: float = Field(default=30, gt=0)
     max_messages_per_s: float = Field(default=60, gt=0)
     workspaces_per_minute: int = Field(default=10, ge=1)
+
+    # Uploaded videos: how many may be held at once, including the one being analysed.
+    max_videos: int = Field(default=3, ge=1, le=16)
+    video_time_limit_s: float = Field(default=1200, gt=0, le=3600)
+    # Private and emptied at every start, so give each server its own. Default: the system's
+    # temporary folder.
+    upload_dir: Path | None = None
+
+    @property
+    def upload_folder(self) -> Path:
+        return self.upload_dir or Path(tempfile.gettempdir()) / f"roadlens-uploads-{self.port}"
 
 
 @lru_cache

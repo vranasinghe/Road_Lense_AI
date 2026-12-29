@@ -24,8 +24,9 @@ HTTP endpoints, the generated OpenAPI file (`/openapi.json`) is the source of tr
 | `GET /api/v1/sessions` | List, newest first, 100 at most (**built**; no paging, as 100 are kept) | 200 | |
 | `GET /api/v1/sessions/{id}` | Details and status (**built**) | 200 | 404 |
 | `DELETE /api/v1/sessions/{id}` | Delete it (**built**) | 204 | 404, 409 if running |
-| `POST /api/v1/sessions/{id}/video` | Upload and queue a video | 202 | 409, 413, 415, 422, 429 |
-| `POST /api/v1/sessions/{id}/cancel` | Cancel a queued or running video | 202 | 409 |
+| `POST /api/v1/sessions/{id}/video` | Send a video file and queue it (**built**) | 202 | 404, 408, 409, 413, 415, 422, 429, 503 |
+| `GET /api/v1/sessions/{id}/video` | Its progress and counts so far (**built**) | 200 | 404, 409 |
+| `POST /api/v1/sessions/{id}/cancel` | Stop a queued or running video and delete the file (**built**) | 202 | 404, 409 |
 | `GET /api/v1/sessions/{id}/metrics` | Totals and minutes (**built**) | 200 | 404 |
 | `GET /api/v1/sessions/{id}/export.csv` | CSV download | 200 | 404 |
 
@@ -90,7 +91,10 @@ regions the whole picture is used. Unknown fields are rejected.
 }
 ```
 
-Clients may send `camera` or `upload`; only the server creates `synthetic`.
+Clients may send `source` as `camera` (the default) or `upload`; only the server creates `synthetic`.
+`max_fps`, 1 to 30 and 30 by default, is the most frames analysed per second: of real time for a camera, of
+video time for a file. A camera session cannot take a file, and an upload session cannot go live.
+
 **Forward** means crossing from the left of the line to its right, when looking from `a` to `b` on
 screen. In the example, forward is toward the bottom of the picture. The default names are Direction A
 (forward) and Direction B (reverse). A line is refused if a coordinate is outside 0 to 1, it is shorter
@@ -134,16 +138,18 @@ the recording time is unknown. Observed minutes with no crossings are written wi
 
 ## Live WebSocket (built)
 
-`/api/v1/sessions/{id}/stream`. The server refuses browser origins it does not know (HTTP 403), and the
-first message must arrive within 5 s. Clients that send no `Origin` still need a token.
+`/api/v1/ws/live/{session_id}`, protocol version **2**. The server refuses browser origins it does not know
+(HTTP 403), and the first message must arrive within 5 s. Clients that send no `Origin` still need a token.
 
 | From | Message | Content |
 |---|---|---|
-| Browser | `start` (JSON) | `{"type":"start","version":1,"token":"…"}` |
-| Server | `ready` (JSON) | `{"type":"ready","session_id":"…","resumed":false,"model_version":"yolo26n-v8.4.0","next_sequence":0,"min_captured_ms":0,"max_width":1280,"max_bytes":524288,"counting":{…}}` |
-| Browser | frame (binary) | 4-byte unsigned sequence, 8-byte float capture time in ms since start (both big-endian), then JPEG |
+| Browser | `start` (JSON) | `{"type":"start","version":2,"token":"…"}`. Any other version closes the connection with 4400 |
+| Server | `ready` (JSON) | `{"type":"ready","version":2,"session_id":"…","resumed":false,"model_version":"yolo26n-v8.4.0","next_frame_id":0,"min_captured_ms":0,"image_size":640,"max_fps":30,"max_width":1280,"max_bytes":524288,"heartbeat_ms":5000,"counting":{…}}` |
+| Browser | frame (binary) | 4-byte unsigned frame ID, 8-byte float capture time in ms since start (both big-endian), then JPEG |
 | Server | `result` (JSON) | Below; exactly one `result` or `frame_error` per frame |
-| Server | `frame_error` (JSON) | `{"type":"frame_error","session_id":"…","sequence":42,"code":"bad_image"}` |
+| Server | `frame_error` (JSON) | `{"type":"frame_error","session_id":"…","frame_id":42,"code":"bad_image"}` |
+| Browser | `ping` (JSON) | `{"type":"ping","sent_ms":1234.5}`, every `heartbeat_ms` |
+| Server | `pong` (JSON) | `{"type":"pong","sent_ms":1234.5}`, the same value |
 | Browser | `configure` (JSON) | `{"type":"configure","lines":[…],"regions":[…]}` replaces both and starts counting from zero. A list left out is empty |
 | Browser | `reset` (JSON) | `{"type":"reset"}` keeps the lines and regions and starts counting from zero |
 | Server | `counting` (JSON) | `{"type":"counting","session_id":"…","counting":{…}}` confirms either change |
@@ -153,7 +159,7 @@ first message must arrive within 5 s. Clients that send no `Origin` still need a
 
 ```json
 {
-  "type": "result", "session_id": "…", "sequence": 42, "captured_ms": 4210.5,
+  "type": "result", "session_id": "…", "frame_id": 42, "captured_ms": 4210.5, "width": 1280, "height": 720,
   "inference_ms": 38.1, "processing_ms": 46.9,
   "vehicles": [{"id": 7, "class": "car", "confidence": 0.83, "box": [0.41, 0.52, 0.55, 0.66], "in_region": true}],
   "visible": 1, "in_region": 1,
@@ -170,6 +176,10 @@ first message must arrive within 5 s. Clients that send no `Origin` still need a
 }
 ```
 
+**Matching.** `frame_id` and `captured_ms` are the ones sent with the frame; `width` and `height` are those of the
+picture that was analysed. Detections, tracks and totals for a frame come in one message, so they can never
+disagree. The page keeps the picture it sent and draws the boxes on that picture, not on newer video.
+
 `processing_ms` runs from receiving the frame to sending the result, including any wait for other
 sessions.
 
@@ -179,15 +189,17 @@ Events have no vehicle ID; `event_id` is session, revision and running number. T
 right. `revision` increases on every change or reset; ignore a result with an older one. After a
 reconnect, a higher `revision` than expected means that an unconfirmed change was applied.
 
-**Compatibility.** Phases 02 to 04 only added message types and fields. A Phase 01 client that ignores unknown
-fields still works.
+**Compatibility.** Version 2 replaced version 1 in Phase 05: the address changed, `sequence` became `frame_id` and
+`next_sequence` became `next_frame_id`. Version 1 is refused with a clear reason. Ignore unknown fields: a
+new field does not change the version.
 
 | `frame_error` code | Meaning |
 |---|---|
 | `bad_image` | Not a complete, decodable JPEG |
 | `bad_dimensions` | A side is under 64 or over 1280 px |
 | `bad_time` | Capture time is negative, not a number, or over 10¹² ms |
-| `out_of_order` | Sequence or capture time did not increase |
+| `out_of_order` | Frame ID or capture time did not increase |
+| `rate_limited` | More frames than the session's `max_fps`. A short burst is allowed, because networks bunch frames |
 | `superseded` | A newer frame arrived while this one was waiting |
 | `inference_failed` | The model failed on this frame; five in a row close the connection |
 
@@ -195,12 +207,17 @@ fields still works.
 the newest waiting frame and rejects the one it replaced, so no queue can form. More than 60 messages
 a second closes the connection.
 
+**Heartbeat.** Browsers cannot send WebSocket pings themselves, so `ping` finds a dead connection even when the
+camera sends nothing. It does not count as activity: a session without frames still ends after 30 s.
+
+**Client timeouts:** 10 s each for `ready`, `pong` and a result, after which the page reconnects; 2 s for `ended`.
+
 **Reconnecting.** A dropped session keeps its tracker for 30 s. If the browser closes with code 1001
 (the page was closed or left), the session ends at once and frees its slot. A valid new connection to a running
 session takes over from the old one, because after a network change the server may not yet know that the
 old one is dead. Starting a new session ends the same visitor's disconnected ones.
 
-`box` is left, top, right, bottom. Sequence and capture time must both increase, including after a
+`box` is left, top, right, bottom. Frame ID and capture time must both increase, including after a
 reconnect. Every tracked vehicle at 0.1 confidence or more is sent; the browser applies the display
 filter. A new vehicle appears on its second frame, once the tracker has confirmed it.
 
@@ -213,8 +230,45 @@ filter. A new vehicle appears on its second frame, once the tracker has confirme
 | 4408 | No frame for 30 s | Explain that the tab must stay visible |
 | 4409 | Taken over by another connection, or finished | Do not retry |
 | 4413 | Message too large | Reduce quality, then retry |
-| 4429 | Server full | Show "busy" and offer the sample |
+| 4429 | Server full, or 32 connections already open | Show "busy" and offer the sample |
 | 1011, 1006 | Server error, connection lost | Retry with increasing waits for 30 s |
+
+## Uploaded video (built)
+
+1. Create a session with `"source": "upload"` and the lines, regions and `max_fps`. These cannot change later.
+2. `POST …/video` with the file itself as the body and `Content-Type` `video/mp4`, `video/quicktime` or
+   `video/webm`. No file name is sent. The answer comes once the file has been received **and checked**.
+3. `GET …/video` for progress, about once a second.
+4. `POST …/cancel` to stop. The file is deleted before the answer. Counts so far are kept.
+
+```json
+{
+  "session_id": "…", "status": "running", "stage": "analysing", "videos_ahead": null,
+  "received_bytes": 5163844, "width": 1280, "height": 720, "source_fps": 30.0,
+  "duration_ms": 12000.0, "position_ms": 4333.3, "max_fps": 30,
+  "analysed_frames": 131, "skipped_frames": 0, "ended_early": false, "reason": null,
+  "counting": {},
+  "latest": {"video_ms": 4333.3, "vehicles": []}
+}
+```
+
+Every time is **the file's own frame time**, not the time of processing, and `counting` has the same form as
+in the live stream. Frames are analysed in order. A frame is skipped only to keep to `max_fps`, and
+`skipped_frames` says how many were. `ended_early` means that the file stopped well before its stated length.
+Reading progress of a session that has no video gives 409.
+
+| `code` | Status | Meaning |
+|---|---|---|
+| `unsupported_video` | 415 | Not MP4, MOV or WebM with H.264, H.265, VP8, VP9 or AV1. The content decides, not the name |
+| `video_too_large` | 413 | Over 100 MB, declared or received |
+| `bad_video` | 422 | Damaged, incomplete or without usable frames |
+| `bad_video_dimensions` | 422 | Under 64 px, or over 1920x1080 in either direction |
+| `video_too_long` | 422 | Over 5 minutes |
+| `upload_timeout` | 408 | Nothing for 20 s, or not finished in 10 minutes |
+| `server_full` | 429 | Three videos are held already, or this workspace has one |
+
+After the check, `reason` gives `analysis_timeout` (20 minutes), `analysis_failed`, `bad_video` or
+`video_too_long`.
 
 ## Inference interface (built)
 
@@ -232,10 +286,11 @@ The API layer converts pixels to 0 to 1. Any replacement model must keep this in
 |---|---|
 | Live frame | 512 KB, 1280 px longest side, JPEG only; dimensions checked before decoding |
 | Image file | 8 MB, 32 to 4096 px a side, one at a time |
-| Uploaded video | 100 MB, 5 minutes, 1920 px longest side |
+| Uploaded video | 100 MB, 5 minutes, 1920x1080 in either direction |
 | Lines / regions / points of a region | 0 to 4 / 0 to 4 / 3 to 12 |
 | Text message | 8 KB |
 | Kept per session | 24 hours of minutes; older ones are folded into `earlier_crossings`. 2,000 tracks, each forgotten 10 s after it was last seen |
 | Names | 80 characters |
 | Live sessions | 2, to be reset from a measurement on the host |
-| Queued videos | 3 |
+| Open live connections | 32 |
+| Videos held at once | 3 on the server, including the one being analysed; 1 per workspace |

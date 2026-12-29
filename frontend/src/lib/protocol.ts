@@ -82,7 +82,10 @@ export interface ReadyMessage {
   type: "ready";
   session_id: string;
   resumed: boolean;
-  next_sequence: number;
+  image_size: number;
+  max_fps: number;
+  heartbeat_ms: number;
+  next_frame_id: number;
   min_captured_ms: number;
   max_width: number;
   max_bytes: number;
@@ -92,10 +95,13 @@ export interface ReadyMessage {
 export interface ResultMessage {
   type: "result";
   session_id: string;
-  sequence: number;
+  frame_id: number;
   captured_ms: number;
   inference_ms: number;
   processing_ms: number;
+  /** Size of the picture that these results describe. */
+  width: number;
+  height: number;
   vehicles: Vehicle[];
   duration_ms: number;
   counting: CountingUpdate;
@@ -104,7 +110,8 @@ export interface ResultMessage {
 export type ServerMessage =
   | ReadyMessage
   | ResultMessage
-  | { type: "frame_error"; session_id: string; sequence: number; code: string }
+  | { type: "frame_error"; session_id: string; frame_id: number; code: string }
+  | { type: "pong"; session_id: string; sent_ms: number }
   | { type: "counting"; session_id: string; counting: CountingState }
   | { type: "config_error"; session_id: string; code: string; detail: string }
   | {
@@ -117,11 +124,11 @@ export type ServerMessage =
 
 const HEADER_BYTES = 12;
 
-/** uint32 sequence and float64 capture time, big-endian, then the JPEG. */
-export function encodeFrame(sequence: number, capturedMs: number, jpeg: ArrayBuffer): ArrayBuffer {
+/** uint32 frame ID and float64 capture time, big-endian, then the JPEG. */
+export function encodeFrame(frameId: number, capturedMs: number, jpeg: ArrayBuffer): ArrayBuffer {
   const message = new Uint8Array(HEADER_BYTES + jpeg.byteLength);
   const view = new DataView(message.buffer);
-  view.setUint32(0, sequence);
+  view.setUint32(0, frameId);
   view.setFloat64(4, capturedMs);
   message.set(new Uint8Array(jpeg), HEADER_BYTES);
   return message.buffer;

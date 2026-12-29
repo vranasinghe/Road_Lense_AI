@@ -49,7 +49,7 @@ test("shows tracked vehicles, live readings, and releases the camera on stop", a
 
 test("reconnects after losing the connection and keeps the vehicle's ID", async ({ page }) => {
   let sockets = 0;
-  await page.routeWebSocket(/\/stream$/, (socket) => {
+  await page.routeWebSocket(/\/ws\/live\//, (socket) => {
     sockets += 1;
     const server = socket.connectToServer();
     if (sockets === 1) {
@@ -115,7 +115,7 @@ test("leaving the page ends the session at once", async ({ page, request }) => {
 });
 
 test("warns when processing is slow", async ({ page }) => {
-  await page.routeWebSocket(/\/stream$/, (socket) => {
+  await page.routeWebSocket(/\/ws\/live\//, (socket) => {
     const server = socket.connectToServer();
     server.onMessage((message) => {
       setTimeout(() => socket.send(message), 400);
@@ -124,7 +124,7 @@ test("warns when processing is slow", async ({ page }) => {
   await startLive(page);
   const fps = async () => parseFloat(await page.getByTestId("fps").innerText());
   await expect.poll(fps).toBeLessThan(5);
-  await expect(page.getByTestId("slow-warning")).toBeVisible();
+  await expect(page.getByTestId("slow-warning")).toContainText("lower analysis detail");
   await stopLive(page);
 });
 

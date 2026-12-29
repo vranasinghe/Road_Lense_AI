@@ -3,10 +3,11 @@
 Real-time traffic intelligence from a phone camera, laptop camera or uploaded road video:
 detect, classify, track and count vehicles, then turn the results into traffic analytics.
 
-**Status: Phase 04 (regions and reliable counting).** The browser streams a camera to the server and draws tracked
+**Status: Phase 05 (live monitoring and uploaded video).** The browser streams a camera to the server and draws tracked
 vehicle boxes. Draw a line across the road to count vehicles by type and direction, with live charts, and a region
 around it to ignore everything else.
-There is no video upload, database or public deployment yet, so counts last only as long as the session. **Accuracy on real traffic is not established:**
+A video file can be analysed in the same way, using its own frame times.
+There is no database or public deployment yet, so counts last only as long as the session. **Accuracy on real traffic is not established:**
 counts were compared with only five short clips so far ([results](docs/COUNTING.md#real-clips)).
 
 ## Quick start
@@ -30,13 +31,14 @@ npm ci
 npm run dev
 ```
 
-Then open <http://localhost:3100> and press **Start camera**.
+Then open <http://localhost:3100> and press **Start camera**, or choose **Video file**. A phone needs HTTPS; see the
+[development guide](docs/DEVELOPMENT.md).
 
 ## Repository layout
 
 | Folder | Contents |
 |---|---|
-| `backend/app/` | Server: `api`, `core` (settings, logging), `services` (live sessions), `vision`, `tracking`, `analytics` (counting and totals) |
+| `backend/app/` | Server: `api`, `core` (settings, logging), `services` (live sessions, uploads), `vision`, `tracking`, `analytics` (counting and totals) |
 | `frontend/` | Next.js interface |
 | `ml/evaluation/` | Counting simulation, clip labels, and scoring against them |
 | `scripts/` | Model download, benchmarks and the synthetic test camera |
@@ -57,6 +59,7 @@ Folders for the database, datasets, training and deployment are added when they 
 - [Development guide](docs/DEVELOPMENT.md)
 - [Model and data licensing](docs/LICENSING.md)
 - [Requirement traceability](docs/TRACEABILITY.md)
+- [Phase 05 report](docs/phases/PHASE-05-REPORT.md)
 - [Phase 04 report](docs/phases/PHASE-04-REPORT.md)
 - [Phase 03 report](docs/phases/PHASE-03-REPORT.md)
 - [Phase 02 report](docs/phases/PHASE-02-REPORT.md)
