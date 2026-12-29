@@ -89,23 +89,27 @@ class ClassResult:
     counts: Array  # threshold x detection; False where it lies on an ignored vehicle
     truths: Array  # labelled vehicles in each picture
 
-    def average_precision(self, weights: Array) -> Array:
-        """For each threshold. weights says how often each picture counts."""
+    def curve(self, weights: Array) -> Array:
+        """Precision at each of the 101 recall points, one row per threshold."""
         total = float((self.truths * weights).sum())
         if not total:
-            return np.full(len(self.right), np.nan)
+            return np.full((len(self.right), len(RECALL_POINTS)), np.nan)
         w = weights[self.picture]
         good = np.cumsum(self.right * w, axis=1)
         seen = np.cumsum(self.counts * w, axis=1)
         recall, precision = good / total, good / np.maximum(seen, 1e-12)
-        result = np.zeros(len(self.right))
+        result = np.zeros((len(self.right), len(RECALL_POINTS)))
         for row in range(len(self.right)):
             if not recall.shape[1]:
                 continue
             best = np.maximum.accumulate(precision[row][::-1])[::-1]
             at = np.searchsorted(recall[row], RECALL_POINTS, side="left")
-            result[row] = np.where(at < len(best), best[np.minimum(at, len(best) - 1)], 0.0).mean()
+            result[row] = np.where(at < len(best), best[np.minimum(at, len(best) - 1)], 0.0)
         return result
+
+    def average_precision(self, weights: Array) -> Array:
+        """For each threshold. weights says how often each picture counts."""
+        return np.asarray(self.curve(weights).mean(axis=1))
 
     def at(self, confidence: float, weights: Array) -> dict[str, float | int | None]:
         """Precision and recall at IoU 0.5."""

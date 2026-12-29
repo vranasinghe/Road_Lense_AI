@@ -143,6 +143,9 @@ Rules written before training ([promotion.json](../ml/evaluation/promotion.json)
 | Fast enough | Pass: 25.7 ms on the CPU, 95th percentile | Pass: 59.4 ms on the CPU, 95th percentile |
 | Shown in Sri Lanka | **Fail:** no Sri Lankan pictures | **Fail:** no Sri Lankan pictures |
 
+The table is the decision as recorded in Phase 08. Since an [amendment](evaluation/PROMOTION_DECISION.md#protocol-amendment-of-2026-12-29) on 2026-12-29, "every type usable" is measured on the Sri Lankan test set,
+which does not exist yet, so both models still fail it. No limit changed.
+
 **Decision: not approved.** `yolo26n-v8.4.0` stays the default. To try one of them, see [choosing the version that runs](TRAINING.md#choosing-the-version-that-runs).
 
 ## Intended use
@@ -153,8 +156,9 @@ Rules written before training ([promotion.json](../ml/evaluation/promotion.json)
 
 ## Limitations
 
-- **One city, one month, daylight.** Vehicles, paint colours and road scenes differ in Sri Lanka. Many Bengaluru three-wheelers are green and yellow, a colour the model may
-  rely on. This was not tested.
+- **One city, one month, daylight.** Vehicles, paint colours and road scenes differ in Sri Lanka. Many Bengaluru three-wheelers are green and yellow, and **both models rely on it in part**:
+  painted red by software, recall fell from 0.826 to 0.579 (7n) and from 0.879 to 0.725 (7s), on validation pictures ([error analysis](evaluation/ERROR_ANALYSIS.md)).
+- **Small vans are mostly called cars.** On validation pictures 7n found 0.215 and 7s 0.385 of them, against 0.677 and 0.726 of large ones.
 - **Places were told apart by software,** and a few may be in both training and test data, which would make scores slightly too high.
 - **Labels come from students correcting another model,** so its habits may be in them.
 - **Only one training run for each size.** How much results change with another seed is unknown.
@@ -163,5 +167,5 @@ Rules written before training ([promotion.json](../ml/evaluation/promotion.json)
 
 ## What would change the decision
 
-1. A Sri Lankan test set, as described in [DATASETS.md](DATASETS.md#adding-sri-lankan-footage).
-2. More vans and bicycles, from Sri Lanka if possible, for training and testing. The test set needs at least 100 of each.
+1. A Sri Lankan test set, as described in the [plan](EVALUATION_PLAN.md).
+2. More vans and bicycles, from Sri Lanka if possible, for training and testing. The Sri Lankan test set needs at least 100 of each type.

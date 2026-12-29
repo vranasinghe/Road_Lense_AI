@@ -34,7 +34,8 @@ $env:PYTHONPATH = (Get-Location).Path
    python ml/evaluation/evaluate_detector.py yolo26n-v8.4.0 roadlens7n --split test --final "first measurement" --output docs/evidence/my-test.json
    ```
 
-6. Let the rules decide:
+6. Measure on frozen Sri Lankan recordings, once they exist: [detection](evaluation/DETECTION.md), [counting](evaluation/COUNTING.md), [tracking](evaluation/TRACKING.md).
+7. Let the rules decide. Add `--sri-lanka` with the detection report of step 6; without it, the last rule fails:
 
    ```powershell
    python ml/evaluation/promote.py roadlens7n --evaluation docs/evidence/my-test.json
@@ -81,6 +82,14 @@ These are reasoned starting values, not the result of a search.
 - **Intervals:** 95%, from resampling whole places, because pictures of one place are alike.
 - **Hidden vehicles** are estimated: at least 30% of the box is covered by the box of a nearer vehicle. UVH-26 does not mark them.
 
+## Before training again
+
+No training was done in Phase 11: there are no separate Sri Lankan training and validation places. When there are:
+
+- Choose every setting on validation places. Neither test set may guide a choice.
+- Train each configuration with **at least three seeds**, under a new name for each. An existing experiment is never overwritten.
+- What to try first, and why: [error analysis](evaluation/ERROR_ANALYSIS.md#if-training-data-becomes-available).
+
 ## Choosing the version that runs
 
 Every version is recorded in `backend/app/vision/models.json` with its checksum, classes, result, and whether it is approved.
@@ -99,12 +108,12 @@ Every version is recorded in `backend/app/vision/models.json` with its checksum,
 
 ## The rules for approval
 
-`ml/evaluation/promotion.json`, written before any model was trained. **All** must pass:
+`ml/evaluation/promotion.json`, written before any model was trained, and amended once since. **All** must pass:
 
 | Rule | Limit |
 |---|---|
 | Better than the baseline on shared classes | The whole 95% interval of the gain in mAP50 is above 0 |
 | No shared class much worse | AP50 falls by at most 0.03 |
-| Every class usable | AP50 at least 0.5, with at least 100 labelled vehicles |
+| Every class usable | AP50 at least 0.5, with at least 100 labelled vehicles, **on the Sri Lankan test set** ([amended](evaluation/PROMOTION_DECISION.md#protocol-amendment-of-2026-12-29) on 2026-12-29) |
 | Fast enough | At most 90 ms on the reference CPU, 95th percentile |
 | Shown in Sri Lanka | At least 300 labelled vehicles from 3 places there, with mAP50 of at least 0.5 |

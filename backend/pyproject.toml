@@ -70,8 +70,8 @@ known-first-party = ["app", "matching", "ml"]
 strict = true
 mypy_path = ".."
 explicit_package_bases = true
-files = ["app", "../ml/evaluation/matching.py", "../ml/evaluation/detection_metrics.py", "../ml/evaluation/evaluate_detector.py", "../ml/evaluation/promote.py", "../ml/datasets", "../ml/training", "../infrastructure/monitor.py"]
+files = ["app", "../ml/evaluation/matching.py", "../ml/evaluation/detection_metrics.py", "../ml/evaluation/evaluate_detector.py", "../ml/evaluation/evaluate_recordings.py", "../ml/evaluation/tracking_metrics.py", "../ml/evaluation/agreement.py", "../ml/evaluation/promote.py", "../ml/datasets", "../ml/training", "../infrastructure/monitor.py"]
 [[tool.mypy.overrides]]
-module = ["ultralytics.*"]
+module = ["ultralytics.*", "lap.*"]
 ignore_missing_imports = true
 follow_imports = "skip"

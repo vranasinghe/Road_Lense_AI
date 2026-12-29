@@ -1,0 +1,480 @@
+{
+ "date": "2026-12-29",
+ "dataset": "uvh26-7c-v1",
+ "split": "val",
+ "models": {
+  "roadlens7n": {
+   "sha256": "4199e9f2f1accfabe30b7dcf3e477fcb1e224bc92955bf4578b133cdba44f216",
+   "vans": {
+    "all": {
+     "vehicles": 127,
+     "places": 78,
+     "recall": 0.441,
+     "called": {
+      "van": 56,
+      "car": 47,
+      "not found": 9,
+      "truck": 9,
+      "bus": 5,
+      "three_wheeler": 1
+     }
+    },
+    "source type": {
+     "Tempo-traveller": {
+      "vehicles": 62,
+      "places": 45,
+      "recall": 0.677,
+      "called": {
+       "van": 42,
+       "truck": 7,
+       "bus": 5,
+       "car": 5,
+       "not found": 3
+      }
+     },
+     "Van": {
+      "vehicles": 65,
+      "places": 45,
+      "recall": 0.215,
+      "called": {
+       "car": 42,
+       "van": 14,
+       "not found": 6,
+       "truck": 2,
+       "three_wheeler": 1
+      }
+     }
+    },
+    "height at 640": {
+     "32 to 96 px": {
+      "vehicles": 67,
+      "places": 50,
+      "recall": 0.388,
+      "called": {
+       "car": 27,
+       "van": 26,
+       "not found": 5,
+       "truck": 5,
+       "bus": 3,
+       "three_wheeler": 1
+      }
+     },
+     "over 96 px": {
+      "vehicles": 32,
+      "places": 28,
+      "recall": 0.656,
+      "called": {
+       "van": 21,
+       "car": 8,
+       "truck": 2,
+       "bus": 1
+      }
+     },
+     "under 32 px": {
+      "vehicles": 28,
+      "places": 16,
+      "recall": 0.321,
+      "called": {
+       "car": 12,
+       "van": 9,
+       "not found": 4,
+       "truck": 2,
+       "bus": 1
+      }
+     }
+    },
+    "hidden": {
+     "30% or more": {
+      "vehicles": 17,
+      "places": 14,
+      "recall": 0.353,
+      "called": {
+       "car": 10,
+       "van": 6,
+       "not found": 1
+      }
+     },
+     "less": {
+      "vehicles": 110,
+      "places": 70,
+      "recall": 0.455,
+      "called": {
+       "van": 50,
+       "car": 37,
+       "truck": 9,
+       "not found": 8,
+       "bus": 5,
+       "three_wheeler": 1
+      }
+     }
+    },
+    "picture": {
+     "brighter half": {
+      "vehicles": 60,
+      "places": 42,
+      "recall": 0.4,
+      "called": {
+       "van": 24,
+       "car": 21,
+       "truck": 6,
+       "not found": 5,
+       "bus": 4
+      }
+     },
+     "darker half": {
+      "vehicles": 67,
+      "places": 41,
+      "recall": 0.478,
+      "called": {
+       "van": 32,
+       "car": 26,
+       "not found": 4,
+       "truck": 3,
+       "three_wheeler": 1,
+       "bus": 1
+      }
+     }
+    },
+    "reported_vans_that_are": {
+     "van": 66,
+     "car": 27,
+     "no label": 9,
+     "bus": 7,
+     "truck": 6
+    }
+   },
+   "three_wheelers": {
+    "as photographed": {
+     "vehicles": 2219,
+     "recall": 0.826,
+     "called": {
+      "three_wheeler": 1833,
+      "not found": 295,
+      "truck": 52,
+      "car": 25,
+      "motorcycle": 13,
+      "bus": 1
+     }
+    },
+    "SYNTHETIC: painted red": {
+     "vehicles": 2219,
+     "recall": 0.579,
+     "called": {
+      "three_wheeler": 1285,
+      "not found": 626,
+      "car": 186,
+      "truck": 72,
+      "motorcycle": 44,
+      "van": 5,
+      "bus": 1
+     }
+    },
+    "SYNTHETIC: painted yellow": {
+     "vehicles": 2219,
+     "recall": 0.836,
+     "called": {
+      "three_wheeler": 1854,
+      "not found": 290,
+      "truck": 48,
+      "car": 14,
+      "motorcycle": 11,
+      "bus": 2
+     }
+    },
+    "SYNTHETIC: painted green": {
+     "vehicles": 2219,
+     "recall": 0.779,
+     "called": {
+      "three_wheeler": 1728,
+      "not found": 419,
+      "truck": 35,
+      "car": 22,
+      "motorcycle": 15
+     }
+    },
+    "SYNTHETIC: painted blue": {
+     "vehicles": 2219,
+     "recall": 0.643,
+     "called": {
+      "three_wheeler": 1426,
+      "not found": 516,
+      "car": 142,
+      "truck": 66,
+      "motorcycle": 52,
+      "van": 15,
+      "bus": 2
+     }
+    },
+    "SYNTHETIC: whole picture grey": {
+     "vehicles": 2219,
+     "recall": 0.497,
+     "called": {
+      "three_wheeler": 1103,
+      "not found": 760,
+      "car": 237,
+      "truck": 56,
+      "motorcycle": 47,
+      "van": 15,
+      "bus": 1
+     }
+    }
+   },
+   "SYNTHETIC: number plates hidden": {
+    "map50_before": 0.7254963082285589,
+    "map50_after": 0.717258672688042,
+    "ap50_change": {
+     "car": 0.0028,
+     "motorcycle": -0.0147,
+     "three_wheeler": -0.003,
+     "bus": -0.007,
+     "truck": -0.0165,
+     "van": 0.012,
+     "bicycle": -0.0311
+    }
+   }
+  },
+  "roadlens7s": {
+   "sha256": "71a6f40ab3fd3c468a6c7fb9b425ddc6c060a7e2242c55160ea8ffedd899f6f2",
+   "vans": {
+    "all": {
+     "vehicles": 127,
+     "places": 78,
+     "recall": 0.551,
+     "called": {
+      "van": 70,
+      "car": 43,
+      "bus": 8,
+      "truck": 3,
+      "not found": 3
+     }
+    },
+    "source type": {
+     "Tempo-traveller": {
+      "vehicles": 62,
+      "places": 45,
+      "recall": 0.726,
+      "called": {
+       "van": 45,
+       "bus": 7,
+       "car": 7,
+       "truck": 2,
+       "not found": 1
+      }
+     },
+     "Van": {
+      "vehicles": 65,
+      "places": 45,
+      "recall": 0.385,
+      "called": {
+       "car": 36,
+       "van": 25,
+       "not found": 2,
+       "truck": 1,
+       "bus": 1
+      }
+     }
+    },
+    "height at 640": {
+     "32 to 96 px": {
+      "vehicles": 67,
+      "places": 50,
+      "recall": 0.537,
+      "called": {
+       "van": 36,
+       "car": 26,
+       "bus": 4,
+       "truck": 1
+      }
+     },
+     "over 96 px": {
+      "vehicles": 32,
+      "places": 28,
+      "recall": 0.75,
+      "called": {
+       "van": 24,
+       "car": 6,
+       "truck": 1,
+       "bus": 1
+      }
+     },
+     "under 32 px": {
+      "vehicles": 28,
+      "places": 16,
+      "recall": 0.357,
+      "called": {
+       "car": 11,
+       "van": 10,
+       "bus": 3,
+       "not found": 3,
+       "truck": 1
+      }
+     }
+    },
+    "hidden": {
+     "30% or more": {
+      "vehicles": 17,
+      "places": 14,
+      "recall": 0.294,
+      "called": {
+       "car": 11,
+       "van": 5,
+       "not found": 1
+      }
+     },
+     "less": {
+      "vehicles": 110,
+      "places": 70,
+      "recall": 0.591,
+      "called": {
+       "van": 65,
+       "car": 32,
+       "bus": 8,
+       "truck": 3,
+       "not found": 2
+      }
+     }
+    },
+    "picture": {
+     "brighter half": {
+      "vehicles": 60,
+      "places": 42,
+      "recall": 0.533,
+      "called": {
+       "van": 32,
+       "car": 16,
+       "bus": 7,
+       "not found": 3,
+       "truck": 2
+      }
+     },
+     "darker half": {
+      "vehicles": 67,
+      "places": 41,
+      "recall": 0.567,
+      "called": {
+       "van": 38,
+       "car": 27,
+       "truck": 1,
+       "bus": 1
+      }
+     }
+    },
+    "reported_vans_that_are": {
+     "van": 81,
+     "car": 27,
+     "no label": 20,
+     "truck": 9,
+     "bus": 6,
+     "three_wheeler": 4
+    }
+   },
+   "three_wheelers": {
+    "as photographed": {
+     "vehicles": 2219,
+     "recall": 0.879,
+     "called": {
+      "three_wheeler": 1950,
+      "not found": 201,
+      "truck": 40,
+      "car": 14,
+      "motorcycle": 8,
+      "van": 5,
+      "bus": 1
+     }
+    },
+    "SYNTHETIC: painted red": {
+     "vehicles": 2219,
+     "recall": 0.725,
+     "called": {
+      "three_wheeler": 1609,
+      "not found": 419,
+      "car": 90,
+      "truck": 81,
+      "motorcycle": 11,
+      "van": 5,
+      "bus": 4
+     }
+    },
+    "SYNTHETIC: painted yellow": {
+     "vehicles": 2219,
+     "recall": 0.896,
+     "called": {
+      "three_wheeler": 1989,
+      "not found": 181,
+      "truck": 33,
+      "motorcycle": 7,
+      "car": 6,
+      "van": 2,
+      "bus": 1
+     }
+    },
+    "SYNTHETIC: painted green": {
+     "vehicles": 2219,
+     "recall": 0.824,
+     "called": {
+      "three_wheeler": 1829,
+      "not found": 320,
+      "truck": 42,
+      "car": 15,
+      "motorcycle": 8,
+      "van": 3,
+      "bus": 2
+     }
+    },
+    "SYNTHETIC: painted blue": {
+     "vehicles": 2219,
+     "recall": 0.773,
+     "called": {
+      "three_wheeler": 1716,
+      "not found": 361,
+      "car": 70,
+      "truck": 44,
+      "motorcycle": 15,
+      "van": 12,
+      "bus": 1
+     }
+    },
+    "SYNTHETIC: whole picture grey": {
+     "vehicles": 2219,
+     "recall": 0.647,
+     "called": {
+      "three_wheeler": 1435,
+      "not found": 610,
+      "car": 87,
+      "truck": 47,
+      "motorcycle": 24,
+      "van": 14,
+      "bus": 2
+     }
+    }
+   },
+   "SYNTHETIC: number plates hidden": {
+    "map50_before": 0.7635752441166908,
+    "map50_after": 0.7484188015708961,
+    "ap50_change": {
+     "car": 0.0005,
+     "motorcycle": -0.0158,
+     "three_wheeler": -0.0002,
+     "bus": -0.0016,
+     "truck": -0.0114,
+     "van": -0.0168,
+     "bicycle": -0.0608
+    }
+   }
+  }
+ },
+ "van_source_types": {
+  "in the whole source": {
+   "Van": 2186,
+   "Tempo-traveller": 1680
+  },
+  "train": {
+   "Van": 362,
+   "Tempo-traveller": 275
+  },
+  "val": {
+   "Van": 65,
+   "Tempo-traveller": 62
+  }
+ }
+}

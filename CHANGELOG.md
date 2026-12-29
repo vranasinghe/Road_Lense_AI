@@ -2,6 +2,16 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Nothing has been released to the public yet.
 
+## Not yet in a version
+
+**Added**
+
+- Tools for measuring RoadLens on Sri Lankan roads: register of recordings, blurring, comparison of two labellers, detection, counting and tracking scores. The application itself did not change
+
+**Changed**
+
+- The approval rule "every type usable" is measured on the Sri Lankan test set. Its limits are the same, and no model is approved
+
 ## 0.10.0, not released
 
 **Added**

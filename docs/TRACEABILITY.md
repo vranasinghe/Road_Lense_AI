@@ -65,3 +65,15 @@ Browser evidence uses real inference with a **synthetic camera** in desktop Chro
 | NFR-OBS-01 | Met | `core/metrics.py`, `core/logging.py`, `infrastructure/monitor.py` | `test_guard.py`, `test_operations.py`, `check_stack.py` | |
 
 **Blocked:** NFR-PER-04, speed on the chosen host, because no host was rented. In a container with 2 processors of the development computer it was 25 frames a second ([BENCHMARKS.md](BENCHMARKS.md)).
+
+## Evaluation methodology (section 6 of the SRS)
+
+| Rule | State | Where | Checked by |
+|---|---|---|---|
+| Source, licence, permission recorded | Ready, no data | `ml/datasets/recordings.py` | `test_recordings.py` |
+| Split by site, before tuning | Ready, no data | `recordings.py assign`, `freeze` | `test_whole_places_are_assigned_once_and_the_test_set_comes_first` |
+| Labels checked by a second person | Ready, no labels | `ml/evaluation/agreement.py` | `test_two_people_and_their_boxes`, `..._crossings` |
+| Detection for each class | India only | `ml/evaluation/evaluate_recordings.py` | `phase-11-rehearsal.json` |
+| HOTA, IDF1, identity switches | Ready, no labelled tracks | `ml/evaluation/tracking_metrics.py` | `phase-11-trackeval.json` |
+| Counting: 0.90, 0.90, 10%, type 0.75 | **Unvalidated** | `evaluate_recordings.py counting` | `test_the_counting_requirement_is_the_one_of_the_specification` |
+| Congestion, speed | **Unvalidated** | [Plan](EVALUATION_PLAN.md#what-to-measure) | No labels, no reference |

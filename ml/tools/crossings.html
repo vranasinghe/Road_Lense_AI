@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Mark crossings</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 1.5rem auto; max-width: 70rem; padding: 0 1rem; color: #14181f; background: #fff }
+  h1 { font-size: 1.4rem }
+  #stage { position: relative; background: #000; line-height: 0 }
+  video { width: 100% }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .75rem 0 }
+  button, select, input { font: inherit; padding: .4rem .8rem; min-height: 2.75rem }
+  button[aria-pressed=true] { background: #14181f; color: #fff }
+  table { border-collapse: collapse; width: 100% }
+  th, td { text-align: left; border-bottom: 1px solid #c9ced6; padding: .3rem .5rem }
+  #list { max-height: 18rem; overflow: auto }
+</style>
+<h1>Mark crossings</h1>
+<p>The video stays on this computer; nothing is sent. Watch at half speed. When the bottom of a vehicle meets the line, pause, choose its direction and press its number.
+<b>A</b>: from the left to the right side of the line, seen from its start to its end. <b>B</b>: the other way. If the type cannot be told, press 8.</p>
+<div class="row">
+  <label>Video <input type="file" id="file" accept="video/*"></label>
+  <label>Lines <input id="lines" size="34" placeholder="0.1,0.6 0.9,0.6; next line"></label>
+  <label>Line <select id="line"></select></label>
+</div>
+<div id="stage"><video id="video" controls muted></video><canvas id="canvas"></canvas></div>
+<div class="row">
+  <button data-step="-1">Back 1 picture ( , )</button>
+  <button data-step="1">On 1 picture ( . )</button>
+  <button id="play">Play or pause (space)</button>
+  <button id="slow">Half speed</button>
+  <span>Direction:</span>
+  <button data-way="forward" aria-pressed="true">A</button>
+  <button data-way="reverse" aria-pressed="false">B</button>
+</div>
+<div class="row" id="types"></div>
+<div class="row">
+  <button id="save">Save the table</button>
+  <label>Initials or code <input id="who" size="6" maxlength="8"></label>
+  <span id="status" role="status"></span>
+</div>
+<div id="list"><table><thead><tr><th>Time (ms)</th><th>Line</th><th>Direction</th><th>Type</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const types = ["car", "motorcycle", "three_wheeler", "bus", "truck", "van", "bicycle", "ignore"];
+const video = $("video"), canvas = $("canvas");
+let way = "forward", crossings = [], saved = true, name = "video";
+
+const lines = () => $("lines").value.split(";").map((l) => l.trim().split(/\s+/).map((p) => p.split(",").map(Number)))
+  .filter((l) => l.length === 2 && l.flat().length === 4 && l.flat().every((v) => v >= 0 && v <= 1));
+
+function draw() {
+  canvas.width = video.clientWidth; canvas.height = video.clientHeight;
+  const pen = canvas.getContext("2d");
+  const chosen = $("line").value;
+  $("line").replaceChildren(...lines().map((_, i) => new Option(String(i + 1), String(i))));
+  if (chosen) $("line").value = chosen;
+  lines().forEach(([a, b], i) => {
+    const [x, y, u, v] = [a[0] * canvas.width, a[1] * canvas.height, b[0] * canvas.width, b[1] * canvas.height];
+    for (const [width, colour] of [[6, "#000"], [2, "#fff"]]) {
+      pen.lineWidth = width; pen.strokeStyle = colour;
+      pen.beginPath(); pen.moveTo(x, y); pen.lineTo(u, v); pen.stroke();
+    }
+    pen.font = "16px system-ui"; pen.lineWidth = 4; pen.strokeStyle = "#000"; pen.fillStyle = "#fff";
+    pen.strokeText(`${i + 1} start`, x + 6, y - 8); pen.fillText(`${i + 1} start`, x + 6, y - 8);
+  });
+}
+function show() {
+  crossings.sort((a, b) => a.time - b.time || a.line - b.line);
+  $("rows").replaceChildren(...crossings.map((c) => {
+    const row = document.createElement("tr");
+    for (const text of [c.time, c.line + 1, c.way === "forward" ? "A" : "B", c.type.replace("_", "-")]) row.insertCell().textContent = text;
+    const go = document.createElement("button"), remove = document.createElement("button");
+    go.textContent = "Show"; go.onclick = () => { video.pause(); video.currentTime = c.time / 1000; };
+    remove.textContent = "Remove"; remove.onclick = () => { crossings = crossings.filter((o) => o !== c); saved = false; show(); };
+    row.insertCell().append(go, " ", remove);
+    return row;
+  }));
+  $("status").textContent = `${crossings.length} crossings${saved ? "" : ", not saved"}`;
+}
+function add(type) {
+  if (!video.src || !lines().length) { $("status").textContent = "Choose a video and enter a line first"; return; }
+  crossings.push({ time: Math.round(video.currentTime * 1000), line: Number($("line").value || 0), way, type });
+  saved = false; show();
+}
+function turn(to) { way = to; for (const b of document.querySelectorAll("[data-way]")) b.setAttribute("aria-pressed", String(b.dataset.way === to)); }
+const step = (by) => { video.pause(); video.currentTime = Math.max(0, video.currentTime + by / 25); };
+const toggle = () => (video.paused ? video.play() : video.pause());
+
+$("file").onchange = (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  if (!saved && !confirm("The table is not saved. Open another video?")) return;
+  URL.revokeObjectURL(video.src); video.src = URL.createObjectURL(file);
+  name = file.name.replace(/\.[^.]+$/, ""); crossings = []; saved = true; show();
+};
+$("types").append(...types.map((t, i) => { const b = document.createElement("button"); b.textContent = `${i + 1} ${t.replace("_", "-")}`; b.onclick = () => add(t); return b; }));
+$("lines").oninput = draw; video.onloadeddata = draw; addEventListener("resize", draw);
+$("play").onclick = toggle; $("slow").onclick = () => { video.playbackRate = video.playbackRate === 1 ? 0.5 : 1; $("slow").textContent = video.playbackRate === 1 ? "Half speed" : "Full speed"; };
+for (const b of document.querySelectorAll("[data-way]")) b.onclick = () => turn(b.dataset.way);
+for (const b of document.querySelectorAll("[data-step]")) b.onclick = () => step(Number(b.dataset.step));
+addEventListener("keydown", (e) => {
+  if (e.target.matches("input, select") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const key = e.key.toLowerCase();
+  if (key >= "1" && key <= "8") add(types[key - 1]);
+  else if (key === "a") turn("forward");
+  else if (key === "b") turn("reverse");
+  else if (key === ",") step(-1);
+  else if (key === ".") step(1);
+  else if (key === " ") toggle();
+  else return;
+  e.preventDefault();
+});
+$("save").onclick = () => {
+  const who = $("who").value.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!who) { $("status").textContent = "Enter your initials or code first"; $("who").focus(); return; }
+  const text = "time_ms\tline\tdirection\tclass\n" + crossings.map((c) => [c.time, c.line, c.way, c.type].join("\t") + "\n").join("");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], { type: "text/tab-separated-values" }));
+  link.download = `${name}-crossings-${who}.tsv`; link.click();
+  saved = true; show();
+};
+addEventListener("beforeunload", (e) => { if (!saved) e.preventDefault(); });
+show();
+</script>
+</html>

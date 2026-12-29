@@ -87,14 +87,28 @@ A few pictures were taken in low light by cameras in infrared mode.
   `ml/experiments/test_runs.json`.
 - No setting may be chosen from test results. If one is, a new test set is needed.
 
-## Adding Sri Lankan footage
+## Sri Lankan recordings
 
-This is what the project needs most. A useful first set:
+**None yet.** They are what the project needs most. State: [dataset card](evaluation/DATASET_CARD.md). How to film: [collection guide](COLLECTION_GUIDE.md). How to label: [annotation rules](ANNOTATION.md).
 
-- Written permission from whoever owns the camera or the place, and no filming into homes.
-- At least 3 places, and better 10, with at least 300 labelled vehicles in total; at least 100 of each class to judge that class.
-- Day, dusk, night and rain, each from more than one place. Include queues.
-- One picture every few seconds, not every video frame: neighbouring frames are nearly the same picture.
-- Labels by [these rules](ANNOTATION.md), 10% of them by a second person.
-- Faces and number plates blurred before anyone else sees the pictures.
-- Kept in `data/`, which Git ignores, and never published without permission.
+Everything is under `data/recordings/`, which Git ignores:
+
+| Folder | Holds | Who may see it |
+|---|---|---|
+| `private/` | Permissions and exact places | Owner |
+| `raw/` | Videos as filmed, never changed | Owner, and the two people who mark crossings |
+| `frames/` | Still pictures before blurring | Owner |
+| `pictures/` | Blurred pictures | Labellers |
+| `labels/<recording>/` | Labels of each person, and the final ones | Labellers |
+
+| Step | Command | What it checks |
+|---|---|---|
+| Register | `ml/datasets/recordings.py add` | Every picture can be read, times increase, size, speed, length, blank or repeated pictures, moved camera |
+| Check again | `ml/datasets/recordings.py check` | The same, unchanged checksum, and overdue deletion |
+| Assign splits | `ml/datasets/recordings.py assign` | One split for each place; first three to the test set |
+| Take pictures | `ml/datasets/frames.py extract` | Leaves out pictures in which nothing moved |
+| Blur | `ml/datasets/frames.py blur` | Stops if a picture was not looked at |
+| Freeze | `ml/datasets/recordings.py freeze <version>` | Labels agreed by two people; no picture and no view in two splits; no place in two splits; at least three test places |
+| Verify | `ml/datasets/recordings.py verify <version>` | Nothing changed since |
+
+Finding one view under two codes compares fixed points in one picture of each recording. It can miss a place filmed from two sides, so the owner's knowledge of the places comes first.

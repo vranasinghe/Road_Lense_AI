@@ -14,7 +14,7 @@ import platform
 import sys
 import time
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -88,20 +88,27 @@ def thin(frames: list[SeenFrame], fps: float | None) -> list[SeenFrame]:
     return kept
 
 
-def count(clip: Clip, line: Line, fps: float | None, regions: tuple[Region, ...] = ()) -> Any:
+def count_crossings(
+    frames: list[SeenFrame],
+    size: tuple[int, int],
+    lines: Sequence[Line],
+    regions: tuple[Region, ...] = (),
+) -> tuple[list[Event], int]:
     """Counted crossings, and how many temporary IDs were given out."""
-    tracker, counter = (
-        SessionTracker(),
-        LineCounter([line], get_settings().counting_dead_band, regions),
-    )
-    width, height = clip.size
+    tracker = SessionTracker()
+    counter = LineCounter(list(lines), get_settings().counting_dead_band, regions)
+    width, height = size
     ids: set[int] = set()
     found = []
-    for frame in thin(clip.frames, fps):
+    for frame in frames:
         vehicles = tracker.update(frame.detections, (height, width), frame.captured_ms)
         ids.update(v.track_id for v in vehicles)
         found += counter.update(frame.captured_ms, observe(vehicles, width, height), width / height)
-    return [Event(c.captured_ms, 0, c.direction, c.vehicle_class) for c in found], len(ids)
+    return [Event(c.captured_ms, c.line, c.direction, c.vehicle_class) for c in found], len(ids)
+
+
+def count(clip: Clip, line: Line, fps: float | None, regions: tuple[Region, ...] = ()) -> Any:
+    return count_crossings(thin(clip.frames, fps), clip.size, [line], regions)
 
 
 def compare(events: list[Event], label: dict[str, Any], only: Direction | None = None) -> Any:
@@ -174,7 +181,7 @@ def main() -> None:
         for fps in [None, *args.fps]:
             results = []
             for clip, label in zip(clips, labels, strict=True):
-                line = Line(*(Point(*p) for p in label["line"]))
+                line = Line(Point(*label["line"][0]), Point(*label["line"][1]))
                 events, ids = count(clip, line, fps)
                 results.append({"file": clip.file, "ids": ids, **compare(events, label)})
             run = {
@@ -195,7 +202,9 @@ def main() -> None:
             report["runs"].append(run)
             print(size, fps or "filmed", json.dumps(run["all"]), flush=True)
         near = labels[0]
-        events, _ = count(clips[0], Line(*(Point(*p) for p in near["line"])), None, (NEAR_SIDE,))
+        events, _ = count(
+            clips[0], Line(Point(*near["line"][0]), Point(*near["line"][1])), None, (NEAR_SIDE,)
+        )
         region = summary([compare(events, near, Direction.REVERSE)])
         report["runs"].append(
             {"image_size": size, "region": "near side of lysaker.ogv", "all": region}

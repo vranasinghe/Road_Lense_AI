@@ -1,9 +1,11 @@
 """Decide from recorded evidence whether a trained model may be used, and record the decision.
 
     python ml/evaluation/promote.py roadlens7n --evaluation docs/evidence/phase-08-test.json
+    python ml/evaluation/promote.py ... --sri-lanka docs/evidence/my-detection.json
 
 Adds the model to backend/app/vision/models.json with approved true or false. The rules are in
-promotion.json and were written before any result existed. A model that fails can still be tried
+promotion.json and were written before any result existed; its one amendment, about where a rule is
+measured, was made before any Sri Lankan result. A model that fails can still be tried
 with ROADLENS_ALLOW_UNAPPROVED_MODEL=true, and ROADLENS_MODEL chooses the version, so going back to
 the baseline means changing one setting.
 """
@@ -22,6 +24,7 @@ from ml.datasets.taxonomy import CLASSES, SHARED  # noqa: E402
 
 RULES = Path(__file__).with_name("promotion.json")
 EXPERIMENTS = ROOT / "ml" / "experiments"
+MANIFESTS = ROOT / "ml" / "datasets" / "manifests"
 
 
 def decide(
@@ -36,15 +39,18 @@ def decide(
         for c in SHARED
     }
     worst = max(drops, key=lambda c: drops[c])
-    seven = new["all_seven_classes"]["per_class"]
+    cpu = new["speed"]["cpu"]["p95_ms"]
+    local, asked = report.get("sri_lanka", {}).get(name), rules["shown_in_sri_lanka"]
+    # Judged on the Sri Lankan test set only: see "amendments" in promotion.json.
     usable = rules["every_class_usable"]
+    nothing = {"vehicles": 0, "ap50": None}
+    seven = {c: ((local or {}).get("per_class") or {}).get(c, nothing) for c in CLASSES}
     weak = [
         c
         for c in CLASSES
-        if seven[c]["vehicles"] < usable["min_vehicles"] or seven[c]["ap50"] < usable["min_ap50"]
+        if seven[c]["vehicles"] < usable["min_vehicles"]
+        or (seven[c]["ap50"] or 0.0) < usable["min_ap50"]
     ]
-    cpu = new["speed"]["cpu"]["p95_ms"]
-    local, asked = report.get("sri_lanka", {}).get(name), rules["shown_in_sri_lanka"]
     return {
         "better_on_shared_classes": {
             "passed": gain["interval_95"][0]
@@ -58,9 +64,12 @@ def decide(
         },
         "every_class_usable": {
             "passed": not weak,
-            "measured": "too few examples or too low: "
+            "measured": "no Sri Lankan pictures"
+            if not local
+            else "too few examples or too low: "
             + ", ".join(
-                f"{c} (AP50 {seven[c]['ap50']:.3f}, {seven[c]['vehicles']} vehicles)" for c in weak
+                f"{c} (AP50 {seven[c]['ap50'] or 0.0:.3f}, {seven[c]['vehicles']} vehicles)"
+                for c in weak
             )
             if weak
             else "all seven",
@@ -76,9 +85,29 @@ def decide(
                 and local["places"] >= asked["min_places"]
                 and local["map50"] >= asked["min_ap50"]
             ),
-            "measured": f"{local['vehicles']} vehicles" if local else "no Sri Lankan pictures",
+            "measured": f"{local['vehicles']} vehicles, {local['places']} places, "
+            f"mAP50 {local['map50']:.3f}"
+            if local
+            else "no Sri Lankan pictures",
         },
     }
+
+
+def local_result(name: str, sha256: str, local: dict[str, Any], manifests: Path) -> dict[str, Any]:
+    """The Sri Lankan part of the evidence, after checking that it is about this model and a
+    frozen test set. A score that the model could not get counts as 0."""
+    path = manifests / f"{local['dataset']}.json"
+    if not path.is_file():
+        raise SystemExit("The Sri Lankan test set has no manifest")
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    if local["split"] != "test" or manifest["digest"] != local["dataset_digest"]:
+        raise SystemExit("Promotion needs the frozen Sri Lankan test set")
+    if any(not p.startswith("lk-") for p in manifest["places"]["test"]):
+        raise SystemExit("Some places of this test set are not in Sri Lanka")
+    if local["checkpoints"].get(name) != sha256:
+        raise SystemExit("The Sri Lankan evaluation was made with another checkpoint")
+    found: dict[str, Any] = local["local"][name]
+    return {**found, "map50": found["map50"] or 0.0}
 
 
 def record_of(
@@ -119,11 +148,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("name")
     parser.add_argument("--evaluation", type=Path, required=True)
+    parser.add_argument("--sri-lanka", type=Path, help="detection report of a frozen test set")
     parser.add_argument("--baseline", default="yolo26n-v8.4.0")
     args = parser.parse_args()
     report = json.loads(args.evaluation.read_text(encoding="utf-8"))
     path = EXPERIMENTS / f"{args.name}.json"
     experiment = json.loads(path.read_text(encoding="utf-8"))
+    if args.sri_lanka:
+        local = json.loads(args.sri_lanka.read_text(encoding="utf-8"))
+        sha256 = experiment["checkpoint"]["sha256"]
+        report["sri_lanka"] = {args.name: local_result(args.name, sha256, local, MANIFESTS)}
     rules = json.loads(RULES.read_text(encoding="utf-8"))["rules"]
     decision = decide(args.name, args.baseline, report, rules)
     approved = all(d["passed"] for d in decision.values())

@@ -49,7 +49,7 @@ Details: [detection](docs/MODEL_CARD.md), [counting](docs/COUNTING.md#real-clips
 
 The two trained models learned from Indian traffic cameras and were tested on the same 819 pictures from there. Their approval was tied to rules written before training, and one asks for evidence from Sri Lanka, which does
 not exist. A better score in another country is not that evidence. So the default knows bicycles, cars, motorcycles, buses and trucks, and **not three-wheelers or vans**. Production refuses to run an unapproved model, and the trained files are
-not published. The next step is a [written plan](docs/EVALUATION_PLAN.md).
+not published. The tools and rules for the Sri Lankan test are [ready](docs/evaluation/README.md); the footage is missing.
 
 ## Try it
 
@@ -134,10 +134,10 @@ Frames leave your device for the server, stay in memory, and are gone once the r
 | About | Read |
 |---|---|
 | Product | [Requirements](docs/SRS.md), [roadmap](docs/ROADMAP.md), [traceability](docs/TRACEABILITY.md), [changelog](CHANGELOG.md) |
-| Computer vision | [Detection](docs/DETECTION.md), [model card](docs/MODEL_CARD.md), [training](docs/TRAINING.md), [datasets](docs/DATASETS.md), [annotation rules](docs/ANNOTATION.md), [plan for Sri Lanka](docs/EVALUATION_PLAN.md), [counting](docs/COUNTING.md), [traffic conditions](docs/ANALYTICS.md) |
+| Computer vision | [Detection](docs/DETECTION.md), [model card](docs/MODEL_CARD.md), [training](docs/TRAINING.md), [datasets](docs/DATASETS.md), [annotation rules](docs/ANNOTATION.md), [filming guide](docs/COLLECTION_GUIDE.md), [state of the evaluation](docs/evaluation/README.md), [plan for Sri Lanka](docs/EVALUATION_PLAN.md), [counting](docs/COUNTING.md), [traffic conditions](docs/ANALYTICS.md) |
 | Software | [Architecture](docs/ARCHITECTURE.md), [API](docs/API_CONTRACT.md), [data model](docs/DATA_MODEL.md), [development](docs/DEVELOPMENT.md) |
 | Operation | [Configuration](docs/CONFIGURATION.md), [deployment, rollback, backup](docs/DEPLOYMENT.md), [benchmarks](docs/BENCHMARKS.md), [hosting](docs/HOSTING.md), [devices](docs/DEVICES.md), [release checklist](docs/RELEASE_CHECKLIST.md) |
-| Phase reports | [00](docs/phases/PHASE-00-REPORT.md), [01](docs/phases/PHASE-01-REPORT.md), [02](docs/phases/PHASE-02-REPORT.md), [03](docs/phases/PHASE-03-REPORT.md), [04](docs/phases/PHASE-04-REPORT.md), [05](docs/phases/PHASE-05-REPORT.md), [06](docs/phases/PHASE-06-REPORT.md), [07](docs/phases/PHASE-07-REPORT.md), [08](docs/phases/PHASE-08-REPORT.md), [09](docs/phases/PHASE-09-REPORT.md), [10](docs/phases/PHASE-10-REPORT.md) |
+| Phase reports | [00](docs/phases/PHASE-00-REPORT.md), [01](docs/phases/PHASE-01-REPORT.md), [02](docs/phases/PHASE-02-REPORT.md), [03](docs/phases/PHASE-03-REPORT.md), [04](docs/phases/PHASE-04-REPORT.md), [05](docs/phases/PHASE-05-REPORT.md), [06](docs/phases/PHASE-06-REPORT.md), [07](docs/phases/PHASE-07-REPORT.md), [08](docs/phases/PHASE-08-REPORT.md), [09](docs/phases/PHASE-09-REPORT.md), [10](docs/phases/PHASE-10-REPORT.md), [11](docs/phases/PHASE-11-REPORT.md) |
 | Portfolio | [Case study](docs/portfolio/CASE_STUDY.md), [video script](docs/portfolio/DEMO_VIDEO.md) |
 
 | Folder | Contents |

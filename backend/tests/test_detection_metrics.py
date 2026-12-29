@@ -162,7 +162,9 @@ def report(**changes):
             },
         },
         "gain_over_old": {"new": {"map50_gain": 0.2, "interval_95": [0.1, 0.3]}},
-        "sri_lanka": {"new": {"vehicles": 400, "places": 4, "map50": 0.6}},
+        "sri_lanka": {
+            "new": {"vehicles": 3500, "places": 4, "map50": 0.6, **model(0.6, CLASSES)},
+        },
     }
     new = result["models"]["new"]
     if "interval" in changes:
@@ -170,7 +172,11 @@ def report(**changes):
     if "bus" in changes:
         new["shared_classes"]["per_class"]["bus"]["ap50"] = changes["bus"]
     if "vans" in changes:
-        new["all_seven_classes"]["per_class"]["van"]["vehicles"] = changes["vans"]
+        result["sri_lanka"]["new"]["per_class"]["van"]["vehicles"] = changes["vans"]
+    if "low_van" in changes:
+        result["sri_lanka"]["new"]["per_class"]["van"]["ap50"] = changes["low_van"]
+    if "places" in changes:
+        result["sri_lanka"]["new"]["places"] = changes["places"]
     if "cpu" in changes:
         new["speed"]["cpu"]["p95_ms"] = changes["cpu"]
     if "sri_lanka" in changes:
@@ -186,16 +192,26 @@ def report(**changes):
         ({"bus": 0.4}, {"no_shared_class_much_worse"}),
         ({"vans": 99}, {"every_class_usable"}),
         ({"cpu": 91}, {"fast_enough"}),
-        ({"sri_lanka": {}}, {"shown_in_sri_lanka"}),
+        ({"low_van": 0.49}, {"every_class_usable"}),
+        ({"low_van": None}, {"every_class_usable"}),
+        ({"places": 2}, {"shown_in_sri_lanka"}),
+        ({"sri_lanka": {}}, {"every_class_usable", "shown_in_sri_lanka"}),
         (
-            {"sri_lanka": {"new": {"vehicles": 400, "places": 2, "map50": 0.9}}},
-            {"shown_in_sri_lanka"},
+            {"sri_lanka": {"new": {"vehicles": 400, "places": 4, "map50": 0.9, "per_class": None}}},
+            {"every_class_usable"},
         ),
     ],
 )
 def test_every_promotion_rule_can_stop_a_model(changes, failed):
     decision = promote.decide("new", "old", report(**changes), RULES)
     assert {rule for rule, d in decision.items() if not d["passed"]} == failed
+
+
+def test_scores_from_india_do_not_decide_whether_every_class_is_usable():
+    indian = report()
+    for result in indian["models"]["new"]["all_seven_classes"]["per_class"].values():
+        result.update(ap50=0.1, vehicles=1)
+    assert promote.decide("new", "old", indian, RULES)["every_class_usable"]["passed"]
 
 
 def test_a_record_needs_the_tested_checkpoint_and_the_test_set():

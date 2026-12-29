@@ -17,6 +17,7 @@ Each phase ends with working software, tests and a report in `docs/phases/`.
 | **09** | Security, containers, checks on GitHub, readiness for a public demo | FR-DEM, NFR-SEC, NFR-PRI, NFR-ACC | [Report](phases/PHASE-09-REPORT.md). Ready to deploy; not deployed |
 | **10** | Release preparation: server setup, backups elsewhere, monitoring, recovery, one-hour run | NFR-PRI, NFR-OBS, NFR-REL | [Report](phases/PHASE-10-REPORT.md). A project that runs locally in Docker; public hosting is deferred by the owner |
 | Deferred | Public deployment on an approved host, real phones, speed on that host | FR-DEM-01, FR-CAM; NFR-PER-04 | A new visitor completes the demo over HTTPS on a phone |
+| 11, prepared | Collection guide, register, labelling rules, agreement, detection, counting and tracking evaluation, van and colour analysis ([report](phases/PHASE-11-REPORT.md)) | | Tools reproduce known results. **Data: blocked** |
 | Later | Sri Lankan evaluation set ([plan](EVALUATION_PLAN.md)), checked counting, congestion and speed labels, trained congestion model, forecasting, GPU | | Required data exists |
 
 Checked in every phase from 01: NFR-CMP, NFR-MNT, NFR-OBS and NFR-RSP.

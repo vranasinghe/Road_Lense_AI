@@ -134,4 +134,4 @@ use**, which needs local data. Approved by the owner on 2026-12-29.
 ## Recommended next phase
 
 Phase 09, security, accessibility, containers and a public demo, with the pretrained model. At the same time, start collecting the
-[Sri Lankan test set](../DATASETS.md#adding-sri-lankan-footage): 3 places and 300 vehicles are enough to apply the approval rule, but at least 100 of each type are needed.
+[Sri Lankan test set](../DATASETS.md#sri-lankan-recordings): 3 places and 300 vehicles are enough to apply the approval rule, but at least 100 of each type are needed.

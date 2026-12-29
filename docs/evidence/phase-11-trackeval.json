@@ -1,0 +1,19 @@
+{
+ "note": "SYNTHETIC random sequences. Checks the arithmetic, not a tracker",
+ "trackeval": "1.3.0",
+ "sequences": 200,
+ "largest_difference": {
+  "hota": 0.0,
+  "detection_accuracy": 0.0,
+  "association_accuracy": 0.0,
+  "idf1": 0.0,
+  "id_precision": 0.0,
+  "id_recall": 0.0,
+  "identity_switches": 0.0,
+  "broken_tracks": 0.0,
+  "mota": 0.0,
+  "precision": 0.0,
+  "recall": 0.0
+ },
+ "passed": true
+}
