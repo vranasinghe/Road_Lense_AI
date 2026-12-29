@@ -104,11 +104,12 @@ Everything is under `data/recordings/`, which Git ignores:
 | Step | Command | What it checks |
 |---|---|---|
 | Register | `ml/datasets/recordings.py add` | Every picture can be read, times increase, size, speed, length, blank or repeated pictures, moved camera |
-| Check again | `ml/datasets/recordings.py check` | The same, unchanged checksum, and overdue deletion |
-| Assign splits | `ml/datasets/recordings.py assign` | One split for each place; first three to the test set |
+| Check again | `ml/datasets/recordings.py check` | The same, unchanged checksum, permission document present, and overdue deletion |
+| Quality report | `ml/datasets/recordings.py report --output quality.json` | The same as a file, with views that look alike, and what the pilot still needs: 3 test places, each with 15 minutes by day and at dusk |
+| Assign splits | `ml/datasets/recordings.py assign` | One split for each place; first ten to the test set |
 | Take pictures | `ml/datasets/frames.py extract` | Leaves out pictures in which nothing moved |
 | Blur | `ml/datasets/frames.py blur` | Stops if a picture was not looked at |
-| Freeze | `ml/datasets/recordings.py freeze <version>` | Labels agreed by two people; no picture and no view in two splits; no place in two splits; at least three test places |
+| Freeze | `ml/datasets/recordings.py freeze <version>` | Labels agreed by two people, fitting the pictures and the video; no picture and no view under two places or in two splits; no place in two splits; permission present; faces and plates dealt with; at least three test places |
 | Verify | `ml/datasets/recordings.py verify <version>` | Nothing changed since |
 
 Finding one view under two codes compares fixed points in one picture of each recording. It can miss a place filmed from two sides, so the owner's knowledge of the places comes first.

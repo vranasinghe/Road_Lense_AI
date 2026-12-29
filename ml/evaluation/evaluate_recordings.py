@@ -142,6 +142,17 @@ def conditions(views: Sequence[View], classes: Sequence[str]) -> dict[str, Any]:
             result[f"{kind}: {value}"] = {
                 k: found[k] for k in ("pictures", "places", "vehicles", "map50", "recall")
             }
+    densities: dict[str, Callable[[int], bool]] = {  # as in evaluate_detector.py
+        "sparse, 0 to 9 vehicles": lambda n: n < 10,
+        "medium, 10 to 19 vehicles": lambda n: 10 <= n < 20,
+        "dense, 20 or more vehicles": lambda n: n >= 20,
+    }
+    for name, belongs in densities.items():
+        if chosen := [v.scene for v in views if belongs(len(v.scene.truth))]:
+            found = metrics.evaluate(chosen, classes, CONFIDENCE, 0)
+            result[f"density: {name}"] = {
+                k: found[k] for k in ("pictures", "places", "vehicles", "map50", "recall")
+            }
     # Equal boxes in one picture cannot be told apart, so the marks are looked up by position.
     marks = {(v.scene.name, item.box): item for v in views for item in v.vehicles}
 
@@ -210,7 +221,7 @@ def detection(
     vehicles = {c: sum(i.box.label == c for v in found[first] for i in v.vehicles) for c in CLASSES}
     report["vehicles"] = vehicles
     report["too_few_to_judge"] = [c for c, n in vehicles.items() if n < MIN_EACH]
-    # What promote.py reads for 'shown_in_sri_lanka' and 'every_class_usable'.
+    # What promote.py reads, together with the gain over the baseline and the shared classes.
     report["local"] = {
         name: {
             "vehicles": sum(vehicles.values()),
@@ -401,6 +412,11 @@ def counting(clips: Sequence[Counted], able: Sequence[str]) -> dict[str, Any]:
         "interval_note": few(len(clips), "clips"),
         "types": types,
         "places": {p: count_scores([c for c in clips if c.place == p], able) for p in places},
+        "lights": {
+            light: count_scores([c for c in clips if c.light == light], able)
+            for light in sorted({c.light for c in clips})
+        },
+        "recordings": {c.recording: count_scores([c], able) for c in clips},
         "requirement": target,
         "met": all(target.values()),
     }

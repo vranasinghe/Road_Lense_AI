@@ -1,4 +1,4 @@
-# Error analysis: vans and three-wheelers
+# Error analysis: vans, three-wheelers and confidence
 
 On the **validation** part of the Indian data: 922 pictures, 388 places. The test set was not opened. Evidence: [phase-11-classes.json](../evidence/phase-11-classes.json), made by `ml/evaluation/analyse_classes.py`.
 No model was changed.
@@ -56,6 +56,24 @@ Little. A patch where a plate would be was made unreadable on **every** vehicle,
 | 7s | 0.764 | 0.748 | Bicycle, -0.061 |
 
 Cars and three-wheelers did not change by more than 0.003. Bicycles lost most, because the patch covers part of the rider or frame, where a bicycle has no plate. So: mark tightly, and only what can be read.
+
+## Does "70% sure" mean right in 70 of 100 cases?
+
+**No. All three models are right more often than they say**, on the same Indian validation pictures ([record](../evidence/phase-12-confidence.json), Phase 12). "Right" means the correct type and an overlap of at least 0.5.
+
+| The model says | YOLO26n is right | `roadlens7n` | `roadlens7s` |
+|---|---|---|---|
+| 0.25 to 0.4 | 0.630 | 0.364 | 0.326 |
+| 0.5 to 0.6 | 0.821 | 0.653 | 0.588 |
+| 0.7 to 0.8 | 0.960 | 0.884 | 0.838 |
+| 0.9 and more | 0.984 | 0.986 | 0.978 |
+| **Average gap between said and right** | **0.254** | **0.089** | **0.056** |
+
+- **The same number means something different in each model**, so one confidence limit does not treat them alike. YOLO26n is the most cautious.
+- YOLO26n is judged on the five types that it knows only, so its column is not a comparison of quality.
+- Vans are the least reliable type of `roadlens7s`: gap 0.180, right in 0.551 of 147 detections.
+- This counts only what was found. It says nothing about missed vehicles.
+- **Sri Lanka: UNVALIDATED.** The confidence limit was not changed.
 
 ## If training data becomes available
 

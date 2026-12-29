@@ -1,6 +1,6 @@
 # Plan: evaluation on Sri Lankan roads
 
-**Prepared, not started. The tools and rules are ready and tested; no Sri Lankan footage has been collected or labelled.** State of each part: [evaluation pages](evaluation/README.md). This is separate from the engineering work and does not block it. It is the only way to approve one of the trained models, or to say anything about accuracy
+**Prepared, not started.** The tools and rules are ready and tested; no Sri Lankan footage has been collected or labelled. State of each part: [evaluation pages](evaluation/README.md). This is separate from the engineering work and does not block it. It is the only way to approve one of the trained models, or to say anything about accuracy
 in Sri Lanka. The approval rules in [promotion.json](../ml/evaluation/promotion.json) were fixed before training and **must not be changed after seeing results**.
 
 ## Order of work
@@ -15,7 +15,7 @@ in Sri Lanka. The approval rules in [promotion.json](../ml/evaluation/promotion.
 | 6. Compare them, decide the differences, freeze | A third person | [Agreement](ANNOTATION.md#how-much-agreement-is-needed) |
 | 7. Measure the approved pretrained model once | Owner | [Detection](evaluation/DETECTION.md), [counting](evaluation/COUNTING.md) |
 | 8. Same places at dusk: 6 clips, 2 lighting conditions | Owner | The counting requirement needs it |
-| 9. Extend to 100 of each type, about 10 places, night and rain | Owner | Needed to judge all seven types |
+| 9. Extend to 100 of each type, **at least 10 test places**, night and rain | Owner | Needed to judge all seven types, and to compare models |
 | 10. Compare all three models, then decide | Owner | [Approval](evaluation/PROMOTION_DECISION.md) |
 
 ## Keep the test honest
@@ -23,7 +23,7 @@ in Sri Lanka. The approval rules in [promotion.json](../ml/evaluation/promotion.
 1. **By place.** All footage from one place is training, validation **or** test. The tool decides, in a fixed order.
 2. **Two people** label the test set without seeing each other's work, and never start from a model's boxes.
 3. **Look once** for each model, after choosing everything on validation data. `ml/experiments/test_runs.json` records every look.
-4. **Limits stay as they are**, also after a bad result. One rule was [amended](evaluation/PROMOTION_DECISION.md#protocol-amendment-of-2026-12-29) before any result existed. A test in the code fails if one changes.
+4. **Limits stay as they are**, also after a bad result. Three rules were amended, [one](evaluation/PROMOTION_DECISION.md#protocol-amendment-of-2026-12-29) and [two](evaluation/PROMOTION_DECISION.md#protocol-amendment-of-2026-12-30), before any Sri Lankan result existed. A test in the code fails if one changes.
 5. **Bad results are published** like good ones.
 6. **New training** uses separate places, new names and at least three seeds. Each current model was trained once only.
 

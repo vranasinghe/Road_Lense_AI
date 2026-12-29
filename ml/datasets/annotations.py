@@ -6,6 +6,7 @@ docs/ANNOTATION.md. A name that is not in the rules stops the reading; nothing i
 """
 
 import csv
+import math
 import xml.etree.ElementTree as ET  # noqa: S405  (files made by the project's own labellers)
 from collections import Counter, defaultdict
 from collections.abc import Sequence
@@ -67,6 +68,13 @@ def _root(path: Path) -> ET.Element:
     return root
 
 
+def _only_boxes(parent: ET.Element, name: str) -> None:
+    """A shape that is not read would be a vehicle that silently goes missing."""
+    for shape in parent:
+        if shape.tag not in ("box", "attribute"):
+            raise ValueError(f"{name}: a {shape.tag} was drawn, but only boxes are used")
+
+
 def _label(name: str | None) -> str:
     if name not in (*NAMES, PRIVATE):
         raise ValueError(f"No rule for the class {name}")
@@ -75,6 +83,8 @@ def _label(name: str | None) -> str:
 
 def _labelled(shape: ET.Element, label: str, width: int, height: int) -> Labelled:
     left, top, right, bottom = (float(shape.attrib[k]) for k in ("xtl", "ytl", "xbr", "ybr"))
+    if float(shape.get("rotation", 0)) != 0:
+        raise ValueError(f"A {label} box is turned; draw it upright")
     if not (right > left and bottom > top):
         raise ValueError(f"An empty {label} box")
     if left < -1 or top < -1 or right > width + 1 or bottom > height + 1:
@@ -95,8 +105,12 @@ def _labelled(shape: ET.Element, label: str, width: int, height: int) -> Labelle
 
 def read_sheets(path: Path) -> dict[str, Sheet]:
     sheets: dict[str, Sheet] = {}
-    for image in _root(path).iter("image"):
+    root = _root(path)
+    if root.find("track") is not None:
+        raise ValueError(f"{path.name}: it has tracks; export as CVAT for images")
+    for image in root.iter("image"):
         name = Path(image.attrib["name"]).name
+        _only_boxes(image, name)
         width, height = int(image.attrib["width"]), int(image.attrib["height"])
         found = [_labelled(b, _label(b.get("label")), width, height) for b in image.iter("box")]
         if name in sheets:
@@ -113,12 +127,19 @@ def read_sheets(path: Path) -> dict[str, Sheet]:
 
 def read_tracks(path: Path) -> Tracks:
     root = _root(path)
+    if root.find("image") is not None:
+        raise ValueError(f"{path.name}: it has single pictures; export as CVAT for video")
+    if any((f.text or "").strip() for f in root.iter("frame_filter")):
+        # A picture without labels would look like one without vehicles.
+        raise ValueError(f"{path.name}: pictures were left out; tracks need every picture")
     size = root.find("./meta/task/original_size")
     if size is None:
         size = root.find("./meta/job/original_size")
     if size is None:
         raise ValueError(f"{path.name}: the picture size is missing; export as CVAT for video")
     width, height = int(size.findtext("width") or 0), int(size.findtext("height") or 0)
+    if width < 1 or height < 1:
+        raise ValueError(f"{path.name}: the picture size is missing")
     frames: dict[int, list[tuple[int, Labelled]]] = defaultdict(list)
     seen: set[int] = set()
     for track in root.iter("track"):
@@ -126,10 +147,18 @@ def read_tracks(path: Path) -> Tracks:
         if number in seen:
             raise ValueError(f"Two tracks have the number {number}")
         seen.add(number)
+        _only_boxes(track, f"track {number}")
+        used: set[int] = set()
         for shape in track.iter("box"):
+            frame = int(shape.attrib["frame"])
+            if frame < 0:
+                raise ValueError(f"Track {number} has a box in frame {frame}")
+            if frame in used:
+                raise ValueError(f"Track {number} is twice in frame {frame}")
+            used.add(frame)
             if shape.get("outside") != "1":
                 item = _labelled(shape, label, width, height)
-                frames[int(shape.attrib["frame"])].append((number, item))
+                frames[frame].append((number, item))
     return Tracks(width, height, {f: tuple(v) for f, v in sorted(frames.items())})
 
 
@@ -142,9 +171,10 @@ def read_crossings(path: Path) -> list[Crossing]:
         for row in rows:
             if row["direction"] not in DIRECTIONS or row["class"] not in NAMES:
                 raise ValueError(f"{path.name}: {row['direction']} {row['class']} is not allowed")
-            found.append(
-                Crossing(float(row["time_ms"]), int(row["line"]), row["direction"], row["class"])
-            )
+            time = float(row["time_ms"])
+            if not math.isfinite(time) or time < 0:
+                raise ValueError(f"{path.name}: {row['time_ms']} is not a time")
+            found.append(Crossing(time, int(row["line"]), row["direction"], row["class"]))
     return sorted(found, key=lambda c: (c.time_ms, c.line))
 
 

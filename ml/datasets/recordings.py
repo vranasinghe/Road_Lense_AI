@@ -2,6 +2,7 @@
 
     python ml/datasets/recordings.py add data/recordings/raw/lk-p01-a.mp4 --details details.json
     python ml/datasets/recordings.py check
+    python ml/datasets/recordings.py report --output quality.json
     python ml/datasets/recordings.py assign
     python ml/datasets/recordings.py freeze lk-pilot-v1
     python ml/datasets/recordings.py verify lk-pilot-v1
@@ -16,6 +17,7 @@ import hashlib
 import json
 import re
 import sys
+import xml.etree.ElementTree as ET  # noqa: S405  (only for its error)
 from collections import defaultdict
 from collections.abc import Sequence
 from datetime import UTC, date, datetime
@@ -29,7 +31,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT)]
 
-from ml.datasets import scenes  # noqa: E402
+from ml.datasets import annotations, scenes  # noqa: E402
 
 REGISTER = Path(__file__).with_name("recordings.json")
 MANIFESTS = Path(__file__).with_name("manifests")
@@ -37,14 +39,17 @@ FOLDER = ROOT / "data" / "recordings"
 
 SPLITS = ("train", "val", "test")
 SHARES = {"train": 0.5, "val": 0.2, "test": 0.3}
-MIN_TEST_PLACES = 3  # promotion.json asks for it, so the first three places go to the test set
+MIN_TEST_PLACES = 3  # for the pilot, and for 'shown_in_sri_lanka' in promotion.json
+FIRST_TEST_PLACES = 10  # what comparing two models needs there: 'min_places' of both comparisons
 SEED = 20261229
 
 MIN_SIZE = (1280, 720)
-MIN_FPS = 24.0
+MIN_FPS = 24.5  # 25, with room for a camera that keeps uneven time
 MIN_SECONDS = 60.0
 MAX_LOST_FRAMES = 0.02
 MAX_SHIFT = 0.01  # of the picture's width: more means that the camera moved
+PILOT_MINUTES = 15  # at each test place, in each of these lights
+PILOT_LIGHTS = {"day": "by day", "dusk": "at dusk"}
 SAME_PLACE_POINTS = 12  # stricter than scenes.MIN_AGREEING, because here a match is an error
 
 # What must never be in a public file: coordinates, telephone numbers, addresses of people.
@@ -78,6 +83,8 @@ class Recording(BaseModel):
     light: Literal["day", "dusk", "night"]
     weather: Literal["dry", "rain"]
     camera: str = Field(max_length=120)
+    # Which side of most vehicles is seen. Vans and cars differ most from the front.
+    facing: Literal["front", "rear", "side", "mixed"] = "mixed"
     delete_raw_by: date
     lines: tuple[tuple[Position, Position], ...] = ()
     region: tuple[Position, ...] = ()
@@ -89,7 +96,10 @@ class Recording(BaseModel):
     fps: float
     seconds: float
     frames: int
+    shift: float = 0.0  # how far the picture moved, as a share of its width
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    # Faces and number plates in the pictures that labellers get
+    privacy: Literal["not done", "blurred", "nothing to blur"] = "not done"
     # Decided once
     split: Split | None = None
     assigned_on: datetime | None = None
@@ -166,6 +176,8 @@ def probe(path: Path) -> tuple[dict[str, Any], list[str]]:
     if len(times) < 2:
         return {}, ["has no readable pictures"]
     seconds = (times[-1] - times[0]) / 1000
+    # The median, because one passing lorry can look like a movement of the whole picture.
+    shift = float(np.median(shifts)) if shifts else 0.0
     fps = round((len(times) - 1) / seconds, 3) if seconds > 0 else 0.0
     facts = {
         "width": size[0],
@@ -173,6 +185,7 @@ def probe(path: Path) -> tuple[dict[str, Any], list[str]]:
         "fps": fps,
         "seconds": round(seconds, 2),
         "frames": len(times),
+        "shift": round(shift, 4),
         "sha256": checksum(path),
     }
     problems = []
@@ -190,8 +203,7 @@ def probe(path: Path) -> tuple[dict[str, Any], list[str]]:
         problems.append(f"{blank} pictures are blank")
     if frozen > len(times) * 0.05:
         problems.append(f"{frozen} pictures repeat the one before")
-    # The median, because one passing lorry can look like a movement of the whole picture.
-    if shifts and float(np.median(shifts)) > MAX_SHIFT:
+    if shift > MAX_SHIFT:
         problems.append("the camera seems to have moved")
     return facts, problems
 
@@ -199,7 +211,7 @@ def probe(path: Path) -> tuple[dict[str, Any], list[str]]:
 def assign(recordings: Sequence[Recording], now: datetime) -> list[Recording]:
     """Give every new place a split. Earlier decisions are never changed.
 
-    Places are taken in the order of a hash of their code, so nobody chooses. The first three go to
+    Places are taken in the order of a hash of their code, so nobody chooses. The first ten go to
     the test set. Later ones go where most is missing.
     """
     chosen: dict[str, Split] = {r.place: r.split for r in recordings if r.split}
@@ -210,7 +222,7 @@ def assign(recordings: Sequence[Recording], now: datetime) -> list[Recording]:
     for place in waiting:
         have = {s: sum(v == s for v in chosen.values()) for s in SPLITS}
         total = len(chosen) + 1
-        if have["test"] < MIN_TEST_PLACES:
+        if have["test"] < FIRST_TEST_PLACES:
             chosen[place] = "test"
         else:
             missing = {s: SHARES[s] * total - have[s] for s in SPLITS}
@@ -239,7 +251,10 @@ def pictures_of(recording: Recording, folder: Path = FOLDER) -> list[Path]:
 
 
 def leaks(recordings: Sequence[Recording], folder: Path = FOLDER) -> list[str]:
-    """Pictures, or whole views, that are in two splits although the codes say otherwise."""
+    """Pictures, or whole views, that are under two place codes or in two splits.
+
+    Two test places that are really one would make a result look better supported than it is.
+    """
     problems = []
     seen: dict[str, Recording] = {}
     views = []
@@ -247,19 +262,81 @@ def leaks(recordings: Sequence[Recording], folder: Path = FOLDER) -> list[str]:
         pictures = pictures_of(r, folder)
         for path in pictures:
             other = seen.setdefault(checksum(path), r)
-            if other.split != r.split:
-                problems.append(f"{path.name} is also in {other.id}, in another split")
+            if (other.split, other.place) != (r.split, r.place):
+                problems.append(f"{path.name} is also in {other.id}, another place or split")
         if pictures:
             views.append((r, scenes.describe(pictures[len(pictures) // 2])))
     for i, (a, first) in enumerate(views):
         for b, second in views[i + 1 :]:
-            if a.split == b.split or first is None or second is None:
+            if a.place == b.place or first is None or second is None:
                 continue
             cv2.setRNGSeed(0)
             points = scenes.agreeing_points((first[2], first[3]), (second[2], second[3]))
             if points >= SAME_PLACE_POINTS:
                 problems.append(f"{a.id} ({a.split}) and {b.id} ({b.split}) look like one place")
     return problems
+
+
+def label_problems(recording: Recording, folder: Path = FOLDER) -> list[str]:
+    """What would make the final labels of a recording useless, or silently incomplete."""
+    r = recording
+    problems = []
+    labels = folder / "labels" / r.id
+    try:
+        if r.labels.boxes == "final":
+            sheets = annotations.read_sheets(labels / "boxes-final.xml")
+            pictures = {p.name: p for p in pictures_of(r, folder)}
+            if missing := sorted(set(pictures) - set(sheets)):
+                problems.append(f"{len(missing)} pictures have no labels, such as {missing[0]}")
+            if unknown := sorted(set(sheets) - set(pictures)):
+                problems.append(f"labels for {len(unknown)} unknown pictures, such as {unknown[0]}")
+            for name in sorted(set(sheets) & set(pictures)):
+                image = cv2.imdecode(np.frombuffer(pictures[name].read_bytes(), np.uint8), 1)
+                if image is None:
+                    problems.append(f"{name} cannot be read")
+                elif image.shape[:2] != (sheets[name].height, sheets[name].width):
+                    problems.append(f"{name} was labelled at another size")
+        if r.labels.crossings == "final":
+            for c in annotations.read_crossings(labels / "crossings-final.tsv"):
+                if c.time_ms > r.seconds * 1000:
+                    problems.append(f"a crossing at {c.time_ms:.0f} ms is outside the video")
+                if not 0 <= c.line < len(r.lines):
+                    problems.append(f"a crossing at {c.time_ms:.0f} ms: there is no line {c.line}")
+        if r.labels.tracks == "final":
+            tracks = annotations.read_tracks(labels / "tracks-final.xml")
+            if (tracks.width, tracks.height) != (r.width, r.height):
+                problems.append("the tracks were labelled at another size")
+            if tracks.frames and max(tracks.frames) >= r.frames:
+                problems.append(f"a track in frame {max(tracks.frames)} is outside the video")
+    except (OSError, ValueError, KeyError, ET.ParseError) as error:
+        problems.append(f"its labels cannot be used: {error}")
+    return [f"{r.id}: {p}" for p in problems]
+
+
+def permitted(recording: Recording, folder: Path = FOLDER) -> bool:
+    """Whether the document that the permission code names is there. A person must read it."""
+    return any(p.stem == recording.permission_code for p in (folder / "private").glob("*"))
+
+
+def quality(recordings: Sequence[Recording]) -> dict[str, Any]:
+    """What the register holds, and what is missing for the pilot of docs/COLLECTION_GUIDE.md."""
+    test = sorted({r.place for r in recordings if r.split == "test"})
+    missing = []
+    if len(test) < MIN_TEST_PLACES:
+        missing.append(f"{len(test)} of {MIN_TEST_PLACES} test places")
+    for place in test:
+        for light, words in PILOT_LIGHTS.items():
+            seconds = sum(r.seconds for r in recordings if (r.place, r.light) == (place, light))
+            if seconds < PILOT_MINUTES * 60:
+                missing.append(f"{place}: {int(seconds // 60)} of {PILOT_MINUTES} minutes {words}")
+    shown = {"id", "place", "split", "light", "weather", "facing", "width", "height", "fps"}
+    shown |= {"seconds", "frames", "shift", "sha256", "privacy", "labels"}
+    return {
+        "recordings": [r.model_dump(mode="json", include=shown) for r in recordings],
+        "places": len({r.place for r in recordings}),
+        "minutes": round(sum(r.seconds for r in recordings) / 60, 1),
+        "pilot": {"complete": not missing, "missing": missing},
+    }
 
 
 def label_files(recording: Recording, folder: Path = FOLDER) -> list[Path]:
@@ -304,12 +381,17 @@ def freeze(
             problems.append(f"{r.id}: the video is missing")
         elif checksum(folder / "raw" / r.file) != r.sha256:
             problems.append(f"{r.id}: the video was changed since it was registered")
+        if not permitted(r, folder):
+            problems.append(f"{r.id}: {r.permission_code} is not in private/")
+        if r.labels.boxes != "none" and r.privacy == "not done":
+            problems.append(f"{r.id}: faces and plates were not dealt with before labelling")
         for kind in ("boxes", "crossings", "tracks", "congestion"):
             finished = getattr(r.labels, kind) == "final"
             if finished != any(p.name.startswith(kind) for p in label_files(r, folder)):
                 problems.append(f"{r.id}: the register and the {kind} files disagree")
         if r.split == "test" and "final" not in (r.labels.boxes, r.labels.crossings):
             problems.append(f"{r.id}: its labels were not agreed by two people")
+        problems += label_problems(r, folder)
     if problems:
         raise SystemExit("Not frozen:\n  " + "\n  ".join(problems))
     rows = contents(recordings, folder)
@@ -349,6 +431,7 @@ def main() -> None:
     add = commands.add_parser("add")
     add.add_argument("video", type=Path)
     add.add_argument("--details", type=Path, required=True)
+    commands.add_parser("report").add_argument("--output", type=Path, required=True)
     for name in ("check", "assign"):
         commands.add_parser(name)
     for name in ("freeze", "verify"):
@@ -364,10 +447,12 @@ def main() -> None:
         details = json.loads(args.details.read_text(encoding="utf-8"))
         write([*recordings, Recording(**details, **facts, file=args.video.name)])
         print("Registered.", *(f"Warning: {p}" for p in problems), sep="\n")
-    elif args.command == "check":
+    elif args.command in ("check", "report"):
         problems = [] if recordings else ["no recordings are registered"]
         for r in recordings:
             path = FOLDER / "raw" / r.file
+            if not permitted(r):
+                problems.append(f"{r.id}: {r.permission_code} is not in private/")
             if not path.is_file():
                 problems.append(f"{r.id}: the video is missing")
                 continue
@@ -377,6 +462,11 @@ def main() -> None:
                 problems.append(f"{r.id}: the video was changed since it was registered")
             if date.today() > r.delete_raw_by:
                 problems.append(f"{r.id}: the raw video should have been deleted")
+        if args.command == "report":
+            problems += leaks(recordings)
+            made = {"made_at": datetime.now(UTC).isoformat(timespec="seconds")}
+            text = json.dumps(made | quality(recordings) | {"problems": problems}, indent=1)
+            args.output.write_text(text + "\n", encoding="utf-8", newline="\n")
         print("\n".join(problems) or f"{len(recordings)} recordings: no problems")
         sys.exit(bool(problems))
     elif args.command == "assign":

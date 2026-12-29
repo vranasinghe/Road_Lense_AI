@@ -146,6 +146,8 @@ Rules written before training ([promotion.json](../ml/evaluation/promotion.json)
 The table is the decision as recorded in Phase 08. Since an [amendment](evaluation/PROMOTION_DECISION.md#protocol-amendment-of-2026-12-29) on 2026-12-29, "every type usable" is measured on the Sri Lankan test set,
 which does not exist yet, so both models still fail it. No limit changed.
 
+**State since Phase 12: BLOCKED** for both, because the evidence from Sri Lanka is missing. Since the [amendment of 2026-12-30](evaluation/PROMOTION_DECISION.md#protocol-amendment-of-2026-12-30), the first two rules are measured there too, with at least 10 places, so the passes in the table no longer count.
+
 **Decision: not approved.** `yolo26n-v8.4.0` stays the default. To try one of them, see [choosing the version that runs](TRAINING.md#choosing-the-version-that-runs).
 
 ## Intended use

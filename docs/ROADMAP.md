@@ -18,6 +18,8 @@ Each phase ends with working software, tests and a report in `docs/phases/`.
 | **10** | Release preparation: server setup, backups elsewhere, monitoring, recovery, one-hour run | NFR-PRI, NFR-OBS, NFR-REL | [Report](phases/PHASE-10-REPORT.md). A project that runs locally in Docker; public hosting is deferred by the owner |
 | Deferred | Public deployment on an approved host, real phones, speed on that host | FR-DEM-01, FR-CAM; NFR-PER-04 | A new visitor completes the demo over HTTPS on a phone |
 | 11, prepared | Collection guide, register, labelling rules, agreement, detection, counting and tracking evaluation, van and colour analysis ([report](phases/PHASE-11-REPORT.md)) | | Tools reproduce known results. **Data: blocked** |
+| 12, prepared | Stricter checks, real CVAT files, speed of three models, approval only with the owner ([report](phases/PHASE-12-REPORT.md)) | | **Pilot: blocked, no footage.** Two rules amended by the owner |
+| 13, proposed | Filming, labelling and the first measurement of the default model | | Three places by day and at dusk, 300 vehicles, 300 crossings, two labellers |
 | Later | Sri Lankan evaluation set ([plan](EVALUATION_PLAN.md)), checked counting, congestion and speed labels, trained congestion model, forecasting, GPU | | Required data exists |
 
 Checked in every phase from 01: NFR-CMP, NFR-MNT, NFR-OBS and NFR-RSP.

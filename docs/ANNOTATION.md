@@ -63,6 +63,8 @@ They answer different questions, so they are done separately, and one is never d
 | Tracks through short clips | Does a vehicle keep its number? | CVAT, in track mode | `tracks-<person>.xml`, "CVAT for video 1.1" |
 
 **In CVAT**, create the seven classes, `ignore`, and `private`, spelled as above. Give every vehicle class a checkbox attribute `truncated`. CVAT has its own mark for `occluded`.
+**Draw upright rectangles only.** Turned boxes, polygons and other shapes are refused. For tracks, make the task with **every** picture (no frame step), and mark a clip instead of leaving pictures out.
+These files were tried with a real CVAT 2.87.0 ([what was checked](evaluation/CVAT.md)).
 **Never use its automatic labelling.** For test pictures, no box may come from any model, not even as a first draft.
 
 ### Crossings
@@ -84,7 +86,7 @@ They answer different questions, so they are done separately, and one is never d
 
 1. **Extract** pictures: `python ml/datasets/frames.py extract lk-p01-a --every 4`. Pictures in which nothing moved are left out.
 2. **Mark what is private.** The owner opens them in CVAT and draws `private` over each face and each number plate that can be read, tight around it. Export as `private.xml`.
-3. **Blur:** `python ml/datasets/frames.py blur lk-p01-a --marks data/recordings/labels/lk-p01-a/private.xml`. Look at the result: a vehicle with more than 15% covered needs a tighter mark.
+3. **Blur:** `python ml/datasets/frames.py blur lk-p01-a --marks data/recordings/labels/lk-p01-a/private.xml`. Look at the result: a vehicle with more than 15% covered needs a tighter mark. Then set `privacy` in the register to `blurred`, or to `nothing to blur`.
 4. **Two people label on their own.** They do not see each other's work or talk about pictures until both have finished.
 5. **Compare them**, for each recording and each job:
 

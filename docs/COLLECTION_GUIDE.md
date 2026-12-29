@@ -25,7 +25,7 @@ How to collect the footage that RoadLens needs, without harming anyone's privacy
 ## 2. Choosing places
 
 - **At least 3 places for the test, and better 10.** Different kinds: a main road in a city, a junction with queues, a road outside the city. Two views of one junction are one place.
-- Three places can show that something is wrong. Their interval looks more exact than it is; a trustworthy one needs about 10.
+- Three places can show that something is wrong. Their interval looks more exact than it is; a trustworthy one needs about 10, and [approving a model](evaluation/PROMOTION_DECISION.md#protocol-amendment-of-2026-12-30) needs at least 10.
 - For training or tuning, further places are needed, never the test ones.
 - Places with many of the rare types: near bus stands (buses), markets (small lorries, bicycles), schools at a distance (vans).
 
@@ -53,9 +53,10 @@ How to collect the footage that RoadLens needs, without harming anyone's privacy
 
 | Condition | First weekend | Full test |
 |---|---|---|
-| Day, dry | 3 places | 10 places |
+| Day, dry | 3 places, 15 minutes each | 10 places |
 | Sparse, normal and dense traffic, with queues | What there is | Each at 3 places or more |
-| Dusk or night | No. **Needed soon after**, for the counting requirement | 3 places or more |
+| Dusk | No. **Needed soon after:** the same 3 places, 15 minutes each, for the pilot and the counting requirement | 3 places or more |
+| Night | No | 3 places or more |
 | Rain | No | 3 places or more. Protect the camera, and stop if it is unsafe |
 
 The intended use is daylight. Night and rain are reported apart and never mixed into one average.
@@ -66,7 +67,7 @@ The intended use is daylight. Night and rain are reported apart and never mixed 
 
 1. Copy the video to `data/recordings/raw/` on one computer with an encrypted disk (BitLocker, or Device encryption on Windows Home). Git ignores this folder. **Check that the folder is not inside OneDrive or another synced folder.**
 2. Delete it from the phone and from the phone's cloud backup.
-3. Put the permission letter and the exact place into `data/recordings/private/`, under a code such as `PERMIT-01`.
+3. Put the permission letter and the exact place into `data/recordings/private/`, under a code such as `PERMIT-01`. Name the file after the code (`PERMIT-01.pdf`): without it, nothing can be frozen.
 4. Register the recording. Copy the example, change it, and run:
 
    ```powershell
@@ -78,11 +79,11 @@ The intended use is daylight. Night and rain are reported apart and never mixed 
     "source": "filmed for RoadLens", "licence": "not published",
     "permission": "written", "permission_code": "PERMIT-01",
     "recorded_on": "2027-01-16", "light": "day", "weather": "dry",
-    "camera": "phone on a tripod, about 5 m high", "delete_raw_by": "2027-07-31",
+    "camera": "phone on a tripod, about 5 m high", "facing": "front", "delete_raw_by": "2027-07-31",
     "lines": [[[0.1, 0.6], [0.9, 0.6]]]}
    ```
 
-   The tool measures size, speed, length and checksum itself, and warns about unreadable parts, repeated pictures and a camera that moved. The register is public, so it refuses coordinates, telephone numbers and e-mail addresses.
+   `facing` says which side of most vehicles is seen: `front`, `rear`, `side` or `mixed`. The tool measures size, speed, length, movement of the camera and checksum itself, and warns about unreadable parts, repeated pictures and a camera that moved. The register is public, so it refuses coordinates, telephone numbers and e-mail addresses.
 5. When all first places are registered, give them their split, **before anyone labels**:
 
    ```powershell

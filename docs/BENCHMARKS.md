@@ -1,6 +1,6 @@
 # Benchmarks
 
-Phases 09 and 10, 2026-12-29. **These are speeds, not accuracy, and all are from a laptop. No cloud server has been measured**, because none was rented. Earlier measurements without containers are in the phase reports.
+Phases 09, 10 and 12, 2026-12-29 and 30. **These are speeds, not accuracy, and all are from a laptop. No cloud server has been measured**, because none was rented. Earlier measurements without containers are in the phase reports.
 
 ## How it was measured
 
@@ -78,6 +78,32 @@ The simulated visitors wait for each result, so this run cannot show how many fr
 | 100 ms, varying by 30 ms, 1% lost | 7.2 | 157 ms |
 
 The delay was real, the bandwidth was not limited. At 13 frames a second a visitor needs about 28 Mbit/s of upload at this frame size, which many mobile connections do not have.
+
+## The three models side by side (Phase 12)
+
+Without containers, on the same laptop (i9-13900HX, RTX 4060 Laptop, mains power), at 640 px. Three rounds in turns, each model in a new process, 75 Indian validation pictures a round. Records: [processor](evidence/phase-12-models-cpu.json), [GPU](evidence/phase-12-models-gpu.json), made by `scripts/benchmark_models.py`.
+
+| Processor | Pretrained YOLO26n | `roadlens7n` | `roadlens7s` |
+|---|---|---|---|
+| Time for a picture, median / 95th percentile | 20.7 / 29.8 ms | 20.1 / 30.7 ms | 44.3 / 64.9 ms |
+| **95th percentile of the slowest round; the limit is 90 ms** | **30.1 ms, pass** | **32.8 ms, pass** | **69.3 ms, pass** |
+| Preparing / model / reading the result, median | 0.7 / 18.9 / 0.8 ms | 0.7 / 18.2 / 0.7 ms | 0.8 / 41.9 / 0.8 ms |
+| 95th percentile with 1 to 9 / 10 to 19 / 20 or more vehicles | 27.4 / 29.2 / 33.0 ms | 31.6 / 29.5 / 28.9 ms | 64.7 / 64.2 / 65.4 ms |
+| Decoding, finding, following and counting in a clip | 20.4 to 21.3 a second | 20.3 to 21.3 | 11.7 to 12.4 |
+| Start of the model | 0.6 to 0.7 s | 0.6 to 0.7 s | 0.7 s |
+| Memory added by the model | 245 MB | 243 MB | 326 MB |
+
+| GPU | Pretrained YOLO26n | `roadlens7n` | `roadlens7s` |
+|---|---|---|---|
+| Time for a picture, median / 95th percentile | 9.8 / 14.9 ms | 8.8 / 13.5 ms | 9.7 / 15.0 ms |
+| Decoding, finding, following and counting in a clip | 29.6 to 36.2 a second | 33.2 to 35.1 | 30.2 to 34.2 |
+| Start of the model | 1.5 to 2.0 s | 1.6 to 1.7 s | 1.6 to 2.0 s |
+| Memory: computer / GPU | 806 / 88 MB | 802 / 88 MB | 862 / 148 MB |
+
+- **`roadlens7s` is near the least that counting needs.** Fast vehicles are missed below about 12 frames a second, and it reaches 12 here with the whole processor to itself.
+- The number of vehicles makes no clear difference.
+- Against Phase 08, the 95th percentiles on the processor are 2 to 6 ms higher over all rounds. Phase 08 already saw rounds differ that much, and other programs were open now (9 to 13% load).
+- Processor and GPU used different PyTorch builds (2.16.0 and 2.14.1), as the product does.
 
 ## Recommended size
 

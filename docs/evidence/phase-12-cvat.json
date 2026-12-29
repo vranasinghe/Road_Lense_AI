@@ -1,0 +1,60 @@
+{
+ "note": "Boxes placed by a script at known places. Checks file formats, not accuracy",
+ "date": "2026-12-29",
+ "cvat": "2.87.0",
+ "formats": [
+  "CVAT for images 1.1",
+  "CVAT for video 1.1"
+ ],
+ "clip": "frontend/public/demo/road.webm",
+ "checks": {
+  "tracks": {
+   "frame numbers are those of the video": true,
+   "every vehicle in every picture": true,
+   "one number for one vehicle, also after it was hidden": true,
+   "hidden and cut marks": true,
+   "corners": true,
+   "largest difference in pixels": 0.0
+  },
+  "exported, imported and exported again": {
+   "same": true
+  },
+  "tracks, late start": {
+   "frame numbers are those of the video": true,
+   "every vehicle in every picture": true,
+   "one number for one vehicle, also after it was hidden": true,
+   "hidden and cut marks": true,
+   "corners": true,
+   "largest difference in pixels": 0.0
+  },
+  "pictures": {
+   "offset of CVAT's picture numbers": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "none": true
+  },
+  "boxes": {
+   "names of the pictures": true,
+   "every class": true,
+   "faces and plates kept apart": true,
+   "a picture without vehicles": true,
+   "hidden and cut marks": true,
+   "corners": true,
+   "largest difference in pixels": 0.0
+  },
+  "refused": {
+   "turned box": "A car box is turned; draw it upright",
+   "polygon": "road_00000000.jpg: a polygon was drawn, but only boxes are used",
+   "tracks read as boxes": "file: it has tracks; export as CVAT for images",
+   "boxes read as tracks": "file: it has single pictures; export as CVAT for video",
+   "tracks on every second picture": "file: pictures were left out; tracks need every picture",
+   "all": true
+  }
+ },
+ "passed": true
+}

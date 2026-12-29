@@ -1,0 +1,261 @@
+{
+ "note": "Indian validation pictures. Not Sri Lanka, and not the test set",
+ "date": "2026-12-29",
+ "pictures": 922,
+ "models": {
+  "yolo26n-v8.4.0": {
+   "sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef",
+   "all": {
+    "detections": 4287,
+    "calibration_error": 0.2542,
+    "groups": [
+     {
+      "from": 0.25,
+      "detections": 1545,
+      "said": 0.319,
+      "right": 0.63
+     },
+     {
+      "from": 0.4,
+      "detections": 714,
+      "said": 0.446,
+      "right": 0.71
+     },
+     {
+      "from": 0.5,
+      "detections": 519,
+      "said": 0.55,
+      "right": 0.821
+     },
+     {
+      "from": 0.6,
+      "detections": 485,
+      "said": 0.652,
+      "right": 0.899
+     },
+     {
+      "from": 0.7,
+      "detections": 494,
+      "said": 0.752,
+      "right": 0.96
+     },
+     {
+      "from": 0.8,
+      "detections": 469,
+      "said": 0.846,
+      "right": 0.957
+     },
+     {
+      "from": 0.9,
+      "detections": 61,
+      "said": 0.917,
+      "right": 0.984
+     }
+    ]
+   },
+   "each_class": {
+    "car": {
+     "detections": 2133,
+     "calibration_error": 0.2156,
+     "right": 0.796
+    },
+    "motorcycle": {
+     "detections": 1149,
+     "calibration_error": 0.4018,
+     "right": 0.825
+    },
+    "bus": {
+     "detections": 354,
+     "calibration_error": 0.0989,
+     "right": 0.63
+    },
+    "truck": {
+     "detections": 602,
+     "calibration_error": 0.2328,
+     "right": 0.723
+    },
+    "bicycle": {
+     "detections": 49,
+     "calibration_error": 0.0519,
+     "right": 0.449
+    }
+   }
+  },
+  "roadlens7n": {
+   "sha256": "4199e9f2f1accfabe30b7dcf3e477fcb1e224bc92955bf4578b133cdba44f216",
+   "all": {
+    "detections": 13431,
+    "calibration_error": 0.0894,
+    "groups": [
+     {
+      "from": 0.25,
+      "detections": 2274,
+      "said": 0.321,
+      "right": 0.364
+     },
+     {
+      "from": 0.4,
+      "detections": 1241,
+      "said": 0.45,
+      "right": 0.528
+     },
+     {
+      "from": 0.5,
+      "detections": 1165,
+      "said": 0.55,
+      "right": 0.653
+     },
+     {
+      "from": 0.6,
+      "detections": 1338,
+      "said": 0.652,
+      "right": 0.768
+     },
+     {
+      "from": 0.7,
+      "detections": 1797,
+      "said": 0.753,
+      "right": 0.884
+     },
+     {
+      "from": 0.8,
+      "detections": 3397,
+      "said": 0.857,
+      "right": 0.961
+     },
+     {
+      "from": 0.9,
+      "detections": 2219,
+      "said": 0.923,
+      "right": 0.986
+     }
+    ]
+   },
+   "each_class": {
+    "car": {
+     "detections": 2715,
+     "calibration_error": 0.0697,
+     "right": 0.78
+    },
+    "motorcycle": {
+     "detections": 6607,
+     "calibration_error": 0.1104,
+     "right": 0.76
+    },
+    "three_wheeler": {
+     "detections": 2205,
+     "calibration_error": 0.1171,
+     "right": 0.838
+    },
+    "bus": {
+     "detections": 441,
+     "calibration_error": 0.0848,
+     "right": 0.787
+    },
+    "truck": {
+     "detections": 1254,
+     "calibration_error": 0.0345,
+     "right": 0.688
+    },
+    "van": {
+     "detections": 115,
+     "calibration_error": 0.1076,
+     "right": 0.574
+    },
+    "bicycle": {
+     "detections": 94,
+     "calibration_error": 0.0907,
+     "right": 0.543
+    }
+   }
+  },
+  "roadlens7s": {
+   "sha256": "71a6f40ab3fd3c468a6c7fb9b425ddc6c060a7e2242c55160ea8ffedd899f6f2",
+   "all": {
+    "detections": 13651,
+    "calibration_error": 0.0555,
+    "groups": [
+     {
+      "from": 0.25,
+      "detections": 1625,
+      "said": 0.322,
+      "right": 0.326
+     },
+     {
+      "from": 0.4,
+      "detections": 968,
+      "said": 0.449,
+      "right": 0.469
+     },
+     {
+      "from": 0.5,
+      "detections": 983,
+      "said": 0.55,
+      "right": 0.588
+     },
+     {
+      "from": 0.6,
+      "detections": 1142,
+      "said": 0.652,
+      "right": 0.71
+     },
+     {
+      "from": 0.7,
+      "detections": 1596,
+      "said": 0.754,
+      "right": 0.838
+     },
+     {
+      "from": 0.8,
+      "detections": 3653,
+      "said": 0.86,
+      "right": 0.944
+     },
+     {
+      "from": 0.9,
+      "detections": 3684,
+      "said": 0.926,
+      "right": 0.978
+     }
+    ]
+   },
+   "each_class": {
+    "car": {
+     "detections": 2714,
+     "calibration_error": 0.0484,
+     "right": 0.794
+    },
+    "motorcycle": {
+     "detections": 6551,
+     "calibration_error": 0.0851,
+     "right": 0.797
+    },
+    "three_wheeler": {
+     "detections": 2381,
+     "calibration_error": 0.0799,
+     "right": 0.823
+    },
+    "bus": {
+     "detections": 537,
+     "calibration_error": 0.0478,
+     "right": 0.728
+    },
+    "truck": {
+     "detections": 1212,
+     "calibration_error": 0.0295,
+     "right": 0.734
+    },
+    "van": {
+     "detections": 147,
+     "calibration_error": 0.1796,
+     "right": 0.551
+    },
+    "bicycle": {
+     "detections": 109,
+     "calibration_error": 0.0779,
+     "right": 0.606
+    }
+   }
+  }
+ }
+}

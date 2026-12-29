@@ -1,6 +1,6 @@
 # Requirement traceability
 
-State after Phase 10. **Met** means the full SRS criterion has evidence. **Partial** names what is missing.
+State after Phase 12. Phases 11 and 12 did not change the application. **Met** means the full SRS criterion has evidence. **Partial** names what is missing.
 
 Browser evidence uses real inference with a **synthetic camera** in desktop Chrome, except where a real camera is named.
 
@@ -40,7 +40,7 @@ Browser evidence uses real inference with a **synthetic camera** in desktop Chro
 | FR-EVL-01 | Met for detection | `ml/evaluation/evaluate_detector.py`, `detection_metrics.py` | `test_detection_metrics.py`; `phase-08-test.json` has the dataset digest, model hashes and sample sizes | Counting and congestion labels are unchecked |
 | FR-EVL-02 | Met | `api/http.py`, `live-monitor.tsx` | `test_model_reports_no_evaluation`, `test_the_chosen_version_runs_and_its_measured_result_is_public`; header text | |
 | FR-MDL-01 | Met | `core/config.py`, `api/app.py`, `vision/models.json` | `test_model_selection.py`; tried with a real server | |
-| FR-MDL-02 | Met | `ml/evaluation/promote.py`, `promotion.json` | `test_detection_metrics.py`, `test_model_selection.py`; both trained models were refused | |
+| FR-MDL-02 | Met | `ml/evaluation/promote.py`, `promotion.json` | `test_only_every_rule_and_the_owner_together_approve`, `test_detection_metrics.py`, `test_model_selection.py`; both trained models were refused | |
 | FR-DEM-01 | Partial | `infrastructure/`, `video-analysis.tsx` | HTTPS and a live session on `https://localhost`, `phase-09-deploy.json`; sample video in three browsers, `about.spec` | A public address; hosting is deferred |
 | FR-DEM-02 | Met | `registry.py`, `api/guard.py` | `test_server_full`, `test_guard.py`, `live.spec` third visitor | |
 | FR-DEM-03 | Partial | `app-footer.tsx`, `core/production.py` | `about.spec` on every page; production refuses to start without a commit | The link opened from a deployed version |
@@ -71,7 +71,8 @@ Browser evidence uses real inference with a **synthetic camera** in desktop Chro
 | Rule | State | Where | Checked by |
 |---|---|---|---|
 | Source, licence, permission recorded | Ready, no data | `ml/datasets/recordings.py` | `test_recordings.py` |
-| Split by site, before tuning | Ready, no data | `recordings.py assign`, `freeze` | `test_whole_places_are_assigned_once_and_the_test_set_comes_first` |
+| Split by site, before tuning | Ready, no data | `recordings.py assign`, `freeze` | `test_whole_places_are_assigned_once_and_the_test_set_comes_first`, `test_one_road_under_two_test_codes_stops_the_freezing` |
+| Files from CVAT are read correctly | Met for the formats | `ml/datasets/annotations.py`, `scripts/check_cvat.py` | `phase-12-cvat.json` |
 | Labels checked by a second person | Ready, no labels | `ml/evaluation/agreement.py` | `test_two_people_and_their_boxes`, `..._crossings` |
 | Detection for each class | India only | `ml/evaluation/evaluate_recordings.py` | `phase-11-rehearsal.json` |
 | HOTA, IDF1, identity switches | Ready, no labelled tracks | `ml/evaluation/tracking_metrics.py` | `phase-11-trackeval.json` |

@@ -2,6 +2,8 @@
 
     python scripts/backup_models.py                 write docs/evidence/model-backup.json
     python scripts/backup_models.py "E:/RoadLens"   also copy both there, and check the copies
+    python scripts/backup_models.py --check "E:/RoadLens"   restore each copy to a temporary folder
+                                                    and compare it; changes nothing
 
 The .pt files are in no repository, so a lost disk would lose them. Copying them to a private place
 is not publishing. Before giving them to anyone, read "publishing" in the record. Needs only Python.
@@ -11,6 +13,7 @@ import hashlib
 import json
 import shutil
 import sys
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -56,7 +59,39 @@ def describe(model: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def check(source: Path) -> dict[str, Any]:
+    """Whether the copies could replace the originals. It cannot see if a cloud has them too."""
+    record = read(RECORD.relative_to(ROOT).as_posix())
+    found = []
+    with tempfile.TemporaryDirectory() as folder:
+        for model in record["models"]:
+            copy, restored = source / model["file"], Path(folder) / model["file"]
+            if copy.is_file():
+                shutil.copyfile(copy, restored)
+            found.append(
+                {
+                    "file": model["file"],
+                    "bytes": model["bytes"],
+                    "sha256": model["sha256"],
+                    "original_matches": sha256(MODELS / model["file"]) == model["sha256"],
+                    "restored_copy_matches": restored.is_file()
+                    and restored.stat().st_size == model["bytes"]
+                    and sha256(restored) == model["sha256"],
+                }
+            )
+    return {
+        "checked_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "note": "The copies were read from this computer. This does not show that a cloud has them",
+        "models": found,
+        "passed": all(m["original_matches"] and m["restored_copy_matches"] for m in found),
+    }
+
+
 def main() -> None:
+    if len(sys.argv) == 3 and sys.argv[1] == "--check":
+        result = check(Path(sys.argv[2]))
+        print(json.dumps(result, indent=1))
+        sys.exit(not result["passed"])
     models = [m for m in read("backend/app/vision/models.json")["models"] if m["url"] is None]
     record = {
         "made_at": datetime.now(UTC).isoformat(timespec="seconds"),

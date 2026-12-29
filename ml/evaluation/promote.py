@@ -2,17 +2,21 @@
 
     python ml/evaluation/promote.py roadlens7n --evaluation docs/evidence/phase-08-test.json
     python ml/evaluation/promote.py ... --sri-lanka docs/evidence/my-detection.json
+    python ml/evaluation/promote.py ... --owner "name, date, and where it was agreed"
 
 Adds the model to backend/app/vision/models.json with approved true or false. The rules are in
-promotion.json and were written before any result existed; its one amendment, about where a rule is
-measured, was made before any Sri Lankan result. A model that fails can still be tried
-with ROADLENS_ALLOW_UNAPPROVED_MODEL=true, and ROADLENS_MODEL chooses the version, so going back to
-the baseline means changing one setting.
+promotion.json and were written before any result existed; its amendments, about where rules are
+measured and with how many places, were made before any Sri Lankan result. Passing every rule is
+not enough: the project owner must agree too, and without --owner nothing is approved. Earlier
+decisions are kept. A model that fails can still be tried with
+ROADLENS_ALLOW_UNAPPROVED_MODEL=true, and ROADLENS_MODEL chooses the version, so going back to the
+baseline means changing one setting.
 """
 
 import argparse
 import json
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -27,21 +31,63 @@ EXPERIMENTS = ROOT / "ml" / "experiments"
 MANIFESTS = ROOT / "ml" / "datasets" / "manifests"
 
 
+def compare(
+    rules: dict[str, Any], places: int, gain: dict[str, Any] | None, drops: dict[str, float | None]
+) -> dict[str, dict[str, Any]]:
+    """The two rules that compare a model with the baseline, on the Sri Lankan test set."""
+    better, worse = rules["better_on_shared_classes"], rules["no_shared_class_much_worse"]
+    known = {c: d for c, d in drops.items() if d is not None}
+    result: dict[str, dict[str, Any]] = {}
+    if gain is None:
+        result["better_on_shared_classes"] = {
+            "passed": False,
+            "measured": "no comparison with the baseline in Sri Lanka",
+            "evidence": False,
+        }
+    else:
+        enough = places >= better["min_places"]
+        low, high = gain["interval_95"]
+        result["better_on_shared_classes"] = {
+            "passed": enough and low > better["min_gain_lower_bound"],
+            "measured": f"gain {gain['map50_gain']:+.3f}, 95% interval {low:+.3f} to {high:+.3f}"
+            + ("" if enough else pilot_only(places, better["min_places"])),
+            "evidence": enough,
+        }
+    if not known:
+        result["no_shared_class_much_worse"] = {
+            "passed": False,
+            "measured": "no comparison with the baseline in Sri Lanka",
+            "evidence": False,
+        }
+        return result
+    enough = places >= worse["min_places"]
+    worst = max(known, key=lambda c: known[c])
+    unknown = [c for c in drops if c not in known]
+    too_much = known[worst] > worse["max_drop_ap50"]
+    result["no_shared_class_much_worse"] = {
+        "passed": enough and not unknown and not too_much,
+        "measured": f"least improved: {worst}, {-known[worst]:+.3f} AP50"
+        + (f"; no examples of {', '.join(unknown)}" if unknown else "")
+        + ("" if enough else pilot_only(places, worse["min_places"])),
+        "evidence": enough and (too_much or not unknown),
+    }
+    return result
+
+
+def pilot_only(places: int, needed: int) -> str:
+    return f"; pilot only, {places} of {needed} places"
+
+
 def decide(
     name: str, baseline: str, report: dict[str, Any], rules: dict[str, Any]
 ) -> dict[str, dict[str, Any]]:
-    """Each rule with what was measured. A missing measurement counts as not passed."""
-    new, old = report["models"][name], report["models"][baseline]
-    gain = report[f"gain_over_{baseline}"][name]
-    drops = {
-        c: old["shared_classes"]["per_class"][c]["ap50"]
-        - new["shared_classes"]["per_class"][c]["ap50"]
-        for c in SHARED
-    }
-    worst = max(drops, key=lambda c: drops[c])
-    cpu = new["speed"]["cpu"]["p95_ms"]
+    """Each rule with what was measured. A missing measurement counts as not passed, and
+    'evidence' then says that it is missing, which is not the same as a bad result."""
+    cpu = report["models"][name]["speed"]["cpu"]["p95_ms"]
     local, asked = report.get("sri_lanka", {}).get(name), rules["shown_in_sri_lanka"]
-    # Judged on the Sri Lankan test set only: see "amendments" in promotion.json.
+    # Accuracy is judged on the Sri Lankan test set only: see "amendments" in promotion.json.
+    against = ((local or {}).get("comparison") or {}).get(baseline) or {}
+    drops: dict[str, float | None] = {c: (against.get("drops") or {}).get(c) for c in SHARED}
     usable = rules["every_class_usable"]
     nothing = {"vehicles": 0, "ap50": None}
     seven = {c: ((local or {}).get("per_class") or {}).get(c, nothing) for c in CLASSES}
@@ -51,17 +97,20 @@ def decide(
         if seven[c]["vehicles"] < usable["min_vehicles"]
         or (seven[c]["ap50"] or 0.0) < usable["min_ap50"]
     ]
+    too_low = [
+        c
+        for c in weak
+        if local
+        and seven[c]["vehicles"] >= usable["min_vehicles"]
+        and (seven[c]["ap50"] or 0.0) < usable["min_ap50"]
+    ]
+    enough_local = bool(
+        local
+        and local["vehicles"] >= asked["min_vehicles"]
+        and local["places"] >= asked["min_places"]
+    )
     return {
-        "better_on_shared_classes": {
-            "passed": gain["interval_95"][0]
-            > rules["better_on_shared_classes"]["min_gain_lower_bound"],
-            "measured": f"gain {gain['map50_gain']:+.3f}, 95% interval "
-            f"{gain['interval_95'][0]:+.3f} to {gain['interval_95'][1]:+.3f}",
-        },
-        "no_shared_class_much_worse": {
-            "passed": drops[worst] <= rules["no_shared_class_much_worse"]["max_drop_ap50"],
-            "measured": f"least improved: {worst}, {-drops[worst]:+.3f} AP50",
-        },
+        **compare(rules, local["places"] if local else 0, against.get("gain"), drops),
         "every_class_usable": {
             "passed": not weak,
             "measured": "no Sri Lankan pictures"
@@ -73,6 +122,7 @@ def decide(
             )
             if weak
             else "all seven",
+            "evidence": not weak or bool(too_low),
         },
         "fast_enough": {
             "passed": cpu <= rules["fast_enough"]["max_cpu_p95_ms"],
@@ -89,12 +139,45 @@ def decide(
             f"mAP50 {local['map50']:.3f}"
             if local
             else "no Sri Lankan pictures",
+            "evidence": enough_local,
         },
     }
 
 
-def local_result(name: str, sha256: str, local: dict[str, Any], manifests: Path) -> dict[str, Any]:
-    """The Sri Lankan part of the evidence, after checking that it is about this model and a
+def verdict(decision: dict[str, dict[str, Any]], owner: str | None) -> str:
+    failed = [d for d in decision.values() if not d["passed"]]
+    if any(d.get("evidence", True) for d in failed):
+        return "NOT APPROVED"
+    return "APPROVED" if not failed and owner and owner.strip() else "BLOCKED"
+
+
+def remember(experiment: dict[str, Any], promotion: dict[str, Any]) -> None:
+    """Record a decision without losing the ones before it."""
+    if "promotion" in experiment:
+        experiment.setdefault("earlier_promotions", []).append(experiment["promotion"])
+    experiment["promotion"] = promotion
+
+
+def comparison(name: str, baseline: str, report: dict[str, Any]) -> dict[str, Any] | None:
+    """The gain over the baseline and the fall of each shared class, from any detection report."""
+    if baseline not in report.get("models", {}) or name not in report["models"]:
+        return None
+    new, old = (report["models"][n]["shared_classes"]["per_class"] for n in (name, baseline))
+    return {
+        "gain": report.get(f"gain_over_{baseline}", {}).get(name),
+        "drops": {
+            c: None
+            if old[c]["ap50"] is None or new[c]["ap50"] is None
+            else old[c]["ap50"] - new[c]["ap50"]
+            for c in SHARED
+        },
+    }
+
+
+def local_result(
+    name: str, baseline: str, checksums: dict[str, str], local: dict[str, Any], manifests: Path
+) -> dict[str, Any]:
+    """The Sri Lankan part of the evidence, after checking that it is about these two models and a
     frozen test set. A score that the model could not get counts as 0."""
     path = manifests / f"{local['dataset']}.json"
     if not path.is_file():
@@ -104,10 +187,12 @@ def local_result(name: str, sha256: str, local: dict[str, Any], manifests: Path)
         raise SystemExit("Promotion needs the frozen Sri Lankan test set")
     if any(not p.startswith("lk-") for p in manifest["places"]["test"]):
         raise SystemExit("Some places of this test set are not in Sri Lanka")
-    if local["checkpoints"].get(name) != sha256:
+    against = comparison(name, baseline, local)
+    needed = [name, baseline] if against else [name]
+    if any(local["checkpoints"].get(n) != checksums[n] for n in needed):
         raise SystemExit("The Sri Lankan evaluation was made with another checkpoint")
     found: dict[str, Any] = local["local"][name]
-    return {**found, "map50": found["map50"] or 0.0}
+    return {**found, "map50": found["map50"] or 0.0, "comparison": {baseline: against}}
 
 
 def record_of(
@@ -149,6 +234,7 @@ def main() -> None:
     parser.add_argument("name")
     parser.add_argument("--evaluation", type=Path, required=True)
     parser.add_argument("--sri-lanka", type=Path, help="detection report of a frozen test set")
+    parser.add_argument("--owner", help="who approved, when and where, once every rule passes")
     parser.add_argument("--baseline", default="yolo26n-v8.4.0")
     args = parser.parse_args()
     report = json.loads(args.evaluation.read_text(encoding="utf-8"))
@@ -156,11 +242,16 @@ def main() -> None:
     experiment = json.loads(path.read_text(encoding="utf-8"))
     if args.sri_lanka:
         local = json.loads(args.sri_lanka.read_text(encoding="utf-8"))
-        sha256 = experiment["checkpoint"]["sha256"]
-        report["sri_lanka"] = {args.name: local_result(args.name, sha256, local, MANIFESTS)}
+        checksums = {
+            args.name: experiment["checkpoint"]["sha256"],
+            args.baseline: report["models"][args.baseline]["sha256"],
+        }
+        found = local_result(args.name, args.baseline, checksums, local, MANIFESTS)
+        report["sri_lanka"] = {args.name: found}
     rules = json.loads(RULES.read_text(encoding="utf-8"))["rules"]
     decision = decide(args.name, args.baseline, report, rules)
-    approved = all(d["passed"] for d in decision.values())
+    status = verdict(decision, args.owner)
+    approved = status == "APPROVED"
     entry = record_of(args.name, experiment, report, args.evaluation.as_posix(), approved)
 
     catalogue = json.loads(RECORDS_FILE.read_text(encoding="utf-8"))
@@ -170,11 +261,24 @@ def main() -> None:
     partial.write_text(json.dumps(catalogue, indent=2) + "\n", encoding="utf-8", newline="\n")
     read_records(partial)  # never leave a file that the server cannot read
     partial.replace(RECORDS_FILE)
-    experiment["promotion"] = {"approved": approved, "rules": decision}
+    remember(
+        experiment,
+        {
+            "approved": approved,
+            "status": status,
+            "decided_on": datetime.now(UTC).date().isoformat(),
+            "owner": args.owner if approved else None,
+            "rules": decision,
+            # Reported next to the decision. It decides nothing.
+            "comparison_outside_sri_lanka": comparison(args.name, args.baseline, report),
+        },
+    )
     path.write_text(json.dumps(experiment, indent=2) + "\n", encoding="utf-8", newline="\n")
     for rule, outcome in decision.items():
         print(f"{'pass' if outcome['passed'] else 'FAIL'}  {rule}: {outcome['measured']}")
-    print("Approved" if approved else "Not approved: stays available only with the override")
+    if status == "BLOCKED" and all(d["passed"] for d in decision.values()):
+        print("Every rule passes. The project owner must still decide: see --owner")
+    print(status if approved else f"{status}: stays available only with the override")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,49 @@
+{
+ "note": "REHEARSAL of the tools with stand-ins. It says nothing about Sri Lankan roads",
+ "date": "2026-12-29",
+ "counting as filmed": {
+  "now": {
+   "labelled": 140,
+   "counted": 140,
+   "matched": 138
+  },
+  "phase 04": {
+   "labelled": 140,
+   "counted": 140,
+   "matched": 138
+  }
+ },
+ "counting at 15 a second": {
+  "now": {
+   "labelled": 140,
+   "counted": 134,
+   "matched": 132
+  },
+  "phase 04": {
+   "labelled": 140,
+   "counted": 134,
+   "matched": 132
+  }
+ },
+ "requirement": {
+  "crossings": false,
+  "places": true,
+  "clips": false,
+  "lighting_conditions": false,
+  "precision": true,
+  "recall": true,
+  "count_error": true,
+  "type_at_crossing": true
+ },
+ "detection map50": {
+  "now": 0.6792814484871521,
+  "evaluate_detector.py": 0.6792814484871521
+ },
+ "tracker against itself": {
+  "frames": 250,
+  "hota": 1.0,
+  "idf1": 1.0,
+  "identity_switches": 0
+ },
+ "passed": true
+}

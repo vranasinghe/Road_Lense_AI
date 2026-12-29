@@ -1,0 +1,222 @@
+{
+ "note": "Speed on a development laptop. Not accuracy, and not a cloud server",
+ "date": "2026-12-29",
+ "device": "cuda",
+ "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+ "torch": "2.14.1+cu126",
+ "ultralytics": "8.4.264",
+ "on_mains_power": true,
+ "other_load_percent_between_rounds": [
+  17.9,
+  26.1,
+  10.7,
+  9.2
+ ],
+ "input_size": 640,
+ "rounds": 3,
+ "pictures_a_round": 75,
+ "limit_p95_ms": null,
+ "models": {
+  "yolo26n-v8.4.0": {
+   "sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef",
+   "file_mb": 5.5,
+   "start_ms": [
+    1728,
+    1950,
+    1509
+   ],
+   "preprocess": {
+    "p50_ms": 0.55,
+    "p95_ms": 0.76,
+    "max_ms": 0.91
+   },
+   "inference": {
+    "p50_ms": 7.67,
+    "p95_ms": 12.14,
+    "max_ms": 20.58
+   },
+   "postprocess": {
+    "p50_ms": 1.25,
+    "p95_ms": 1.79,
+    "max_ms": 2.71
+   },
+   "total": {
+    "p50_ms": 9.78,
+    "p95_ms": 14.93,
+    "max_ms": 24.54
+   },
+   "p95_ms_of_each_round": [
+    14.7,
+    15.3,
+    14.4
+   ],
+   "within_limit": null,
+   "by_density": {
+    "sparse: 1 to 9": {
+     "p50_ms": 10.86,
+     "p95_ms": 22.11,
+     "max_ms": 24.54
+    },
+    "medium: 10 to 19": {
+     "p50_ms": 9.98,
+     "p95_ms": 13.64,
+     "max_ms": 19.43
+    },
+    "dense: 20 or more": {
+     "p50_ms": 9.32,
+     "p95_ms": 13.04,
+     "max_ms": 16.09
+    }
+   },
+   "decode_detect_track_count_fps": [
+    29.6,
+    36.2,
+    33.8
+   ],
+   "memory_added_mb": [
+    794,
+    806,
+    795
+   ],
+   "gpu_memory_reserved_mb": [
+    88,
+    88,
+    88
+   ]
+  },
+  "roadlens7n": {
+   "sha256": "4199e9f2f1accfabe30b7dcf3e477fcb1e224bc92955bf4578b133cdba44f216",
+   "file_mb": 5.4,
+   "start_ms": [
+    1581,
+    1660,
+    1631
+   ],
+   "preprocess": {
+    "p50_ms": 0.5,
+    "p95_ms": 0.72,
+    "max_ms": 0.91
+   },
+   "inference": {
+    "p50_ms": 6.83,
+    "p95_ms": 10.77,
+    "max_ms": 20.67
+   },
+   "postprocess": {
+    "p50_ms": 1.09,
+    "p95_ms": 1.52,
+    "max_ms": 2.77
+   },
+   "total": {
+    "p50_ms": 8.76,
+    "p95_ms": 13.54,
+    "max_ms": 25.04
+   },
+   "p95_ms_of_each_round": [
+    12.9,
+    11.3,
+    13.9
+   ],
+   "within_limit": null,
+   "by_density": {
+    "sparse: 1 to 9": {
+     "p50_ms": 9.33,
+     "p95_ms": 20.45,
+     "max_ms": 25.04
+    },
+    "medium: 10 to 19": {
+     "p50_ms": 8.28,
+     "p95_ms": 11.05,
+     "max_ms": 13.58
+    },
+    "dense: 20 or more": {
+     "p50_ms": 8.73,
+     "p95_ms": 10.39,
+     "max_ms": 11.18
+    }
+   },
+   "decode_detect_track_count_fps": [
+    33.2,
+    35.1,
+    34.6
+   ],
+   "memory_added_mb": [
+    791,
+    802,
+    787
+   ],
+   "gpu_memory_reserved_mb": [
+    88,
+    88,
+    88
+   ]
+  },
+  "roadlens7s": {
+   "sha256": "71a6f40ab3fd3c468a6c7fb9b425ddc6c060a7e2242c55160ea8ffedd899f6f2",
+   "file_mb": 20.3,
+   "start_ms": [
+    2002,
+    1554,
+    1705
+   ],
+   "preprocess": {
+    "p50_ms": 0.54,
+    "p95_ms": 0.79,
+    "max_ms": 0.94
+   },
+   "inference": {
+    "p50_ms": 7.61,
+    "p95_ms": 12.27,
+    "max_ms": 19.04
+   },
+   "postprocess": {
+    "p50_ms": 1.23,
+    "p95_ms": 1.73,
+    "max_ms": 2.73
+   },
+   "total": {
+    "p50_ms": 9.74,
+    "p95_ms": 14.99,
+    "max_ms": 22.59
+   },
+   "p95_ms_of_each_round": [
+    15.5,
+    13.0,
+    14.8
+   ],
+   "within_limit": null,
+   "by_density": {
+    "sparse: 1 to 9": {
+     "p50_ms": 9.47,
+     "p95_ms": 21.66,
+     "max_ms": 22.59
+    },
+    "medium: 10 to 19": {
+     "p50_ms": 9.33,
+     "p95_ms": 10.92,
+     "max_ms": 11.46
+    },
+    "dense: 20 or more": {
+     "p50_ms": 10.2,
+     "p95_ms": 14.06,
+     "max_ms": 16.71
+    }
+   },
+   "decode_detect_track_count_fps": [
+    30.2,
+    31.3,
+    34.2
+   ],
+   "memory_added_mb": [
+    838,
+    857,
+    862
+   ],
+   "gpu_memory_reserved_mb": [
+    148,
+    148,
+    148
+   ]
+  }
+ }
+}

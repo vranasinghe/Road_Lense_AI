@@ -7,7 +7,7 @@ Date: 2026-12-29. Status: accepted.
 **Decision**
 
 - **A public register with codes only.** Exact places, permissions, videos and labels stay on the owner's computer. The register refuses coordinates, telephone numbers and e-mail addresses.
-- **Splits by place, in a fixed order, before labelling.** The first three places are the test set. A later place never moves an earlier one.
+- **Splits by place, in a fixed order, before labelling.** The first ten places are the test set (three until 2026-12-30; [why](../evaluation/PROMOTION_DECISION.md#how-places-are-shared-out)). A later place never moves an earlier one.
 - **Freezing.** A version is a list of checksums of every video, picture, label, line and split. The evaluation stops if anything differs.
 - **CVAT for boxes and tracks, a small page of our own for crossings.** CVAT runs on the owner's computer and is not a dependency. No free tool was found that records only time, line, direction and type of a crossing, and one HTML file does that without sending anything.
 - **People mark faces and plates; software blurs them.** A detector for faces or plates would add a model, a licence and missed cases, and RoadLens has promised to hold no such model.

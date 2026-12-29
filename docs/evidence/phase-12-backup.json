@@ -1,0 +1,21 @@
+{
+ "checked_at": "2026-12-29T19:33:22+00:00",
+ "note": "The copies were read from this computer. This does not show that a cloud has them",
+ "models": [
+  {
+   "file": "roadlens7n.pt",
+   "bytes": 5439813,
+   "sha256": "4199e9f2f1accfabe30b7dcf3e477fcb1e224bc92955bf4578b133cdba44f216",
+   "original_matches": true,
+   "restored_copy_matches": true
+  },
+  {
+   "file": "roadlens7s.pt",
+   "bytes": 20296709,
+   "sha256": "71a6f40ab3fd3c468a6c7fb9b425ddc6c060a7e2242c55160ea8ffedd899f6f2",
+   "original_matches": true,
+   "restored_copy_matches": true
+  }
+ ],
+ "passed": true
+}

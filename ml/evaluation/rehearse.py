@@ -76,7 +76,7 @@ def main() -> None:
         views = scenes[:: len(scenes) // (3 * PICTURES)][: 3 * PICTURES]
         for n, label in enumerate(json.loads(LABELS.read_text(encoding="utf-8"))["clips"]):
             code = f"xx-p{n + 1:02d}"
-            for kind in ("raw", f"pictures/{code}", f"labels/{code}"):
+            for kind in ("raw", "private", f"pictures/{code}", f"labels/{code}"):
                 (folder / kind).mkdir(parents=True, exist_ok=True)
             video, labels = folder / "raw" / label["file"], folder / "labels" / code
             video.write_bytes((CLIPS / label["file"]).read_bytes())
@@ -97,6 +97,7 @@ def main() -> None:
             if n == 0:
                 (labels / "tracks-final.xml").write_text(tracked_xml(video, pretrained))
                 done["tracks"] = "final"
+            (folder / "private" / "REHEARSAL.txt").write_text("stand-in")
             facts, problems = recordings.probe(video)
             print(code, label["file"], problems, flush=True)
             made.append(
@@ -114,6 +115,7 @@ def main() -> None:
                         "light": "day",
                         "weather": "dry",
                         "camera": "stand-in",
+                        "privacy": "nothing to blur",
                         "delete_raw_by": "2099-01-01",
                         "lines": [label["line"]],
                         "crossings_marked": [label["from_ms"] / 1000, label["to_ms"] / 1000],

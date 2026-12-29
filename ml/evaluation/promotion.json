@@ -2,13 +2,14 @@
   "note": "What a custom model must show before RoadLens may use it without an override. Written on 2026-12-29, before any custom model was trained or tested. ml/evaluation/promote.py applies it.",
   "intended_use": "Daylight traffic from a fixed roadside camera in Sri Lanka, at 640 px input",
   "rules": {
-    "better_on_shared_classes": {"min_gain_lower_bound": 0.0, "why": "The 95% interval of the gain in mAP50 over the baseline, on classes both have, must lie above 0"},
-    "no_shared_class_much_worse": {"max_drop_ap50": 0.03, "why": "A better average must not hide a class that got worse"},
+    "better_on_shared_classes": {"min_gain_lower_bound": 0.0, "min_places": 10, "measured_on": "the frozen Sri Lankan test set", "why": "The 95% interval of the gain in mAP50 over the baseline, on classes both have, must lie above 0"},
+    "no_shared_class_much_worse": {"max_drop_ap50": 0.03, "min_places": 10, "measured_on": "the frozen Sri Lankan test set", "why": "A better average must not hide a class that got worse"},
     "every_class_usable": {"min_ap50": 0.5, "min_vehicles": 100, "measured_on": "the frozen Sri Lankan test set", "why": "Each reported class needs enough examples and a reasonable score"},
     "fast_enough": {"max_cpu_p95_ms": 90, "why": "At least 10 frames a second must stay possible on the reference CPU, with time left for the other stages"},
     "shown_in_sri_lanka": {"min_vehicles": 300, "min_places": 3, "min_ap50": 0.5, "why": "Results from another country are not evidence for the intended use"}
   },
   "amendments": [
-    {"date": "2026-12-29", "rule": "every_class_usable", "change": "Measured on the frozen Sri Lankan test set instead of the test set of the training data. No limit changed.", "why": "The intended use is Sri Lanka, and the Indian test set has 88 bicycles, so the rule could never be met there.", "known_then": "The Indian results of both custom models were known. No Sri Lankan recording or result existed.", "decided_by": "project owner"}
+    {"date": "2026-12-29", "rule": "every_class_usable", "change": "Measured on the frozen Sri Lankan test set instead of the test set of the training data. No limit changed.", "why": "The intended use is Sri Lanka, and the Indian test set has 88 bicycles, so the rule could never be met there.", "known_then": "The Indian results of both custom models were known. No Sri Lankan recording or result existed.", "decided_by": "project owner"},
+    {"date": "2026-12-30", "rule": "better_on_shared_classes and no_shared_class_much_worse", "change": "Measured on the frozen Sri Lankan test set instead of the Indian one, and decided only with at least 10 test places. No limit changed. The Indian comparison is still reported, and decides nothing.", "why": "The custom models learned from the city of the Indian test set and the baseline did not. With 3 places, a simulated model that was no better passed in 12.3% of the trials instead of 2.5% (docs/evidence/phase-12-gate.json).", "known_then": "Both custom models passed both rules on the Indian test set. No Sri Lankan recording or result existed.", "decided_by": "project owner"}
   ]
 }

@@ -7,10 +7,18 @@ Versions follow [Semantic Versioning](https://semver.org). Nothing has been rele
 **Added**
 
 - Tools for measuring RoadLens on Sri Lankan roads: register of recordings, blurring, comparison of two labellers, detection, counting and tracking scores. The application itself did not change
+- A check of those tools with files from a real CVAT, a speed comparison of the three models, and a check that copies of the trained models can be restored
 
 **Changed**
 
 - The approval rule "every type usable" is measured on the Sri Lankan test set. Its limits are the same, and no model is approved
+- A trained model is compared with the default on Sri Lankan pictures from at least 10 places, no longer on Indian ones. The first 10 filmed places are therefore the test set. The limits are the same
+- A model is approved only when every rule passes **and** the owner has agreed. Earlier decisions are kept
+
+**Fixed, in the evaluation tools**
+
+- One road under two test codes was not noticed
+- Turned boxes, polygons, missing pictures and tracks with left-out pictures were read wrongly without a message
 
 ## 0.10.0, not released
 

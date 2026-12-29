@@ -41,6 +41,8 @@ $env:PYTHONPATH = (Get-Location).Path
    python ml/evaluation/promote.py roadlens7n --evaluation docs/evidence/my-test.json
    ```
 
+   It approves nothing without `--owner "name, date, where it was agreed"`, even when every rule passes.
+
 ## What is recorded
 
 One file per run in `ml/experiments/`: configuration, every setting the trainer used, seed, dataset version and checksum, package
@@ -48,7 +50,7 @@ versions, Git commit, scores after each epoch, and the checkpoint's SHA-256 and 
 and many packages for a handful of runs ([decision 0014](adr/0014-custom-model.md)).
 
 Checkpoints are in `data/runs/<name>/` and `backend/models/<name>.pt`. Git ignores both, so **keep your own backup**: the record alone
-cannot recreate a file. A new experiment needs a new name; an old one is never overwritten.
+cannot recreate a file. `python scripts/backup_models.py --check <folder>` tries whether the copies can be restored. A new experiment needs a new name; an old one is never overwritten.
 
 The seed and deterministic mode are fixed. Results can still differ slightly with another GPU, driver or package version.
 
@@ -108,12 +110,12 @@ Every version is recorded in `backend/app/vision/models.json` with its checksum,
 
 ## The rules for approval
 
-`ml/evaluation/promotion.json`, written before any model was trained, and amended once since. **All** must pass:
+`ml/evaluation/promotion.json`, written before any model was trained, and amended twice since, before any Sri Lankan result. **All** must pass:
 
 | Rule | Limit |
 |---|---|
-| Better than the baseline on shared classes | The whole 95% interval of the gain in mAP50 is above 0 |
-| No shared class much worse | AP50 falls by at most 0.03 |
+| Better than the baseline on shared classes | The whole 95% interval of the gain in mAP50 is above 0, **on the Sri Lankan test set with at least 10 places** ([amended](evaluation/PROMOTION_DECISION.md#protocol-amendment-of-2026-12-30) on 2026-12-30) |
+| No shared class much worse | AP50 falls by at most 0.03, on the same test set and places |
 | Every class usable | AP50 at least 0.5, with at least 100 labelled vehicles, **on the Sri Lankan test set** ([amended](evaluation/PROMOTION_DECISION.md#protocol-amendment-of-2026-12-29) on 2026-12-29) |
 | Fast enough | At most 90 ms on the reference CPU, 95th percentile |
 | Shown in Sri Lanka | At least 300 labelled vehicles from 3 places there, with mAP50 of at least 0.5 |

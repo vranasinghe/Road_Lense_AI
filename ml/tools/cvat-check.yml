@@ -1,0 +1,58 @@
+# A small CVAT without its website, only for scripts/check_cvat.py. It listens on this computer
+# alone and has no data worth keeping. For labelling, install the whole of CVAT with its own guide:
+# https://docs.cvat.ai/docs/administration/basics/installation/
+name: roadlens-cvat-check
+
+x-server: &server
+  image: cvat/server:v2.87.0@sha256:92438d2b3deacdecbcebe138f812ee6b503998773956c1e090019d9204a15021
+  depends_on: [cvat_db, cvat_redis_inmem, cvat_redis_ondisk]
+  environment: &environment
+    CVAT_POSTGRES_HOST: cvat_db
+    CVAT_REDIS_INMEM_HOST: cvat_redis_inmem
+    CVAT_REDIS_INMEM_PORT: 6379
+    CVAT_REDIS_ONDISK_HOST: cvat_redis_ondisk
+    CVAT_REDIS_ONDISK_PORT: 6666
+    CVAT_ANALYTICS: 0
+    SMOKESCREEN_OPTS: ""
+    ALLOWED_HOSTS: "*"
+    NUMPROCS: 1
+  volumes: [data:/home/django/data, keys:/home/django/keys, logs:/home/django/logs]
+
+services:
+  cvat_db:
+    image: postgres:15-alpine@sha256:9b8a3e9df409af98166c2faa940273f65a7a09fe4d5639c12027106aaaf3f8c1
+    environment: { POSTGRES_USER: root, POSTGRES_DB: cvat, POSTGRES_HOST_AUTH_METHOD: trust }
+  cvat_redis_inmem:
+    image: redis:7.2.17-alpine@sha256:2f66de68111e64c3927859f158f8e666066dae2b97d9f82770a6f37a5aa1c335
+  cvat_redis_ondisk:
+    image: apache/kvrocks:2.17.0@sha256:a1e99b3653fb900d5a17b80a9487f74079edc6d5e9b70e3103c01cbfc0d5146a
+    init: true
+  cvat_opa:
+    image: openpolicyagent/opa:1.23.3@sha256:012b67c82077e3cefb3e461a619d76f02edc1ecac8bb6c5eb1488946ecf92b74
+    networks: { default: { aliases: [opa] } }
+    command:
+      - run
+      - --server
+      - --addr=:8181
+      - --log-level=error
+      - --set=services.cvat.url=http://cvat-server:8080
+      - --set=bundles.cvat.service=cvat
+      - --set=bundles.cvat.resource=/api/auth/rules
+      - --set=bundles.cvat.polling.min_delay_seconds=1
+      - --set=bundles.cvat.polling.max_delay_seconds=3
+  cvat_server:
+    <<: *server
+    command: init run server nginx
+    ports: ["127.0.0.1:8970:8080"]
+    networks: { default: { aliases: [cvat-server] } }
+  cvat_worker_import:
+    <<: *server
+    command: run worker import
+  cvat_worker_export:
+    <<: *server
+    command: run worker export
+  cvat_worker_chunks:
+    <<: *server
+    command: run worker chunks
+
+volumes: { data: {}, keys: {}, logs: {} }

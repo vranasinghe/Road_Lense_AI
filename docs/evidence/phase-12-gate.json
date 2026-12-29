@@ -1,0 +1,18 @@
+{
+ "note": "SIMULATED. No model and no recording was used",
+ "true_gain": 0,
+ "trials": 4000,
+ "rounds": 1000,
+ "intended": 0.025,
+ "wrongly_better": {
+  "3": 0.123,
+  "4": 0.098,
+  "5": 0.077,
+  "6": 0.07,
+  "8": 0.056,
+  "10": 0.048,
+  "15": 0.043,
+  "20": 0.035,
+  "30": 0.032
+ }
+}
