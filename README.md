@@ -3,14 +3,15 @@
 Real-time traffic intelligence from a phone camera, laptop camera or uploaded road video:
 detect, classify, track and count vehicles, then turn the results into traffic analytics.
 
-**Status: Phase 06 (traffic conditions).** The browser streams a camera to the server and draws tracked
+**Status: Phase 07 (saved history).** The browser streams a camera to the server and draws tracked
 vehicle boxes. Draw a line across the road to count vehicles by type and direction, with live charts, and a region
 around it to ignore everything else.
 A video file can be analysed in the same way, using its own frame times.
 From the same data RoadLens estimates congestion and shows what each estimate is made of, warns about poor data, raises
 alerts in the page, and gives an average speed once you enter a distance measured on the road. **Congestion levels and
 speeds are untested estimates**: in a first check, congestion agreed with only 2 of 6 labels ([results](docs/ANALYTICS.md#evaluation)).
-There is no database or public deployment yet, so counts last only as long as the session. **Accuracy on real traffic is not established:**
+With PostgreSQL, sessions are saved: the **History** page shows them by minute, five minutes or hour, separates
+"nothing observed" from "no vehicles", and exports CSV. No video is stored. There is no public deployment yet. **Accuracy on real traffic is not established:**
 counts were compared with only five short clips so far ([results](docs/COUNTING.md#real-clips)).
 
 ## Quick start
@@ -35,19 +36,20 @@ npm run dev
 ```
 
 Then open <http://localhost:3100> and press **Start camera**, or choose **Video file**. A phone needs HTTPS; see the
-[development guide](docs/DEVELOPMENT.md).
+[development guide](docs/DEVELOPMENT.md). Saved history is optional and needs [a database](docs/DEVELOPMENT.md#saved-history).
 
 ## Repository layout
 
 | Folder | Contents |
 |---|---|
-| `backend/app/` | Server: `api`, `core` (settings, logging), `services` (live sessions, uploads), `vision`, `tracking`, `analytics` (counting, totals, congestion, speed, alerts) |
+| `backend/app/` | Server: `api`, `core` (settings, logging), `services` (live sessions, uploads), `vision`, `tracking`, `analytics` (counting, totals, congestion, speed, alerts), `models` and `repositories` (database) |
+| `backend/migrations/` | Database tables, as Alembic migrations |
 | `frontend/` | Next.js interface |
 | `ml/evaluation/` | Counting simulation, clip labels, and scoring against them |
 | `scripts/` | Model download, benchmarks and the synthetic test camera |
 | `docs/` | Requirements, design, decisions, reports and evidence |
 
-Folders for the database, datasets, training and deployment are added when they have content; see
+Folders for datasets, training and deployment are added when they have content; see
 [decision 0008](docs/adr/0008-repository-layout.md).
 
 ## Documents
@@ -63,6 +65,7 @@ Folders for the database, datasets, training and deployment are added when they 
 - [Development guide](docs/DEVELOPMENT.md)
 - [Model and data licensing](docs/LICENSING.md)
 - [Requirement traceability](docs/TRACEABILITY.md)
+- [Phase 07 report](docs/phases/PHASE-07-REPORT.md)
 - [Phase 06 report](docs/phases/PHASE-06-REPORT.md)
 - [Phase 05 report](docs/phases/PHASE-05-REPORT.md)
 - [Phase 04 report](docs/phases/PHASE-04-REPORT.md)

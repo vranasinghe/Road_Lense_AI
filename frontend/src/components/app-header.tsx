@@ -8,6 +8,7 @@ import { fetchModel } from "@/lib/api";
 const PAGES = [
   ["/", "Live camera"],
   ["/video", "Video file"],
+  ["/history", "History"],
 ] as const;
 
 export function AppHeader({ title }: { title: string }) {

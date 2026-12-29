@@ -1,6 +1,8 @@
 """Workspace, session and model endpoints."""
 
+import re
 import time
+import uuid
 from collections import OrderedDict, deque
 from typing import Annotated
 
@@ -16,10 +18,28 @@ from app.api.schemas import (
     WorkspaceCreated,
 )
 from app.services.processor import FrameProcessor
-from app.services.registry import SessionRegistry, Source, Workspace
+from app.services.recorder import Recorder
+from app.services.registry import (
+    ACTIVE,
+    SessionNotFoundError,
+    SessionRegistry,
+    SessionRunningError,
+    Source,
+    UnauthorizedError,
+    Workspace,
+    hash_token,
+)
 
 router = APIRouter(prefix="/api/v1")
 bearer = HTTPBearer(auto_error=False)
+TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")  # anything else needs no question to the database
+
+
+def is_uuid(text: str) -> bool:
+    try:
+        return str(uuid.UUID(text)) == text
+    except ValueError:
+        return False
 
 
 class WorkspaceLimiter:
@@ -60,8 +80,32 @@ def get_token(
 Token = Annotated[str, Depends(get_token)]
 
 
-async def get_workspace(registry: Registry, token: Token) -> Workspace:
-    return registry.authenticate(token)
+async def find_workspace(
+    registry: SessionRegistry, recorder: Recorder | None, token: str
+) -> Workspace:
+    """The workspace in memory, or the one that was saved before a restart."""
+    try:
+        return registry.authenticate(token)
+    except UnauthorizedError:
+        if recorder is None or not TOKEN.fullmatch(token):
+            raise
+    token_hash = hash_token(token)
+    workspace_id = await recorder.read(recorder.store.find_workspace, token_hash)
+    if workspace_id is None:
+        raise UnauthorizedError
+    return registry.adopt(token_hash, workspace_id)
+
+
+def get_recorder(request: Request) -> Recorder | None:
+    recorder: Recorder | None = request.app.state.recorder
+    return recorder
+
+
+OptionalRecorder = Annotated[Recorder | None, Depends(get_recorder)]
+
+
+async def get_workspace(registry: Registry, recorder: OptionalRecorder, token: Token) -> Workspace:
+    return await find_workspace(registry, recorder, token)
 
 
 CurrentWorkspace = Annotated[Workspace, Depends(get_workspace)]
@@ -85,7 +129,11 @@ async def create_workspace(request: Request, registry: Registry) -> WorkspaceCre
 
 
 @router.delete("/workspaces/current", status_code=204)
-async def delete_workspace(registry: Registry, token: Token) -> None:
+async def delete_workspace(
+    registry: Registry, recorder: OptionalRecorder, workspace: CurrentWorkspace, token: Token
+) -> None:
+    if recorder is not None:
+        await recorder.delete_workspace(workspace.id)
     registry.delete_workspace(token)
 
 
@@ -131,5 +179,17 @@ async def get_metrics(
 
 
 @router.delete("/sessions/{session_id}", status_code=204)
-async def delete_session(session_id: str, registry: Registry, workspace: CurrentWorkspace) -> None:
-    registry.delete_session(workspace, session_id)
+async def delete_session(
+    session_id: str, registry: Registry, recorder: OptionalRecorder, workspace: CurrentWorkspace
+) -> None:
+    """Remove it from memory and from the saved history."""
+    known = workspace.sessions.get(session_id)
+    if known is not None and known.status in ACTIVE:
+        raise SessionRunningError
+    saved = False
+    if recorder is not None and is_uuid(session_id):
+        saved = await recorder.delete_session(workspace.id, session_id)
+    if session_id in workspace.sessions:
+        registry.delete_session(workspace, session_id)
+    elif not saved:
+        raise SessionNotFoundError

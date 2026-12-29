@@ -1,4 +1,4 @@
-"""In-memory workspaces and sessions. PostgreSQL replaces the stored parts in a later phase.
+"""Workspaces and sessions in use. The recorder, if there is one, saves them for later.
 
 Every method runs on the event loop thread, so no locks are needed.
 """
@@ -11,6 +11,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
+from typing import Protocol
 
 from app.analytics.alerts import AlertSettings
 from app.analytics.congestion import CongestionSettings
@@ -19,6 +20,7 @@ from app.analytics.counting.geometry import Line, Region, in_regions
 from app.analytics.intelligence import TrafficIntelligence
 from app.analytics.speed import Calibration
 from app.analytics.traffic import TrafficAnalytics
+from app.services.journal import Journal
 from app.services.processor import ProcessedFrame
 from app.tracking.tracker import SessionTracker
 from app.vision.stability import CameraWatch
@@ -93,6 +95,8 @@ class Session:
     analytics: TrafficAnalytics = field(default_factory=TrafficAnalytics)
     traffic: TrafficIntelligence = field(default_factory=TrafficIntelligence)
 
+    journal: Journal | None = None  # what still has to be saved, if there is a database
+
     # Live state, never exposed or stored.
     tracker: SessionTracker | None = None
     camera: CameraWatch | None = None
@@ -153,6 +157,8 @@ class Session:
         self.inside = {v.track_id for v in seen if in_regions(self.regions, v.ground)}
         self.analytics.update(captured_ms, len(self.inside), crossings)
         self.traffic.update(captured_ms, seen, crossings, aspect, frame.pose)
+        if self.journal is not None:
+            self.journal.record(self, captured_ms, crossings)
         return crossings
 
     def record_failure(self, captured_ms: float) -> None:
@@ -167,13 +173,21 @@ class Session:
         return time.monotonic() - self.recorded_at
 
 
+class SessionObserver(Protocol):
+    """Told when a session begins and ends, on the event loop."""
+
+    def begun(self, session: Session, token_hash: bytes) -> None: ...
+    def ended(self, session: Session) -> None: ...
+
+
 @dataclass(eq=False)
 class Workspace:
     id: str
+    token_hash: bytes = b""
     sessions: dict[str, Session] = field(default_factory=dict)
 
 
-def _hash(token: str) -> bytes:
+def hash_token(token: str) -> bytes:
     return hashlib.sha256(token.encode()).digest()
 
 
@@ -185,7 +199,9 @@ class SessionRegistry:
         dead_band: float = 0.01,
         clock: Callable[[], float] = time.monotonic,
         congestion: CongestionSettings | None = None,
+        observer: SessionObserver | None = None,
     ) -> None:
+        self._observer = observer
         self._max_live = max_live
         self._grace_s = grace_s
         self._dead_band = dead_band
@@ -196,6 +212,21 @@ class SessionRegistry:
     # Workspaces
 
     def create_workspace(self) -> tuple[Workspace, str]:
+        self._make_room()
+        token = secrets.token_urlsafe(32)
+        workspace = Workspace(str(uuid.uuid4()), hash_token(token))
+        self._workspaces[workspace.token_hash] = workspace
+        return workspace, token
+
+    def adopt(self, token_hash: bytes, workspace_id: str) -> Workspace:
+        """Continue with a workspace that was saved before a restart."""
+        workspace = self._workspaces.get(token_hash)
+        if workspace is None:
+            self._make_room()
+            workspace = self._workspaces[token_hash] = Workspace(workspace_id, token_hash)
+        return workspace
+
+    def _make_room(self) -> None:
         if len(self._workspaces) >= MAX_WORKSPACES:
             idle = next(
                 (k for k, w in self._workspaces.items() if not self._active(w)),
@@ -204,13 +235,9 @@ class SessionRegistry:
             if idle is None:
                 raise ServerFullError
             del self._workspaces[idle]
-        token = secrets.token_urlsafe(32)
-        workspace = Workspace(id=str(uuid.uuid4()))
-        self._workspaces[_hash(token)] = workspace
-        return workspace, token
 
     def authenticate(self, token: str) -> Workspace:
-        workspace = self._workspaces.get(_hash(token))
+        workspace = self._workspaces.get(hash_token(token))
         if workspace is None:
             raise UnauthorizedError
         return workspace
@@ -219,7 +246,7 @@ class SessionRegistry:
         workspace = self.authenticate(token)
         for session in self._active(workspace):
             self.finish(session, SessionStatus.INTERRUPTED)
-        del self._workspaces[_hash(token)]
+        del self._workspaces[hash_token(token)]
 
     # Sessions
 
@@ -272,6 +299,11 @@ class SessionRegistry:
 
     # Live lifecycle
 
+    def begin(self, session: Session, token_hash: bytes) -> None:
+        session.begin()
+        if self._observer is not None:
+            self._observer.begun(session, token_hash)
+
     def attach(self, workspace: Workspace, session_id: str, disconnect: Callable[[], None]) -> bool:
         """Connect to a session. Returns True when it resumes an earlier connection.
 
@@ -290,7 +322,7 @@ class SessionRegistry:
                     self.finish(other, SessionStatus.INTERRUPTED)
             if self.live_count >= self._max_live:
                 raise ServerFullError
-            session.begin()
+            self.begin(session, workspace.token_hash)
         elif session.disconnect is not None:
             session.disconnect()
         session.disconnect = disconnect
@@ -317,6 +349,8 @@ class SessionRegistry:
         disconnect, session.disconnect = session.disconnect, None
         if disconnect is not None:
             disconnect()
+        if self._observer is not None:
+            self._observer.ended(session)
 
     def sweep(self) -> None:
         """End sessions whose reconnect period has passed."""

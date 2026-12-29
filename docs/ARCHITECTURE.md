@@ -5,8 +5,8 @@ a separate component inside the process, behind a small interface, so it can mov
 Reasons are in the [decision records](adr/).
 
 **Built:** the live path from camera to counts, and uploaded video: `frontend/`, `api/`, `services/`, `vision/`, `tracking/`
-and `analytics/`, and clip evaluation in `ml/evaluation/`.
-**Planned:** persistence and the rest of the evaluation tools.
+and `analytics/`, saved history: `models/` and `repositories/`, and clip evaluation in `ml/evaluation/`.
+**Planned:** the rest of the evaluation tools, and deployment.
 
 ## Components
 
@@ -86,7 +86,7 @@ sequenceDiagram
     B->>B: Draw that frame and its boxes together, then send the newest
     Note over S: Frame memory is released
   end
-  S->>P: Save minute totals every 10 s and at the end
+  S->>P: Save new events and minutes every 5 s
   B->>S: stop
   S->>P: Final save, status completed
   S-->>B: ended
@@ -103,7 +103,9 @@ sequenceDiagram
   change. The camera check needs the picture, so it runs once a second on the inference thread, taking about 10 ms.
 - **Tracker memory:** ByteTrack measures its memory in frames, so it is adjusted to about 1 second at the
   session's measured rate, between 3 and 60 frames. After a gap over 2 s, old tracks are dropped and
-  their IDs are not reused. Tracks are also dropped when the picture changes size. Until Phase 07, sessions and workspaces are kept in memory, not PostgreSQL.
+  their IDs are not reused. Tracks are also dropped when the picture changes size.
+- **Saving:** the event loop collects new events and minutes in a `Journal`; the `Recorder` saves them from another thread. A slow or
+  missing database never delays a frame ([decision 0013](adr/0013-saved-history.md)).
 - **Threads:** decoding uses the shared thread pool. One inference thread serves sessions in arrival
   order, and each session has at most one frame there.
 
@@ -172,8 +174,9 @@ the plain camera view returns, without boxes ([decision 0010](adr/0010-protocol-
 |---|---|---|
 | Camera frames | Browser, then one session | Until the result is sent |
 | Uploaded file | Video worker | Until finished, 1 hour at most |
-| Boxes, track IDs | One session | Memory only |
-| Minute totals, settings | Workspace, in PostgreSQL | 30 days or until deleted |
+| Boxes | One session | Memory only |
+| Track IDs | One session | Memory; in its crossing events until the session ends |
+| Crossing events, minute totals, alerts, settings | Workspace, in PostgreSQL | 30 days after the session ended, or until deleted |
 | Evaluation results | Repository | Versioned with the code |
 
 Only the persistence layer writes to the database. See [DATA_MODEL.md](DATA_MODEL.md),
@@ -194,7 +197,7 @@ The host is not chosen. Requirements are in SRS section 7.
 ## Known limitations
 
 - Boxes trail moving vehicles by the measured delay, because the preview is live and results are not.
-- One process is a single point of failure, and a restart ends live sessions.
+- One process is a single point of failure, and a restart ends live sessions. Only one server process may use a database.
 - Accuracy on real traffic is unmeasured, and ByteTrack settings are untuned.
 - COCO classes have no three-wheeler, van or pickup class.
 - A steady camera is assumed. Movement is reported, and withholds speed and congestion, but counts are not corrected.

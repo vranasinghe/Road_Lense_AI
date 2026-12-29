@@ -12,7 +12,7 @@ Each phase ends with working software, tests and a report in `docs/phases/`.
 | **04** | Regions, numbered crossings, rolling rates and a first check on real clips | FR-TRK, FR-CNT, FR-ROI, FR-MET | [Report](phases/PHASE-04-REPORT.md). Five clips were tried; accuracy is unvalidated |
 | **05** | Matched live overlays, protocol 2, camera and rate controls, uploaded video | FR-CAM, FR-VID; NFR-SEC, NFR-PRI | [Report](phases/PHASE-05-REPORT.md) |
 | **06** | Traffic conditions: measurements, congestion, calibrated speed, data quality, alerts | FR-CON, FR-SPD, FR-QUA, FR-ALR | [Report](phases/PHASE-06-REPORT.md). Formulas are tested; levels and speeds are unvalidated |
-| **07** | PostgreSQL, sessions, history and CSV | FR-SES, FR-HIS, FR-EXP, FR-LBL; NFR-REL, NFR-PER-05 | Screen, database and CSV totals agree |
+| **07** | PostgreSQL, sessions, history and CSV | FR-SES, FR-HIS, FR-EXP, FR-LBL; NFR-REL, NFR-PER-05 | [Report](phases/PHASE-07-REPORT.md). Screen, database and CSV totals agree |
 | **08** | Evaluation on labelled footage, including congestion and speed | FR-EVL | Results published, whether or not targets are met |
 | **09** | Security, accessibility, containers and public demo | FR-DEM, NFR-SEC, NFR-PRI, NFR-ACC | A new visitor completes the demo over HTTPS |
 | Later | Trained congestion model, forecasting, local vehicle classes, GPU | | Required data exists |

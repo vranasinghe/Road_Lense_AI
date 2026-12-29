@@ -9,7 +9,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pytest
-from conftest import Api, FakeDetector, auth, packet
+from conftest import Api, FakeDetector, auth, packet, until
 from fastapi.testclient import TestClient
 
 from app.api import create_app
@@ -474,3 +474,20 @@ def test_large_video_is_reduced_like_a_live_picture(tmp_path):
     assert (info.width, info.height) == (1080, 1920)
     assert item is not None
     assert item[0].shape == (1280, 720, 3)
+
+
+def test_a_video_is_saved_by_its_own_time_and_not_by_the_clock(saved_api, crossing):
+    token = saved_api.workspace()
+    session_id = saved_api.session(token, source="upload", lines=[LINE])
+    assert send(saved_api, token, session_id, crossing).status_code == 202
+    assert finished(saved_api, token, session_id)["counting"]["total"] == 2
+    path = f"/api/v1/history/sessions/{session_id}"
+
+    def get(end, **params):
+        return saved_api.client.get(path + end, params=params, headers=auth(token))
+
+    until(lambda: get("").status_code == 200 and get("").json()["status"] == "completed")
+    (point,) = get("/volume", interval="1m").json()["points"]
+    assert (point["start"], point["position_ms"], point["crossings"]) == (None, 0, 2)
+    refused = get("/summary", **{"from": "2026-01-01T00:00:00Z"})
+    assert (refused.status_code, refused.json()["code"]) == (422, "no_clock_time")

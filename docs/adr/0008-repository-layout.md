@@ -12,9 +12,9 @@ outside Git. `ROADLENS_` stays the prefix of settings. A folder is created when 
 
 | Folder | Added with |
 |---|---|
-| `app/models/`, `app/repositories/`, `backend/migrations/`, `docker-compose.yml` | The database, Phase 07 |
+| `app/models/`, `app/repositories/`, `backend/migrations/` | The database, Phase 07 (**added**) |
 | `ml/datasets/`, `ml/training/`, `ml/experiments/`, `data/` | Permitted footage; footage itself stays out of Git |
-| `infrastructure/` | Deployment, Phase 09 |
+| `infrastructure/`, `docker-compose.yml` | Deployment, Phase 09. Phase 07 did not need a container: tests start a temporary PostgreSQL |
 
 **Consequences.** `app` is a common package name, so this server cannot share a Python environment with
 another project that uses it. Reports for phases 00 to 02 name files by their earlier paths,

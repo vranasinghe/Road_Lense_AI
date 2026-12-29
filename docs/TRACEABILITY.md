@@ -19,7 +19,7 @@ Browser evidence uses real inference with a **synthetic camera** in desktop Chro
 | FR-DET-03 | Met | `live-monitor.tsx`, `lib/protocol.ts` | `live.spec`, `lib.test`. The setting is never sent to the server, which counts | |
 | FR-TRK-01 | Met | `tracking/tracker.py` | `test_tracker.py` | |
 | FR-TRK-02 | Met | `services/registry.py`, `processor.py` | `test_two_sessions_have_separate_ids`, `test_sessions_have_separate_lines_and_totals`, `live.spec` two visitors | |
-| FR-TRK-03 | Partial | `tracking/tracker.py` | `test_new_tracker_starts_again_at_one`; nothing is stored | Recheck with the database and CSV (Phase 07) |
+| FR-TRK-03 | Met | `tracking/tracker.py`, `repositories/history.py` | `test_new_tracker_starts_again_at_one`, `test_history_store.py`, `test_history_api.py`, `test_export.py` | |
 | FR-CNT-01 | Met in desktop Chrome | `line-overlay.tsx`, `line-controls.tsx` | `counting.spec`: mouse, touch emulation, keyboard; `counting.test` | A real touch screen |
 | FR-CNT-02 | Met | `analytics/counting/`, `api/stream.py` | `test_counting.py`, `test_live_counting.py`, `counting.spec` | |
 | FR-CNT-03 | Met | `analytics/counting/counter.py` | `test_one_track_counts_once_per_line_even_if_it_returns`, `test_jitter_on_the_line_counts_once` | A vehicle that gets a new ID can count again or be missed, as seen in a real clip; see [COUNTING.md](COUNTING.md) |
@@ -35,23 +35,29 @@ Browser evidence uses real inference with a **synthetic camera** in desktop Chro
 | FR-SPD-02 | Met | `analytics/speed.py`, `lib/conditions.ts` | `test_speed.py`, `conditions.test` | |
 | FR-QUA-01 | Met | `analytics/quality.py`, `vision/stability.py`, `conditions.tsx` | `test_quality.py`, `test_live_traffic.py`, `conditions.spec` (old figures) | |
 | FR-ALR-01 | Met | `analytics/alerts.py`, `conditions.tsx` | `test_alerts.py`, `conditions.spec` | |
-| FR-SES-01 | Partial | `api/http.py` | `test_http_api.py`, `live.spec` | No screen to view or delete sessions |
+| FR-SES-01 | Met | `api/http.py`, `api/history.py`, `components/history/` | `test_http_api.py`, `test_history_api.py`, `live.spec`, `history.spec` | |
 | FR-SES-02 | Met | `registry.py`, `lib/live-client.ts` | `test_registry.py`, `test_stream.py`, `live.spec` | |
-| FR-SES-03 | Met | `api/http.py` | `test_another_workspace_gets_404`, `test_sessions_have_separate_lines_and_totals` (metrics) | Repeat for each new endpoint |
+| FR-SES-03 | Met | `api/http.py` | `test_another_workspace_gets_404`, `test_sessions_have_separate_lines_and_totals` (metrics), `test_history_api.py` (each history path) | Repeat for each new endpoint |
 | FR-EVL-02 | Met | `api/http.py`, `live-monitor.tsx` | `test_model_reports_no_evaluation`; header text | |
 | FR-DEM-02 | Met | `registry.py` | `test_server_full`, `live.spec` third visitor | |
 | NFR-PER-01 | Met | | 20.5 FPS over 10 minutes with a simulated visitor; 15.8 in Chrome over 12 s | In poor light the camera itself can fall below 10 |
 | NFR-PER-02 | Met | | 103 ms at the 95th percentile, CPU, 640, measured again in Phase 05 from the camera's own time | A phone over a real network |
 | NFR-PER-03 | Met | `api/stream.py`, `lib/live-client.ts` | Median round trip 48.3 ms in the first minute and 48.0 in the tenth; `test_stream.py` | |
 | NFR-REL-01 | Met | `registry.py` | 20 dropped connections: no trackers left, memory grew 1.6% | |
+| FR-HIS-01 | Met | `repositories/reads.py`, `components/history/` | `test_history_store.py`, `test_history_api.py`, `history.spec` | |
+| FR-HIS-02 | Met | `repositories/reads.py`, `series-charts.tsx` | `test_history_store.py`, `history.spec` | |
+| FR-EXP-01 | Met | `services/export.py` | `test_export.py`, `history.spec` | Not opened in Excel itself |
+| FR-LBL-01 | Met | `services/sample.py`, `components/history/` | `test_history_api.py`, `test_export.py`, `history.spec` | |
+| NFR-PER-05 | Met on the development computer | `repositories/reads.py` | Slowest 95th percentile 42.1 ms, `phase-07-history-cpu.json` | Repeat on the host |
+| NFR-REL-02 | Met | `services/recorder.py` | 4.5 s lost when the server was killed; `test_history_store.py`, `test_history_api.py` | |
+| NFR-PRI-02 | Met | `services/recorder.py` | `test_history_store.py` | Host backups |
 | NFR-SEC-01 | Met | `services/frames.py`, `services/videos.py` | `test_frames.py`, `test_stream.py`, `test_server.py`, `test_videos.py` | |
 | NFR-SEC-02 | Partial | `.github/workflows/` | Audits pass locally | CI has never run |
 | NFR-PRI-01 | Met | `services/videos.py` | `test_frames_and_tokens_are_never_logged_or_written`, `test_server.py`, `test_videos.py`; no file left after each measured run | |
 | NFR-ACC-01 | Partial | `live-monitor.tsx` | axe finds nothing in light and dark | Manual keyboard and screen-reader pass |
-| NFR-RSP-01 | Met for both screens | `live-monitor.tsx` | `alignment.spec` from 360 px, no sideways scrolling | |
+| NFR-RSP-01 | Met for all three screens | `live-monitor.tsx` | `alignment.spec` from 360 px, no sideways scrolling | |
 | NFR-CMP-01 | Partial | | Runs on CPU | Linux and CI |
 | NFR-MNT-01 | Met | `analytics/counting/`, `analytics/` | Strict mypy, TypeScript, lint; `test_layers.py` | |
 | NFR-OBS-01 | Partial | `api/stream.py` | JSON events with session ID, frames and drops | A metrics endpoint |
 
-**Not started:** FR-HIS-01 and 02, FR-EXP-01,
-FR-LBL-01, FR-EVL-01, FR-DEM-01, FR-DEM-03, NFR-PER-04, NFR-PER-05, NFR-REL-02, NFR-PRI-02.
+**Not started:** FR-EVL-01, FR-DEM-01, FR-DEM-03, NFR-PER-04.

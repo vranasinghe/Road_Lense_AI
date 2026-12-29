@@ -20,6 +20,7 @@ def test_ready_when_model_loads():
         "device": "cpu",
         "model_version": "yolo26n-v8.4.0",
         "reason": None,
+        "history": "off",
     }
 
 

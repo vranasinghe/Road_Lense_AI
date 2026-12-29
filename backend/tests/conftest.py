@@ -3,17 +3,25 @@
 test_model_inference.py uses the real model.
 """
 
+import os
 import threading
+import time
 from contextlib import contextmanager
 from pathlib import Path
 
 import cv2
 import numpy as np
 import pytest
+from alembic import command
 from fastapi.testclient import TestClient
+from private_postgres import private_postgres
+from pydantic import SecretStr
+from sqlalchemy import text
 
 from app.api import create_app, stream
 from app.core.config import Settings
+from app.repositories.database import alembic_config, make_engine
+from app.repositories.history import HistoryStore
 from app.services.frames import HEADER
 from app.vision.interface import DETECTION_FLOOR, Inference, StageTimes
 from app.vision.models import DEFAULT_CLASSES, YOLO26N, describe, map_classes
@@ -118,3 +126,56 @@ def api(detector, settings):
     with TestClient(create_app(settings, lambda _: detector)) as client:
         yield Api(client)
         detector.gate.set()
+
+
+@pytest.fixture(scope="session")
+def database():
+    """An empty PostgreSQL of our own, with every migration applied."""
+    try:
+        with private_postgres() as url:
+            migrate(url, "head")
+            yield url
+    except FileNotFoundError:
+        if os.environ.get("CI"):
+            raise
+        pytest.skip("PostgreSQL is not installed")
+
+
+def migrate(url, revision):
+    engine = make_engine(url)
+    config = alembic_config()
+    with engine.connect() as connection:
+        config.attributes["connection"] = connection
+        (command.downgrade if revision == "base" else command.upgrade)(config, revision)
+        connection.commit()
+    engine.dispose()
+
+
+@pytest.fixture
+def store(database):
+    store = HistoryStore(database)
+    yield store
+    with store.engine.begin() as connection:
+        for table in ("workspaces", "model_versions"):
+            connection.execute(text(f"TRUNCATE {table} CASCADE"))
+    store.close()
+
+
+@pytest.fixture
+def saved_api(detector, settings, database, store):
+    """The whole server with a database. It saves every 0.1 s."""
+    settings = settings.model_copy(
+        update={"database_url": SecretStr(database), "save_interval_s": 0.1}
+    )
+    with TestClient(create_app(settings, lambda _: detector)) as client:
+        until(lambda: client.app.state.recorder.available)
+        yield Api(client)
+        detector.gate.set()
+
+
+def until(check, seconds=10):
+    deadline = time.monotonic() + seconds
+    while not (value := check()):
+        assert time.monotonic() < deadline, "it never happened"
+        time.sleep(0.02)
+    return value

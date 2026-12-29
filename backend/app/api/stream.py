@@ -8,6 +8,7 @@ import structlog
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ValidationError
 
+from app.api.http import find_workspace
 from app.api.schemas import (
     CLIENT_MESSAGE,
     PROTOCOL_VERSION,
@@ -38,6 +39,7 @@ from app.services.frames import (
     parse_packet,
 )
 from app.services.processor import FrameProcessor
+from app.services.recorder import HistoryUnavailableError
 from app.services.registry import (
     ServerFullError,
     Session,
@@ -334,7 +336,7 @@ async def stream(socket: WebSocket, session_id: str) -> None:
         processor: FrameProcessor | None = socket.app.state.processor
         if processor is None:
             raise ProtocolError(1011, "model unavailable")
-        workspace = registry.authenticate(start.token)
+        workspace = await find_workspace(registry, socket.app.state.recorder, start.token)
         session = registry.get(workspace, session_id)
         if session.source is not Source.CAMERA:
             session = None
@@ -379,6 +381,8 @@ async def stream(socket: WebSocket, session_id: str) -> None:
         close_code, reason = 4409, "session finished"
     except ServerFullError:
         close_code, reason = 4429, "server full"
+    except HistoryUnavailableError:
+        close_code, reason = 1011, "history unavailable"
     except WebSocketDisconnect as gone:
         close_code = gone.code
         # Browsers send 1001 when a page closes or navigates away. It will not come back, so free

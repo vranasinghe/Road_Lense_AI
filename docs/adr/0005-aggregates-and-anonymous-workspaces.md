@@ -1,6 +1,6 @@
 # 0005. Store minute totals only, in anonymous workspaces
 
-Status: accepted
+Status: accepted. The storage part was replaced by [0013](0013-saved-history.md) in Phase 07; anonymous workspaces stay.
 
 **Decision.** Save counts per minute, never footage, boxes or track IDs. Visitors get a random
 workspace token instead of an account; the server stores only its SHA-256 hash.

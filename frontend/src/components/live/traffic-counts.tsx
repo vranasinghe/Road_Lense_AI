@@ -1,6 +1,9 @@
 "use client";
 
 import { memo, useState } from "react";
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { fetchReady } from "@/lib/api";
 import { axisTop, byClass, byDirection, directionNames } from "@/lib/counting";
 import type { CountingState, Minute, VehicleClass } from "@/lib/protocol";
 import { Key } from "./line-controls";
@@ -27,6 +30,7 @@ export const TrafficCounts = memo(function TrafficCounts({
   notice?: string | null;
 }) {
   const names = directionNames(counting?.lines ?? []);
+  const ready = useQuery({ queryKey: ["ready"], queryFn: fetchReady, refetchInterval: 30_000 });
   const notice =
     given !== undefined
       ? given
@@ -98,7 +102,17 @@ export const TrafficCounts = memo(function TrafficCounts({
         </>
       )}
       <p className="mt-6 max-w-prose text-sm text-muted-foreground">
-        Counts exist only in the server&apos;s memory for this session. A server restart loses them.
+        {ready.data?.history === "available" ? (
+          <>
+            Counts are saved every few seconds, without pictures. See{" "}
+            <Link href="/history" className="underline underline-offset-4">
+              History
+            </Link>
+            .
+          </>
+        ) : (
+          "Counts exist only in the server's memory for this session. A server restart loses them."
+        )}{" "}
         Counting has been tried on only five short road clips, so its accuracy on other roads is not
         known.
       </p>
@@ -114,7 +128,7 @@ interface BarRow {
 }
 
 /** A list with bars, so the values are readable without the picture. */
-function Bars({ title, rows, note }: { title: string; rows: BarRow[]; note?: string }) {
+export function Bars({ title, rows, note }: { title: string; rows: BarRow[]; note?: string }) {
   const largest = Math.max(1, ...rows.map((row) => row.count));
   const total = rows.reduce((sum, row) => sum + row.count, 0);
   return (

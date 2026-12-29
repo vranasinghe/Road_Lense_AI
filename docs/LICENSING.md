@@ -13,6 +13,8 @@ Engineering notes, not legal advice.
 **Runtime dependencies** were checked from package metadata on 2026-12-28. Python: MIT, BSD, Apache-2.0,
 PSF, MPL-2.0, MIT-CMU and AGPL-3.0 (Ultralytics). Frontend: MIT, Apache-2.0, ISC, BSD, 0BSD, LGPL-3.0
 (libvips, through Next.js) and CC BY 4.0 (browser support data). None conflicts with AGPL-3.0.
+Phase 07 added SQLAlchemy, Alembic and Mako (MIT), psycopg and its binary package (LGPL-3.0-only, used unmodified as a library) and tzdata
+(Apache-2.0), checked from package metadata on 2026-12-29. The PostgreSQL server is a separate program under the PostgreSQL Licence.
 `frontend/src/app/shadcn.css` and `components/ui/` are copied from shadcn (MIT). The Geist font is under
 the SIL Open Font License.
 

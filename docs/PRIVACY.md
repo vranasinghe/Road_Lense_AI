@@ -1,6 +1,6 @@
 # Privacy
 
-Design commitments. The live camera path, counting and uploads are built; long-term storage is not. This is not legal advice. Road
+Design commitments. The live camera path, counting, uploads and saved history are built. This is not legal advice. Road
 footage can contain faces and number plates, so rules on filming depend on the country.
 
 ## What happens to data
@@ -10,10 +10,11 @@ footage can contain faces and number plates, so rules on filming depend on the c
 | Camera frames | Detection | Server memory | When the result is sent |
 | Image sent to `/detections` | Detection, for development | Server memory | When the result is sent (**built and tested**) |
 | Uploaded video | Analysis | Temporary private file under a random name; the original name is never sent | As soon as analysis finishes, fails or is cancelled; also when the server starts or stops; 1 hour at most (**built and tested**) |
-| Boxes and temporary IDs | Drawing and counting | Memory | When the session ends |
+| Boxes | Drawing and counting | Memory | When the session ends |
+| Temporary vehicle IDs | Tracking; linking a crossing to its track while a session runs | Memory, and PostgreSQL while the session runs | Erased when the session ends, or at the next server start after a crash (**built and tested**) |
 | Small grey copy of a frame, 240 rows | Noticing camera movement | Server memory, one or two per session | Replaced about once a minute; when the session ends (**built and tested**) |
-| Traffic conditions and alerts | Display | Server memory. They contain no vehicle ID or position | With the session |
-| Minute totals and settings | History and export | Server memory now; PostgreSQL from Phase 07 | On request, on a server restart, or after 30 days |
+| Crossing events: time, line, direction, vehicle type | History | PostgreSQL | On request, or 30 days after the session ended (**built and tested**) |
+| Minute totals, congestion, alerts, session name and settings | History and export | PostgreSQL | As above |
 | Workspace token | Access | Browser; only its hash on the server | With the workspace |
 | IP address | Rate limiting | Memory; the host may keep its own logs | Not written to application logs |
 
@@ -24,9 +25,9 @@ footage can contain faces and number plates, so rules on filming depend on the c
 2. The interface says that frames are sent to a server for analysis. It does not claim processing
    stays on the device.
 3. Microphone access is never requested (**built and tested**).
-4. No face, number plate or identity recognition. Track IDs are temporary and never stored. The counter forgets an ID
-   10 s after the vehicle was last seen, and all of them when the session ends. Crossing events and totals
-   contain no ID (**built and tested**). An event's number says only its place in the count.
+4. No face, number plate or identity recognition. Track IDs are temporary. The counter forgets an ID
+   10 s after the vehicle was last seen. A saved event holds one only while its session runs; it is erased when the
+   session ends, and is never shown or exported (**built and tested**). An event's number says only its place in the count.
 5. Location is never requested. Session names are free text, so the form asks users not to enter
    personal details.
 6. Footage is not used for training. Collecting evaluation data is a separate, deliberate process.
@@ -48,4 +49,6 @@ folder. Only times, directions and vehicle types taken from them are committed.
 - Write a visitor-facing privacy notice naming the chosen hosts and their log retention.
 - Turn off the image endpoint (`ROADLENS_IMAGE_ENDPOINT=false`) on a public server.
 - Deleting a file does not overwrite the disk. Use encrypted storage on the host.
-- Test the rules for stored totals once the database exists.
+- Database backups made by a host can keep deleted data for longer than 30 days. Choose and state their retention.
+- A saved event has an exact time. Someone who already knows when a particular vehicle passed could recognise its row, so do not publish
+  events; the CSV holds only totals by interval.

@@ -27,6 +27,7 @@ jobs:
           path: data/samples
           key: samples-${{ hashFiles('backend/tests/samples.json') }}
       - run: uv run --locked python ../scripts/fetch_samples.py
+      # Uses the runner's own PostgreSQL programs to start a temporary database.
       - run: uv run --locked pytest
       # GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath crash): no fix released, and we never use ImageMath.
       - run: uv run --locked pip-audit --skip-editable --ignore-vuln GHSA-rr9w-vmjp-9cg9

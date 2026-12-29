@@ -1,86 +1,88 @@
 # Data model
 
-Planned for PostgreSQL through SQLAlchemy and Alembic. No tables exist yet.
+PostgreSQL, through SQLAlchemy. `backend/app/models/tables.py` defines the tables and
+`backend/migrations/` creates them; a test checks that the two agree. Tested on PostgreSQL 18 only. The reasons are in
+[decision 0013](adr/0013-saved-history.md).
 
 ```mermaid
 erDiagram
-  workspaces ||--o{ sessions : owns
-  sessions ||--o{ counting_lines : has
-  sessions ||--o{ observation_minutes : records
-  counting_lines ||--o{ crossing_minutes : totals
-  workspaces {
-    uuid id PK
-    bytea token_hash UK
-    timestamptz created_at
-  }
-  sessions {
-    uuid id PK
-    uuid workspace_id FK
-    text name
-    text source
-    text status
-    text end_reason
-    jsonb regions
-    text model_name
-    text model_sha256
-    text app_version
-    jsonb pipeline_settings
-    bigint dropped_frames
-    timestamptz created_at
-    timestamptz started_at
-    timestamptz ended_at
-  }
-  counting_lines {
-    uuid id PK
-    uuid session_id FK
-    smallint position
-    text name
-    text forward_name
-    text reverse_name
-    float ax
-    float ay
-    float bx
-    float by
-  }
-  observation_minutes {
-    uuid session_id PK
-    int minute PK
-    int observed_ms
-    int processed_frames
-    bigint vehicle_ms
-    int max_visible
-  }
-  crossing_minutes {
-    uuid line_id PK
-    int minute PK
-    text direction PK
-    text vehicle_class PK
-    int crossings
-  }
+  workspaces ||--o{ monitoring_sessions : owns
+  model_versions |o--o{ monitoring_sessions : "was used by"
+  model_versions |o--o{ crossing_events : detected
+  monitoring_sessions ||--o{ source_configurations : "is counted in periods"
+  source_configurations ||--o| calibration_records : "may have"
+  source_configurations ||--o{ crossing_events : contains
+  source_configurations ||--o{ traffic_aggregates : "has minutes"
+  source_configurations ||--o{ congestion_alerts : raised
 ```
+
+| Table | One row is | Key | Holds |
+|---|---|---|---|
+| `workspaces` | An anonymous visitor | `id`; `token_hash` unique | Only the SHA-256 hash of the token |
+| `monitoring_sessions` | One camera, upload or sample session | `id` | Name, source, status, frames, start, end, settings, `lost_records`, `save_number` |
+| `source_configurations` | A **counting period**: one setup of lines and regions | session, `revision` | Lines, regions and the settings that the results depend on |
+| `model_versions` | A model file that was used | `id`; version and SHA-256 unique together | Name, version, checksum, licence |
+| `crossing_events` | One counted crossing | `event_id`; session, revision and number unique together | Line, direction, type, time, model |
+| `traffic_aggregates` | One **minute** of a counting period | session, revision, minute | Counts by direction and type, observed time, time at each congestion level, quality flags |
+| `congestion_alerts` | One alert | session, revision, number | Highest level, times, how it ended |
+| `calibration_records` | The road distance entered for a counting period | session, revision | Two lines and the distance |
+
+**Workspaces are an eighth table**, added to the seven requested, because access control needs an owner for each session.
 
 ## Rules
 
-| Item | Rule |
-|---|---|
-| `source` | `camera`, `upload` or `synthetic`. Set by the server; cannot be edited |
-| `status` | `created`, `queued`, `running`, `completed`, `interrupted`, `cancelled`, `failed` |
-| `minute` | Whole minutes since the session began: capture time for live, video time for uploads |
-| Coordinates | 0 to 1 from the top left; checked by the database |
-| `crossings`, `observed_ms` | Not negative; `observed_ms` at most 60,000 |
-| Deleting a parent | Deletes its children |
-| Index | `sessions (workspace_id, created_at DESC)` and `sessions (created_at)` for retention |
+- **Deleting** a workspace or session deletes everything below it. Model versions stay; they describe no visitor.
+- **The database refuses bad rows:** unknown sources, statuses, types or directions; an ended session without an end;
+  over 60 s observed in a minute; and totals that differ from their directions or types.
+- **Indexes:** sessions by workspace and start (the list), sessions by end (retention), minutes by session and time, and
+  the model columns.
 
-- **Saving is repeatable.** Each save writes the full total for the minute (`INSERT ... ON CONFLICT DO
-  UPDATE`), not an increment, so a retry cannot double count.
-- **Zero and missing differ.** An observed minute has an `observation_minutes` row. No crossing row
-  then means zero. No observation row means no data.
-- **Derived values are not stored.** Flow is crossings divided by observed time. Average occupancy is
-  `vehicle_ms / observed_ms`.
-- **Provenance.** Model hash, software version and settings are saved with every session, so results
-  from different models are not compared by mistake.
-- **Not yet planned here:** congestion, speed and alerts from Phase 06 live in memory. Decide in Phase 07 which totals
-  to store, with their settings and the `validated` mark.
-- **Never stored:** frames, video, boxes, track IDs, IP addresses, or location.
+## Saving
 
-Evaluation results are versioned files, not tables. MLflow tracks experiments during development only.
+- **Event IDs are stable:** `session:revision:number`, where the number is the crossing's place in the count.
+- **Saving again changes nothing.** Events that exist are skipped. Minutes, alerts and sessions are written as full
+  totals, not additions. `save_number` stops a late, older save from overwriting a newer one.
+- **One save is one transaction**, with the session's row locked. It is stored whole or not at all.
+- **When:** every 5 s (`ROADLENS_SAVE_INTERVAL_S`, 10 at most) and when a session ends.
+- **If the database is away,** monitoring continues and saving is tried again. At most 20,000 events, 1,000 counting periods and
+  200 ended sessions wait. Anything beyond is counted in `lost_records` and shown on the page.
+- **After a crash,** the next start marks running sessions `interrupted`, ending when they were last saved.
+
+## Times
+
+- Every stored time is UTC. The time zone is applied when reading, so summer time and half-hour zones work.
+- **Camera:** the server's clock at the first frame, plus the camera's own frame times. It is set again when the
+  two drift more than 5 s apart, for example after the computer slept.
+- **Uploads have no clock time.** A file does not reliably say when it was filmed, so its rows hold a position in the video, and
+  asking for a date range gives an error rather than a guess.
+- `position_ms` is the time since the first frame. An event's time is that of the frame that confirmed the crossing.
+
+## Intervals, zero and missing
+
+Only minutes are stored. Five minutes and one hour are added up from them, so they cannot disagree. Hours follow the
+selected time zone. Counts from different counting periods are added in the series and listed apart by line.
+
+| `coverage` | Meaning | Counts |
+|---|---|---|
+| `complete` | Counted for at least 90% of the interval | A number. **0 is measured** |
+| `partial` | Counted for some of it | A number, which may be too low |
+| `missing` | Nothing was counted: no video, or no counting line | `null`, never 0 |
+
+Average vehicles visible is `vehicle_ms / observed_ms`, and the average congestion score is `score_ms` over the time with an
+estimate. Congestion values are the untested estimates described in [ANALYTICS.md](ANALYTICS.md#evaluation).
+
+## Temporary track IDs
+
+`crossing_events.track_id` links events to tracks **only while the session runs**. The transaction that ends the session
+erases it, and so does the next server start after a crash. It is never returned by the API or exported.
+
+## Never stored
+
+Frames, video, boxes, positions of vehicles, single speeds, IP addresses, location, file names, or the workspace token itself.
+
+## Sample sessions
+
+A sample has source `sample`, no model, and `synthetic: true` in every answer. It is three hours of invented numbers, with a
+15-minute gap and some minutes of measured zero, and exists to show how the page works.
+
+Evaluation results are versioned files, not tables.

@@ -139,6 +139,7 @@ class VideoReader:
 class VideoJob:
     session: Session
     path: Path
+    token_hash: bytes = b""
     stage: Stage = "uploading"
     received_bytes: int = 0
     info: VideoInfo | None = None
@@ -203,7 +204,7 @@ class VideoService:
         # The name is ours alone. The client's file name is never sent or used.
         handle, name = tempfile.mkstemp(prefix="video-", dir=self._folder)
         os.close(handle)
-        job = VideoJob(session, Path(name))
+        job = VideoJob(session, Path(name), workspace.token_hash)
         self._jobs[session] = job
         session.status = SessionStatus.QUEUED
         session.disconnect = job.stop
@@ -297,7 +298,7 @@ class VideoService:
     async def _analyse(self, job: VideoJob, processor: FrameProcessor) -> None:
         session = job.session
         started = time.perf_counter()
-        session.begin()
+        self._registry.begin(session, job.token_hash)
         job.stage = "running"
         try:
             job.reader = VideoReader(job.path, session.max_fps)

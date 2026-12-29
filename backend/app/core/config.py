@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.analytics.congestion import CongestionSettings
@@ -46,6 +46,12 @@ class Settings(BaseSettings):
     # Weights, thresholds and timing of the congestion estimate, as JSON. docs/ANALYTICS.md
     # explains each. The defaults are reasoned starting points, not fitted to labelled traffic.
     congestion: CongestionSettings = CongestionSettings()
+
+    # PostgreSQL, such as postgresql://user:password@localhost/roadlens. Without it, everything
+    # works except history, and counts last only as long as the session.
+    database_url: SecretStr | None = None
+    save_interval_s: float = Field(default=5, ge=0.1, le=10)  # at most this much is lost in a crash
+    retention_days: int = Field(default=30, ge=1, le=3650)
 
     # Browser origins allowed to call the API and open the live stream.
     allowed_origins: list[str] = ["http://localhost:3100", "http://127.0.0.1:3100"]

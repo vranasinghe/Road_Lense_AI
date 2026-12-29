@@ -8,6 +8,8 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from app.api.detections import InferenceFailedError
+from app.repositories.reads import NoClockError, TooManyBucketsError
+from app.services.recorder import HistoryUnavailableError
 from app.services.registry import (
     ServerFullError,
     SessionNotFoundError,
@@ -39,6 +41,9 @@ DOMAIN_ERRORS: dict[type[Exception], tuple[int, str, str]] = {
     SessionRunningError: (409, "session_running", "Stop the session before deleting it"),
     VideoStateError: (409, "video_state", "The session is not in a state that allows this"),
     ServerFullError: (429, "server_full", "The server is busy. Try again soon"),
+    HistoryUnavailableError: (503, "history_unavailable", "Saved history is not available now"),
+    TooManyBucketsError: (422, "range_too_long", "Choose a longer interval or a shorter range"),
+    NoClockError: (422, "no_clock_time", "The recording time of a video file is unknown"),
     InferenceFailedError: (500, "inference_failed", "The model failed on this image"),
 }
 

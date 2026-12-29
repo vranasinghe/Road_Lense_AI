@@ -274,10 +274,11 @@ def running_server(device: str, **settings: str) -> Iterator[tuple[subprocess.Po
                 time.sleep(0.05)
         yield server, log, time.perf_counter() - started
     finally:
-        for child in psutil.Process(server.pid).children(recursive=True):
-            child.terminate()
-        server.terminate()
-        server.wait()
+        if server.poll() is None:
+            for child in psutil.Process(server.pid).children(recursive=True):
+                child.terminate()
+            server.terminate()
+            server.wait()
 
 
 def main() -> None:

@@ -2,6 +2,7 @@
 
 import math
 from collections import deque
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 
 from app.analytics.congestion import LEVELS, Level
@@ -50,6 +51,10 @@ class AlertMonitor:
     def alerts(self) -> list[Alert]:
         """Oldest first."""
         return list(self._alerts)
+
+    def restore(self, alerts: Iterable[Alert]) -> None:
+        """Hold alerts from an earlier period until they are saved."""
+        self._alerts.extend(alerts)
 
     @property
     def active(self) -> Alert | None:

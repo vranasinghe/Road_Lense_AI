@@ -5,7 +5,7 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:800
   /\/$/,
   "",
 );
-const TOKEN_KEY = "roadlens.workspace";
+export const TOKEN_KEY = "roadlens.workspace";
 
 export interface ModelInfo {
   name: string;
@@ -14,7 +14,7 @@ export interface ModelInfo {
   evaluation: null;
 }
 
-async function request(path: string, init: RequestInit = {}): Promise<Response> {
+export async function request(path: string, init: RequestInit = {}): Promise<Response> {
   try {
     return await fetch(`${API_URL}${path}`, init);
   } catch {
@@ -29,11 +29,16 @@ function check(response: Response): Response {
   throw new ProblemError("protocol");
 }
 
+/** Whether sessions are being saved. Answers even while the model is missing. */
+export async function fetchReady(): Promise<{ history: "available" | "unavailable" | "off" }> {
+  return (await request("/health/ready")).json();
+}
+
 export async function fetchModel(): Promise<ModelInfo> {
   return check(await request("/api/v1/model")).json();
 }
 
-async function newToken(): Promise<string> {
+export async function newToken(): Promise<string> {
   const { token } = await check(await request("/api/v1/workspaces", { method: "POST" })).json();
   localStorage.setItem(TOKEN_KEY, token);
   return token;

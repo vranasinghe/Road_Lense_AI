@@ -36,7 +36,13 @@ class WorkspaceCreated(BaseModel):
     token: str
 
 
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+# Control characters are never part of a name, and PostgreSQL cannot store all of them.
+Name = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=80, pattern=r"^[^\x00-\x1f\x7f]+$"
+    ),
+]
 Coordinate = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False, strict=True)]
 
 

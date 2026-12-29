@@ -1,0 +1,93 @@
+{
+  "measured_at": "2026-12-29T01:11:59+00:00",
+  "input": "INVENTED history and SYNTHETIC frames; localhost; durable writes off, so saves are faster than on a normal server",
+  "postgresql": "18.2",
+  "rows": {
+    "monitoring_sessions": 101,
+    "traffic_aggregates": 16501,
+    "crossing_events": 141300
+  },
+  "database_mb": 62.9,
+  "save_whole_3_hour_session_ms": {
+    "p50": 116.0,
+    "p95": 200.8
+  },
+  "read_ms": {
+    "list_100_sessions": {
+      "p50": 24.4,
+      "p95": 33.3,
+      "kb": 29.9
+    },
+    "details": {
+      "p50": 18.0,
+      "p95": 24.8,
+      "kb": 0.8
+    },
+    "summary": {
+      "p50": 18.4,
+      "p95": 31.5,
+      "kb": 0.3
+    },
+    "volume_1m": {
+      "p50": 30.8,
+      "p95": 38.0,
+      "kb": 46.7
+    },
+    "volume_1h_colombo": {
+      "p50": 20.9,
+      "p95": 32.0,
+      "kb": 1.2
+    },
+    "vehicles": {
+      "p50": 18.8,
+      "p95": 33.6,
+      "kb": 0.3
+    },
+    "directions": {
+      "p50": 18.5,
+      "p95": 31.4,
+      "kb": 0.3
+    },
+    "congestion_5m": {
+      "p50": 19.9,
+      "p95": 30.9,
+      "kb": 8.6
+    },
+    "csv_1m": {
+      "p50": 35.4,
+      "p95": 42.1,
+      "kb": 41.1
+    }
+  },
+  "live": {
+    "without_database": {
+      "fps": 21.8,
+      "round_trip_ms": {
+        "p50": 45.0,
+        "p95": 53.6
+      }
+    },
+    "with_database": {
+      "fps": 21.7,
+      "round_trip_ms": {
+        "p50": 44.8,
+        "p95": 53.1
+      }
+    }
+  },
+  "killed_server": {
+    "last_shown_before_the_kill": {
+      "crossings": 7,
+      "observed_ms": 12971
+    },
+    "found_after_restart": {
+      "status": "interrupted",
+      "crossings": 6,
+      "observed_ms": 8433,
+      "events": 6,
+      "temporary_ids": 0
+    },
+    "observed_time_lost_s": 4.54
+  },
+  "slowest_read_p95_ms": 42.1
+}

@@ -13,11 +13,14 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from app import __version__
-from app.api import detections, http, stream, videos
+from app.api import detections, history, http, stream, videos
 from app.api.errors import install_error_handlers
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
+from app.repositories.history import HistoryStore
+from app.repositories.records import ModelRef
 from app.services.processor import FrameProcessor
+from app.services.recorder import Recorder
 from app.services.registry import SessionRegistry
 from app.services.videos import VideoService
 from app.vision.detector import failure_reason, load_detector
@@ -25,6 +28,7 @@ from app.vision.interface import Detector
 
 DetectorFactory = Callable[[Settings], Detector]
 SWEEP_INTERVAL_S = 1
+HistoryState = Literal["available", "unavailable", "off"]
 
 
 class Health(BaseModel):
@@ -36,6 +40,7 @@ class Readiness(BaseModel):
     status: Literal["ready", "unavailable"]
     model: Literal["loaded", "unavailable"]
     device: str | None = None
+    history: HistoryState = "off"
     model_version: str | None = None
     reason: str | None = None
 
@@ -85,6 +90,12 @@ def create_app(
         app.state.model_failure = failure
         video_service: VideoService = app.state.videos
         video_service.clear()
+        recorder: Recorder | None = app.state.recorder
+        if recorder is not None:
+            if processor is not None:
+                d = processor.details
+                recorder.model = ModelRef(d.name, d.version, d.sha256, d.license)
+            recorder.start()
         tasks = [asyncio.create_task(sweep_forever(app.state.registry, video_service))]
         if processor is not None:
             tasks.append(asyncio.create_task(video_service.run(processor)))
@@ -93,6 +104,8 @@ def create_app(
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        if recorder is not None:
+            await recorder.close()
         video_service.clear()
         app.state.processor = None
         if processor is not None:
@@ -100,11 +113,19 @@ def create_app(
 
     app = FastAPI(title="RoadLens AI", version=__version__, lifespan=lifespan)
     app.state.settings = config
+    app.state.recorder = None
+    if config.database_url is not None:
+        app.state.recorder = Recorder(
+            HistoryStore(config.database_url.get_secret_value()),
+            config.save_interval_s,
+            config.retention_days,
+        )
     app.state.registry = SessionRegistry(
         config.max_live_sessions,
         config.reconnect_grace_s,
         config.counting_dead_band,
         congestion=config.congestion,
+        observer=app.state.recorder,
     )
     app.state.videos = VideoService(
         app.state.registry, config.upload_folder, config.max_videos, config.video_time_limit_s
@@ -119,6 +140,7 @@ def create_app(
     )
     install_error_handlers(app)
     app.include_router(http.router)
+    app.include_router(history.router)
     app.include_router(stream.router)
     app.include_router(videos.router)
     if config.image_endpoint:
@@ -132,18 +154,25 @@ def create_app(
     @app.get("/health/ready", responses={503: {"model": Readiness}})
     async def ready(request: Request, response: Response) -> Readiness:
         processor = request.app.state.processor
+        recorder: Recorder | None = request.app.state.recorder
+        # History is not needed for monitoring, so losing it does not make the server unready.
+        history: HistoryState = "off"
+        if recorder is not None:
+            history = "available" if recorder.available else "unavailable"
         if processor is None:
             response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
             return Readiness(
                 status="unavailable",
                 model="unavailable",
                 reason=request.app.state.model_failure,
+                history=history,
             )
         return Readiness(
             status="ready",
             model="loaded",
             device=processor.device,
             model_version=processor.details.version,
+            history=history,
         )
 
     return app

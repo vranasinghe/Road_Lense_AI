@@ -15,20 +15,19 @@ HTTP endpoints, the generated OpenAPI file (`/openapi.json`) is the source of tr
 | Method and path | Purpose | Success | Main errors |
 |---|---|---|---|
 | `GET /health/live` | Process is up (public, **built**) | 200 | |
-| `GET /health/ready` | Model is loaded, with its version; if not, a `reason` (public, **built**) | 200 | 503 |
+| `GET /health/ready` | Model is loaded, with its version; if not, a `reason`. `history` is `available`, `unavailable` or `off` (public, **built**) | 200 | 503 |
 | `GET /api/v1/model` | Name, version, checksum, source, training dataset, licence, device, class map, and evaluation or `null` (public, **built**) | 200 | 503 |
 | `POST /api/v1/workspaces` | Create an anonymous workspace; token shown once (public, **built**) | 201 | 429 |
-| `DELETE /api/v1/workspaces/current` | Delete everything in it (**built**) | 204 | |
+| `DELETE /api/v1/workspaces/current` | Delete everything in it, including saved history (**built**) | 204 | 503 |
 | `POST /api/v1/detections` | Detect vehicles in one image; for development and tests (**built**) | 200 | 401, 408, 413, 415, 422, 429, 500, 503 |
 | `POST /api/v1/sessions` | Create a session (**built**) | 201 | 401, 422 |
-| `GET /api/v1/sessions` | List, newest first, 100 at most (**built**; no paging, as 100 are kept) | 200 | |
+| `GET /api/v1/sessions` | Sessions in memory, newest first, 100 at most (**built**). For saved ones, see [History](#history-built) | 200 | |
 | `GET /api/v1/sessions/{id}` | Details and status (**built**) | 200 | 404 |
-| `DELETE /api/v1/sessions/{id}` | Delete it (**built**) | 204 | 404, 409 if running |
+| `DELETE /api/v1/sessions/{id}` | Delete it, including saved history (**built**) | 204 | 404, 409 if running, 503 |
 | `POST /api/v1/sessions/{id}/video` | Send a video file and queue it (**built**) | 202 | 404, 408, 409, 413, 415, 422, 429, 503 |
 | `GET /api/v1/sessions/{id}/video` | Its progress and counts so far (**built**) | 200 | 404, 409 |
 | `POST /api/v1/sessions/{id}/cancel` | Stop a queued or running video and delete the file (**built**) | 202 | 404, 409 |
 | `GET /api/v1/sessions/{id}/metrics` | Totals and minutes (**built**) | 200 | 404 |
-| `GET /api/v1/sessions/{id}/export.csv` | CSV download | 200 | 404 |
 
 **Detect vehicles in one image.** The body is the image file itself (JPEG, PNG or WebP), with its
 `Content-Type`. Nothing is stored. Optional query parameters:
@@ -312,6 +311,45 @@ Reading progress of a session that has no video gives 409.
 
 After the check, `reason` gives `analysis_timeout` (20 minutes), `analysis_failed`, `bad_video` or
 `video_too_long`.
+
+## History (built)
+
+Saved sessions, which survive a server restart. Paths start with `/api/v1/history`. All need the workspace token and
+answer 503 `history_unavailable` when there is no database.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /sessions` | List, newest first. `from`, `to`, `source`, `limit` (1 to 100), `cursor` |
+| `POST /sample` | Add the invented sample session; calling it again does not add a second one |
+| `GET /sessions/{id}` | Details: model, settings, and each counting period with its lines and calibration |
+| `GET /sessions/{id}/summary` | Crossings, average per hour, vehicles visible, longest congestion level, quality flags |
+| `GET /sessions/{id}/volume` | Crossings by interval, with directions and types |
+| `GET /sessions/{id}/vehicles` | Crossings by type, with shares |
+| `GET /sessions/{id}/directions` | Crossings by direction, and by line |
+| `GET /sessions/{id}/congestion` | Longest level by interval, and alerts |
+| `GET /sessions/{id}/export.csv` | The same intervals as CSV |
+
+| Parameter | Rule |
+|---|---|
+| `from`, `to` | ISO 8601 **with an offset**; `from` is included and `to` is not. Within a session, whole minutes are used. Refused for uploads, which have no clock time |
+| `interval` | `1m`, `5m` or `1h` |
+| `timezone` | IANA name such as `Asia/Colombo`; `UTC` if left out |
+
+- **`coverage: missing` with `null` counts means that nothing was counted.** Zero means that it was counted and none crossed.
+  See [DATA_MODEL.md](DATA_MODEL.md#intervals-zero-and-missing).
+- `synthetic: true` marks invented data, in every answer.
+- Another workspace's session gives the same 404 as one that does not exist.
+- Track IDs and tokens never appear.
+
+**CSV:** UTF-8 with a byte-order mark. Missing counts are empty cells. The `data` column says
+`SYNTHETIC SAMPLE, not real traffic` in every row of a sample. Text that a spreadsheet could run as a formula gets a
+leading apostrophe.
+
+| `code` | Status | Meaning |
+|---|---|---|
+| `history_unavailable` | 503 | No database, or it cannot be reached |
+| `no_clock_time` | 422 | A date range was asked of an uploaded video |
+| `range_too_long` | 422 | Over 1,500 intervals, or 50,000 in a CSV |
 
 ## Inference interface (built)
 

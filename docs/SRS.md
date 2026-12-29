@@ -59,7 +59,7 @@ unless the last column says otherwise.
 | FR-DET-03 | M | Adjustable display confidence | Changing it (0.1 to 0.9) affects drawn boxes only; counts do not change | See [matrix](TRACEABILITY.md) |
 | FR-TRK-01 | M | Give each vehicle a temporary ID | ID stays the same through a 5-frame gap in the unit test | Done |
 | FR-TRK-02 | M | Isolate sessions | Two interleaved sessions never share IDs, counts or state | See [matrix](TRACEABILITY.md) |
-| FR-TRK-03 | M | Keep IDs temporary | IDs restart each session and are never written to the database or CSV | See [matrix](TRACEABILITY.md) |
+| FR-TRK-03 | M | Keep IDs temporary | IDs restart each session, are erased from the database when it ends, and are never in the CSV or a history answer | See [matrix](TRACEABILITY.md) |
 
 ### Counting and region of interest
 
@@ -78,10 +78,10 @@ unless the last column says otherwise.
 | FR-MET-01 | M | Show live metrics | Visible vehicles, counts by class and direction, and processed FPS update at least once a second | See [matrix](TRACEABILITY.md) |
 | FR-MET-02 | M | Show flow honestly | Vehicles per hour appears only after 60 s of observation and states the window used | See [matrix](TRACEABILITY.md) |
 | FR-MET-03 | M | Show data quality | Dropped frames, processed FPS and observed time are visible. Below 10 FPS a "counts may be unreliable" warning shows (raised from 5 after the Phase 02 simulation) | See [matrix](TRACEABILITY.md) |
-| FR-HIS-01 | M | Show historical charts | Totals per session, class, direction and minute equal the stored rows exactly | |
-| FR-HIS-02 | M | Separate zero from missing | A minute with no observation is a gap in the chart, not zero | |
-| FR-EXP-01 | M | Export a session as CSV | Export totals equal the on-screen totals; opens as UTF-8; text starting with `=`, `+`, `-` or `@` is neutralised | |
-| FR-LBL-01 | M | Label synthetic data | Synthetic sessions carry a visible label on every screen and a value in every CSV row | |
+| FR-HIS-01 | M | Show historical charts | Totals per session, class, direction and minute equal the stored rows exactly | See [matrix](TRACEABILITY.md) |
+| FR-HIS-02 | M | Separate zero from missing | A minute with no observation is a gap in the chart, not zero | See [matrix](TRACEABILITY.md) |
+| FR-EXP-01 | M | Export a session as CSV | Export totals equal the on-screen totals; opens as UTF-8; text starting with `=`, `+`, `-` or `@` is neutralised | See [matrix](TRACEABILITY.md) |
+| FR-LBL-01 | M | Label synthetic data | Synthetic sessions carry a visible label on every screen and a value in every CSV row | See [matrix](TRACEABILITY.md) |
 
 ### Traffic conditions
 

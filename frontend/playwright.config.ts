@@ -17,10 +17,11 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "uv run --locked python -m app",
+      // With its own empty database, which is removed again. An installed one is never used.
+      command: "uv run --locked python ../scripts/private_postgres.py python -m app",
       cwd: "../backend",
       url: "http://127.0.0.1:8000/health/ready",
-      env: { ROADLENS_WORKSPACES_PER_MINUTE: "1000" },
+      env: { ROADLENS_WORKSPACES_PER_MINUTE: "1000", ROADLENS_SAVE_INTERVAL_S: "1" },
       timeout: 60_000,
       reuseExistingServer: false,
     },

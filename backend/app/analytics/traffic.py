@@ -147,11 +147,11 @@ class TrafficAnalytics:
     def _observe(self, start: float, end: float) -> None:
         """Share the time between two frames among the minutes it covers."""
         self.observed_ms += end - start
-        for index, part in _split(start, end, MINUTE_MS):
+        for index, part in split(start, end, MINUTE_MS):
             minute = self._minute(index)
             minute.observed_ms += part
             minute.vehicle_ms += self._last_visible * part
-        for index, part in _split(start, end, SECOND_MS):
+        for index, part in split(start, end, SECOND_MS):
             self._second(index).observed_ms += part
 
     def _second(self, index: int) -> _Second:
@@ -172,7 +172,7 @@ class TrafficAnalytics:
         return minute
 
 
-def _split(start: float, end: float, step: float) -> Iterator[tuple[int, float]]:
+def split(start: float, end: float, step: float) -> Iterator[tuple[int, float]]:
     """Divide start->end at multiples of step: which step, and how much of it."""
     while start < end:
         index = math.floor(start / step)
