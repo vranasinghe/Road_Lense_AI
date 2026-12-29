@@ -61,8 +61,9 @@ def test_real_server_streams_limits_and_keeps_addresses_out_of_logs():
             assert json.loads(ws.recv(5))["type"] == "ready"
             ws.send(packet(0))
             assert json.loads(ws.recv(5))["type"] == "result"
-            ws.send(b"\x00" * (2 * 1024 * 1024))  # over the server's hard limit
+            # The server refuses from the size alone, so the connection can end while still sending.
             with pytest.raises(ConnectionClosed):
+                ws.send(b"\x00" * (2 * 1024 * 1024))  # over the server's hard limit
                 ws.recv(5)
         with connect(url) as ws:  # the session survives and can be resumed
             ws.send(start)
